@@ -30,6 +30,7 @@ export const it = {
   'menu.pressStart': 'Premi un tasto per entrare',
 
   // ─────────────────────────────── Home
+  'home.studio': 'Un gioco di Royal Flush Studios',
   'home.tagline': 'Slot, blackjack, roulette, baccarat, video poker e Golden Chip. Si comincia con 100 € virtuali.',
   'home.enter': 'Entra in sala',
   'home.quickPlay': 'Gioca a Lucky Sevens',

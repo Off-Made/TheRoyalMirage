@@ -90,6 +90,7 @@ export class MainMenu {
     return div(
       'go-hero',
       sign,
+      el('p', { class: 'go-hero__studio', i18n: 'home.studio' }),
       el('p', { class: 'go-hero__tagline', i18n: 'home.tagline' }),
       div(
         'go-hero__actions',

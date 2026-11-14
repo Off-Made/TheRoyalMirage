@@ -32,6 +32,7 @@ export const en: Record<keyof typeof it, string> = {
   'menu.pressStart': 'Press any key to enter',
 
   // ─────────────────────────────── Home
+  'home.studio': 'A Royal Flush Studios game',
   'home.tagline': 'Slots, blackjack, roulette, baccarat, video poker and Golden Chip. You start with €100 in virtual money.',
   'home.enter': 'Enter the floor',
   'home.quickPlay': 'Play Lucky Sevens',

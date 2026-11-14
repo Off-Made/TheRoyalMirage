@@ -436,6 +436,16 @@
   }
 }
 
+.go-hero__studio {
+  margin: calc(-1 * var(--sp-2)) 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-style: italic;
+  font-size: var(--fs-lg);
+  letter-spacing: 0.04em;
+  color: var(--neon-halo);
+  text-shadow: var(--glow-text-neon);
+}
 .go-hero__tagline {
   margin: 0;
   max-width: 42ch;
