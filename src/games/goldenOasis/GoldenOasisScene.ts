@@ -22,6 +22,7 @@ const s = defineStrings({
     free: 'Giri gratis — tutte le vincite sono triplicate, i WILD sono più frequenti e nuove Stelle aggiungono altri giri.',
     wheel: 'Ruota della fortuna — 3 Ruote sui rulli 1, 3 e 5 aprono la ruota: 3 giri in cui ogni moltiplicatore MOLTIPLICA la vincita accumulata (il primo si applica alla puntata). Vincita massima della ruota: 100 volte la puntata. I dettagli sono più sotto, in «Giochi bonus».',
     odds: 'Probabilità di ogni spicchio al primo giro (nei giri dopo cambiano in base a quello che è uscito): {odds}.',
+    tut: 'WILD sui rulli 2, 3 e 4: si espande a tutta la colonna. 3 o più Stelle: giri gratis con vincite triplicate. 3 Ruote (rulli 1, 3 e 5): la Ruota della fortuna. Dettagli in «Regole e vincite».',
     gTitle: 'Ruota della fortuna',
     g1: 'Come si attiva: 3 simboli RUOTA nello stesso giro. La Ruota compare solo sui rulli 1, 3 e 5, quindi ne serve una su ognuno.',
     g2: 'La slot si gira e dietro compare la ruota con 18 spicchi. Hai 3 giri di ruota: per lanciarla premi GIRA!, il pulsante sotto la ruota o quello in basso a destra.',
@@ -38,6 +39,7 @@ const s = defineStrings({
     free: 'Free spins — every win is tripled, WILDs land more often and new Stars award extra spins.',
     wheel: 'Wheel of fortune — 3 Wheels on reels 1, 3 and 5 open the wheel: 3 spins in which every multiplier MULTIPLIES the accumulated win (the first one applies to the bet). Maximum wheel win: 100 times the bet. Full details below, under “Bonus games”.',
     odds: 'Odds of each segment on the first spin (later spins change with what came out before): {odds}.',
+    tut: 'WILD on reels 2, 3 and 4: it expands to the whole reel. 3 or more Stars: free spins with tripled wins. 3 Wheels (reels 1, 3 and 5): the Wheel of fortune. Details in “Rules and payouts”.',
     gTitle: 'Wheel of fortune',
     g1: 'How it starts: 3 WHEEL symbols in the same spin. The Wheel only lands on reels 1, 3 and 5, so you need one on each.',
     g2: 'The slot flips over and the 18-segment wheel appears behind it. You get 3 wheel spins: press SPIN!, the button under the wheel or the one at the bottom right.',
@@ -78,6 +80,7 @@ export class GoldenOasisScene extends SlotScene {
             .join(' · '),
         }),
       ],
+      tutorial: () => s('tut'),
       bonusGuide: () => [{ title: s('gTitle'), steps: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8'].map((k) => s(k as 'g1')) }],
     });
   }

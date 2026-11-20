@@ -70,6 +70,12 @@ export interface SlotTheme {
   /** Paragrafi che descrivono le funzioni speciali nella modale regole. */
   features: () => string[];
   /**
+   * Riassunto delle funzioni speciali per il tutorial: una o due frasi.
+   * Il fumetto deve stare in uno schermo di telefono in orizzontale
+   * (~360 px di altezza): i paragrafi completi restano nel regolamento.
+   */
+  tutorial: () => string;
+  /**
    * Cornice e fondo dei rulli su misura. Assenti = la cornice d'oro di casa
    * (`frame.ts`). Una slot con identita' propria (bronzo, turchese...) li
    * fornisce qui invece di biforcare la scena.
@@ -1510,7 +1516,7 @@ export class SlotScene extends GameScene {
         text: ss(this.m.evalMode === 'ways' ? 'tutReelsWays' : 'tutReelsLines'),
         target: this.designTarget(this.ox, this.oy, w, h),
       },
-      { title: ss('tutFeatT'), text: this.theme.features().join(' ') },
+      { title: ss('tutFeatT'), text: this.theme.tutorial() },
       { title: ss('tutTurboT'), text: ss('tutTurboX'), target: '.go-hud__extra' },
     ];
   }

@@ -25,6 +25,7 @@ import type { RoundOutcome } from '@/games/slots/engine/types';
 
 const s = defineStrings({
   it: {
+    tut: '4096 modi di vincere. 6 o più Monete: Hold & Win, con 4 jackpot fino al GRAND (×1000). 4 o più Forzieri: scegli un forziere da ×2 a ×50. Dettagli in «Regole e vincite».',
     ways: '4096 modi di vincere — nessuna linea: un simbolo paga se compare su rulli adiacenti a partire dal primo a sinistra, in qualunque riga.',
     wild: 'Corona (WILD) — compare sui rulli dal 2 al 6 e sostituisce ogni simbolo tranne la Moneta d’Oro.',
     coin: 'Moneta d’Oro — non paga in combinazione: ogni moneta mostra il proprio valore, in fiche, già nel giro base.',
@@ -49,6 +50,7 @@ const s = defineStrings({
     g7: 'Esempio con 1 € puntato: apri un forziere ×8 → vinci 8,00 €. La vincita si somma a quella del giro (e all’eventuale Hold & Win).',
   },
   en: {
+    tut: '4096 ways to win. 6 or more Coins: Hold & Win, with 4 jackpots up to the GRAND (×1000). 4 or more Chests: pick a chest from ×2 to ×50. Details in “Rules and payouts”.',
     ways: '4096 ways to win — no paylines: a symbol pays when it lands on adjacent reels starting from the leftmost, in any row.',
     wild: 'Crown (WILD) — appears on reels 2 to 6 and substitutes for every symbol except the Gold Coin.',
     coin: 'Gold Coin — does not pay in combinations: every coin shows its own value, in chips, already in the base game.',
@@ -98,6 +100,7 @@ export class SheikhsFortuneScene extends SlotScene {
       scatterTint: PALETTE.gold.light,
       accent: { core: PALETTE.gold.core, hot: PALETTE.gold.hot },
       features: () => [s('ways'), s('wild'), s('coin'), s('hold'), s('jackpots'), s('chests')],
+      tutorial: () => s('tut'),
       bonusGuide: () => [
         { title: s('hTitle'), steps: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((k) => s(k as 'h1')) },
         { title: s('gTitle'), steps: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'].map((k) => s(k as 'g1')) },

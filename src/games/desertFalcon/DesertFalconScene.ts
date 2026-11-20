@@ -17,6 +17,7 @@ import type { SpinOutcome } from '@/games/slots/engine/types';
 
 const s = defineStrings({
   it: {
+    tut: '1024 modi di vincere, senza linee. 3 o più Ciak: giri gratis con un moltiplicatore che sale a ogni giro. 3 o più Biglietti: la Cascata. Dettagli in «Regole e vincite».',
     ways: '1024 modi di vincere — nessuna linea: un simbolo paga se compare su rulli adiacenti a partire dal primo a sinistra, in qualunque riga.',
     wild: 'Statuetta d’Oro (WILD) — compare sui rulli 2, 3, 4 e 5 e sostituisce ogni simbolo tranne il Ciak.',
     scatter: 'Ciak (BONUS) — paga ovunque sulla puntata totale. 3, 4 o 5 Ciak assegnano 8, 12 o 16 giri gratis.',
@@ -32,6 +33,7 @@ const s = defineStrings({
     g7: 'Raramente, sul rullo centrale, compare un BIGLIETTO: aggiunge 5 giri a cascata (al massimo 2 volte). Il totale della cascata si somma alla vincita del giro che l’ha aperta.',
   },
   en: {
+    tut: '1024 ways to win, no paylines. 3 or more Clapperboards: free spins with a multiplier that rises every spin. 3 or more Tickets: the Tumble. Details in “Rules and payouts”.',
     ways: '1024 ways to win — no paylines: a symbol pays when it lands on adjacent reels starting from the leftmost, in any row.',
     wild: 'Golden Statuette (WILD) — appears on reels 2, 3, 4 and 5 and substitutes for every symbol except the Clapperboard.',
     scatter: 'Clapperboard (BONUS) — pays anywhere on the total bet. 3, 4 or 5 Clapperboards award 8, 12 or 16 free spins.',
@@ -77,6 +79,7 @@ export class DesertFalconScene extends SlotScene {
           ladder: DF_CASCADE.ladder.map((m) => `×${m}`).join(' → '),
         }),
       ],
+      tutorial: () => s('tut'),
       bonusGuide: () => {
         const vars = {
           spins: Object.values(DF_CASCADE.spins).join(' / '),
