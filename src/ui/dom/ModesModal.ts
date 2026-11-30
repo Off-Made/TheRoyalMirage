@@ -8,7 +8,7 @@
 
 import { div, el, button } from './el';
 import { showModal, closeModal } from './Modal';
-import { getState, actions } from '@/state/store';
+import { getState, actions, isChallengeLost } from '@/state/store';
 import { MODES, MODE_ORDER, type ModeId } from '@/state/modes';
 import { formatMoney } from '@/state/wallet';
 import { t } from '@/i18n';
@@ -23,13 +23,15 @@ const MODE_STYLE: Record<ModeId, { icon: IconName; accent: number }> = {
   highroller: { icon: 'gem-stone', accent: PALETTE.neon.pink },
 };
 
-export function openModes(onChosen: () => void): void {
+export function openModes(onChosen: () => void, onClose?: () => void): void {
   const state = getState();
 
   const cards = MODE_ORDER.map((id) => {
     const m = MODES[id];
     const w = state.wallets[id];
     const active = state.mode === id;
+    // Sfida persa: la carta propone di riprovarla, anche se è la modalità attiva.
+    const lost = isChallengeLost(id);
     const style = MODE_STYLE[id];
 
     const goalRow = m.goal
@@ -51,13 +53,15 @@ export function openModes(onChosen: () => void): void {
         el('span', { class: 'go-mode__wallet-value numeric', text: formatMoney(w.balance) })
       ),
       goalRow,
-      button(active ? { i18n: 'mode.current' } : { i18n: 'menu.play' }, {
-        variant: active ? 'ghost' : 'primary',
+      lost ? el('span', { class: 'go-mode__lost', i18n: 'mode.failed.short' }) : null,
+      button(lost ? { i18n: 'mode.retry' } : active ? { i18n: 'mode.current' } : { i18n: 'menu.play' }, {
+        variant: active && !lost ? 'ghost' : 'primary',
         size: 'sm',
         class: 'go-mode__btn',
-        attrs: active ? { disabled: true } : undefined,
+        attrs: active && !lost ? { disabled: true } : undefined,
         onClick: () => {
-          actions.switchMode(id);
+          if (lost) actions.retryChallenge(id);
+          else actions.switchMode(id);
           closeModal();
           onChosen();
         },
@@ -73,5 +77,6 @@ export function openModes(onChosen: () => void): void {
     titleKey: 'menu.modes',
     width: 1100,
     body: div('go-modes', ...cards),
+    onClose,
   });
 }

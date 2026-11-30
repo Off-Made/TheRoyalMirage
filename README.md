@@ -70,7 +70,9 @@ suspense delle slot vere.
 - **Gioco Libero**: 10.000 €, tutti i giochi sbloccati, ricarica automatica.
   Per provare senza conseguenze.
 - **Sfida High Roller**: da 2.500 € bisogna arrivare a 25.000 €. Se il saldo scende
-  sotto la puntata minima, la sfida è persa.
+  sotto la puntata minima, la sfida è persa e si può riprovare da capo quando si vuole.
+  Ogni tentativo viene registrato nel profilo (esito, saldo più alto, giocate, puntato,
+  gioco più usato) insieme al record.
 
 ### Altro
 

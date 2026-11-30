@@ -19,6 +19,7 @@ import type { TranslationKey } from '@/i18n';
 import { PALETTE, css } from '@/art/palette';
 import { ACHIEVEMENTS, ACHIEVEMENT_COUNT } from '@/state/achievements';
 import { GAMES } from '@/games/registry';
+import { challengeSection } from './ChallengeViews';
 
 /** Nome leggibile del gioco di una transazione (lo storico salva l'id). */
 function gameName(id: string): string {
@@ -32,7 +33,12 @@ function statCell(labelKey: TranslationKey, value: string, accent?: string): HTM
   return div('go-pstat', el('span', { class: 'go-pstat__label', i18n: labelKey }), v);
 }
 
-export function openProfile(): void {
+export interface ProfileHandlers {
+  /** "Prova la sfida" (sezione Sfida High Roller senza tentativi). */
+  onTryChallenge?: () => void;
+}
+
+export function openProfile(handlers: ProfileHandlers = {}): void {
   const state = getState();
   const w = wallet();
   const p = progression();
@@ -228,6 +234,6 @@ export function openProfile(): void {
   showModal({
     titleKey: 'profile.title',
     width: 880,
-    body: div('go-profile', header, stats, meta, perGame, ladder, trophies, history),
+    body: div('go-profile', header, stats, meta, perGame, challengeSection(() => handlers.onTryChallenge?.()), ladder, trophies, history),
   });
 }

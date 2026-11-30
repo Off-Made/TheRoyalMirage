@@ -54,6 +54,8 @@ import {
   winningIds,
   type CallChip,
 } from './rules';
+import { bus } from '@/state/events';
+import { rouletteEvents } from '@/games/common/gameEvents';
 import { anchorOf, cellRect, hitRacetrack, hitTable } from './layout';
 import { makeTable, racetrackTexture } from './tableArt';
 import { WheelView } from './wheelArt';
@@ -510,6 +512,8 @@ export class RouletteScene extends GameScene {
     this.settle(stake, payout);
     this.roundActive = false;
     this.drawn = null;
+    // Momenti per i riconoscimenti: pieno vinto, vincita con lo zero.
+    for (const kind of rouletteEvents(n, wins)) bus.emit('game:event', { game: this.gameId, kind });
 
     this.history.unshift(n);
     this.drawPlaque(n);

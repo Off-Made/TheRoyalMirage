@@ -56,6 +56,8 @@ import {
   payout,
   playCoup,
 } from './rules';
+import { bus } from '@/state/events';
+import { baccaratEvents } from '@/games/common/gameEvents';
 import { BetBoard, recital, roadWindow } from './board';
 import { bs } from './strings';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
@@ -376,6 +378,8 @@ export class BaccaratScene extends GameScene {
     this.pending = null;
     this.settle(p.stake, payout(p.bets, p.coup.winner));
     this.roundActive = false;
+    // Momento per i riconoscimenti: puntata sul pareggio vinta.
+    for (const kind of baccaratEvents(p.bets, p.coup.winner)) bus.emit('game:event', { game: this.gameId, kind });
     return p;
   }
 

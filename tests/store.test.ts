@@ -332,3 +332,73 @@ describe('statistiche per gioco', () => {
     expect(r.won).toBe(900);
   });
 });
+
+describe('Sfida High Roller: persa e riprovata', () => {
+  /** Porta il saldo della modalità attiva sotto la puntata minima giocandolo tutto. */
+  const loseEverything = () => {
+    const all = balance();
+    S.actions.placeBet('test', all);
+    S.actions.settle('test', all, 0);
+  };
+
+  it('a saldo sotto la puntata minima la sfida risulta persa (solo nelle modalità con obiettivo)', () => {
+    S.actions.switchMode('highroller');
+    expect(S.isChallengeLost()).toBe(false);
+    loseEverything();
+    expect(S.isChallengeLost()).toBe(true);
+    // La carriera a secco non è una "sfida persa": ha la sua schermata di ripartenza.
+    S.actions.switchMode('career');
+    loseEverything();
+    expect(S.isChallengeLost()).toBe(false);
+    expect(S.isChallengeLost('highroller')).toBe(true);
+  });
+
+  it('riprovare riporta il saldo di partenza e attiva la sfida, anche da un\'altra modalità', () => {
+    S.actions.switchMode('highroller');
+    loseEverything();
+    S.actions.switchMode('freeplay');
+    S.actions.retryChallenge('highroller');
+    expect(S.getState().mode).toBe('highroller');
+    expect(balance()).toBe(250_000);
+    expect(S.isChallengeLost()).toBe(false);
+    // Si può giocare di nuovo.
+    expect(S.actions.placeBet('test', 100)).toBe(true);
+  });
+
+  it('riprovare non tocca gli altri portafogli e non vale per le modalità senza obiettivo', () => {
+    S.actions.switchMode('career');
+    S.actions.placeBet('test', 500);
+    const career = balance();
+    S.actions.retryChallenge('career');
+    expect(balance()).toBe(career);
+    S.actions.retryChallenge('highroller');
+    S.actions.switchMode('career');
+    expect(balance()).toBe(career);
+  });
+});
+
+describe('Sfida High Roller: i tentativi vengono registrati', () => {
+  it('perdere chiude il tentativo come perso, riprovare ne apre uno nuovo', () => {
+    S.actions.switchMode('highroller');
+    S.actions.placeBet('roulette', 100);
+    S.actions.settle('roulette', 100, 3_600);
+    const all = balance();
+    S.actions.placeBet('blackjack', all);
+    S.actions.settle('blackjack', all, 0);
+    const c = S.getState().challenge;
+    expect(c.attempts.length).toBe(1);
+    expect(c.attempts[0]!.result).toBe('lost');
+    expect(c.attempts[0]!.peak).toBe(253_500);
+    expect(c.attempts[0]!.rounds).toBe(2);
+    S.actions.retryChallenge('highroller');
+    expect(S.getState().challenge.attempts.length).toBe(2);
+    expect(S.getState().challenge.attempts[1]!.result).toBe('running');
+  });
+
+  it('nelle altre modalità non si registra niente', () => {
+    S.actions.switchMode('career');
+    S.actions.placeBet('roulette', 100);
+    S.actions.settle('roulette', 100, 0);
+    expect(S.getState().challenge.attempts.length).toBe(0);
+  });
+});

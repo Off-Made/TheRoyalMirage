@@ -56,6 +56,8 @@ import {
 } from '@/games/cards/table';
 import { sfxBetConfirm, sfxCardDeal, sfxCardFlip, sfxChip, sfxLose } from '@/audio/synth';
 import { BlackjackRound, handTotal, isBlackjack, insuranceCost, type HandOutcome } from './rules';
+import { bus } from '@/state/events';
+import { blackjackEvents } from '@/games/common/gameEvents';
 import { SEATS, badgeLabel, fanOffsets, moveCost, seatXs, settlement, type PaidMove } from './flow';
 import { bs } from './strings';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
@@ -468,6 +470,8 @@ export class BlackjackScene extends GameScene {
     const { stake, payout } = settlement(r);
     this.settle(stake, payout);
     this.roundActive = false;
+    // Momenti per i riconoscimenti: blackjack servito, tutte le mani vinte dopo una divisione.
+    for (const kind of blackjackEvents(r.hands, r.outcomes().map((o) => o.result))) bus.emit('game:event', { game: this.gameId, kind });
   }
 
   private async finishHand(t: number): Promise<void> {

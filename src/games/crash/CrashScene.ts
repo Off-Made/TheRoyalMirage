@@ -48,6 +48,7 @@ import { settings, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { sfxCrash, sfxCrashTick, sfxBetConfirm, sfxCashout, sfxDenied } from '@/audio/synth';
 import { bus } from '@/state/events';
+import { crashEvents } from '@/games/common/gameEvents';
 import { gameById } from '@/games/registry';
 import type { EnvironmentId } from '@/fx/environment/registry';
 import { barTexture, chartPanelTexture, flareTexture, glowTexture, shardTexture } from './art';
@@ -459,6 +460,8 @@ export class CrashScene extends GameScene {
     sfxCashout();
     this.hud.message(cs('cashedOut', { m: fmtMult(cents), win: formatMoney(payout) }), 'win');
     bus.emit('game:event', { game: this.gameId, kind: 'crash:cashout' });
+    // Momento per i riconoscimenti: incasso a ×10 o più.
+    for (const kind of crashEvents(cents)) bus.emit('game:event', { game: this.gameId, kind });
     // La presentazione e' asincrona e non trattiene il volo, che prosegue
     // fino al crash: e' li' che partono reveal del seme e conto alla rovescia.
     void this.presenter.present(payout, this.bet, { x: this.falcon.x, y: this.falcon.y });

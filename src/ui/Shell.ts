@@ -17,6 +17,8 @@ import { Lobby } from './dom/Lobby';
 import { openSettings } from './dom/SettingsModal';
 import { openModes } from './dom/ModesModal';
 import { openProfile } from './dom/ProfileModal';
+import { attemptSummary, showChallengeIntro } from './dom/ChallengeViews';
+import { lastAttempt } from '@/state/challenge';
 import { showModal, closeModal, isModalOpen, dismissModal } from './dom/Modal';
 import { installToasts, toast } from './dom/Toasts';
 import { isTutorialOpen, closeTutorial } from './dom/Tutorial';
@@ -25,7 +27,7 @@ import { div, el, button } from './dom/el';
 import { applyTranslations, t, num, onLanguageChange } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { bus } from '@/state/events';
-import { actions, getState, progression, modeDef, wallet } from '@/state/store';
+import { actions, getState, progression, modeDef, wallet, isChallengeLost } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { showBrokeModal } from './dom/BrokeModal';
 import { tierFor, VIP_TIERS } from '@/state/progression';
@@ -103,14 +105,14 @@ class ShellImpl {
       onLobby: () => this.goLobby(),
       onModes: () => openModes(() => this.afterModeChange()),
       onSettings: () => openSettings(() => this.retranslate()),
-      onProfile: () => openProfile(),
+      onProfile: () => this.openProfile(),
       onDaily: () => this.claimDaily(),
     });
 
     this.lobby = new Lobby({
       onEnter: (id) => void this.enterGame(id),
       onBack: () => this.goMenu(),
-      onProfile: () => openProfile(),
+      onProfile: () => this.openProfile(),
       onSettings: () => openSettings(() => this.retranslate()),
     });
 
@@ -134,6 +136,42 @@ class ShellImpl {
     // Un cambio di lingua deve ricostruire le etichette di schermate che
     // sono state costruite prima del cambio.
     onLanguageChange(() => this.retranslate());
+
+    // Sfida persa in una sessione precedente (pagina chiusa sulla sconfitta):
+    // si riapre la scelta "riprova / cambia modalità" invece di lasciare il
+    // giocatore con un saldo che non copre nessuna puntata.
+    window.setTimeout(() => this.checkChallenge(), 600);
+  }
+
+  private openProfile(): void {
+    openProfile({ onTryChallenge: () => void this.tryChallenge() });
+  }
+
+  /**
+   * Dal profilo, "Prova la sfida": modalità Sfida High Roller attiva (da capo
+   * se era persa), poi la sala giochi. La prima volta, in sala compare la
+   * spiegazione della sfida; solo arrivando da qui.
+   */
+  private async tryChallenge(): Promise<void> {
+    closeModal();
+    if (isChallengeLost('highroller') || getState().mode !== 'highroller') {
+      if (isChallengeLost('highroller')) actions.retryChallenge('highroller');
+      else actions.switchMode('highroller');
+      this.menu.refresh();
+      this.lobby.refresh();
+      toast(t('mode.changed', { mode: t(modeDef().nameKey as TranslationKey) }), 'info');
+    }
+    await this.navigate('lobby');
+    if (!getState().challenge.introSeen) {
+      showChallengeIntro(() => actions.markChallengeIntroSeen());
+    }
+  }
+
+  /** Se la sfida della modalità attiva è persa, mostra la finestra per riprovarla. */
+  private checkChallenge(): boolean {
+    if (!isChallengeLost() || isModalOpen()) return false;
+    this.showModeOutcome(false, modeDef().id, 0);
+    return true;
   }
 
   // ═══════════════════════════════════════════════ NAVIGAZIONE
@@ -315,6 +353,7 @@ class ShellImpl {
     this.menu.refresh();
     this.lobby.refresh();
     toast(t('mode.changed', { mode: t(modeDef().nameKey as TranslationKey) }), 'info');
+    this.checkChallenge();
   }
 
   private retranslate(): void {
@@ -359,6 +398,7 @@ class ShellImpl {
   private wireEvents(): void {
     bus.on('wallet:insufficient', ({ needed, balance }) => {
       sfxDenied();
+      if (this.checkChallenge()) return;
       toast(
         `${t('wallet.insufficient')} — ${t('wallet.insufficientDetail', {
           needed: formatMoney(needed),
@@ -416,7 +456,7 @@ class ShellImpl {
     });
 
     bus.on('mode:failed', ({ mode }) => {
-      this.showModeOutcome(false, mode, 0);
+      window.setTimeout(() => this.showModeOutcome(false, mode, 0), 900);
     });
 
     bus.on('achievement:unlocked', ({ id }) => {
@@ -447,13 +487,20 @@ class ShellImpl {
           ? t('mode.won.body', { goal: formatMoney(m.goal ?? balance) })
           : t('mode.failed.body'),
       }),
-      div(
+      // Il riepilogo del tentativo appena concluso, con il confronto col record.
+      (() => {
+        const a = lastAttempt(getState().challenge);
+        return a && a.result !== 'running' ? attemptSummary(a) : null;
+      })()
+    );
+    const actionsRow = div(
         'go-outcome__actions',
-        button({ i18n: 'mode.restart' }, {
+        button({ i18n: won ? 'mode.restart' : 'mode.retry' }, {
           variant: 'primary',
           onClick: () => {
-            actions.resetMode(mode);
+            actions.retryChallenge(mode);
             closeModal();
+            sfxCoin();
             this.menu.refresh();
             this.lobby.refresh();
           },
@@ -462,13 +509,26 @@ class ShellImpl {
           variant: 'secondary',
           onClick: () => {
             closeModal();
-            openModes(() => this.afterModeChange());
+            // Se la scelta della modalità viene chiusa senza scegliere, a
+            // sfida persa si torna qui: nessuna strada porta a un saldo bloccato.
+            openModes(
+              () => this.afterModeChange(),
+              () => window.setTimeout(() => this.checkChallenge(), 0)
+            );
           },
         })
-      )
     );
 
-    showModal({ titleKey: won ? 'mode.won.title' : 'mode.failed.title', width: 560, body });
+    // Persa, la sfida non si gioca più: la finestra non si chiude con la X o
+    // con Esc (prima, chiudendola, la modalità restava bloccata a saldo zero).
+    showModal({
+      titleKey: won ? 'mode.won.title' : 'mode.failed.title',
+      width: 560,
+      body,
+      footer: actionsRow,
+      dismissable: won,
+      closable: won,
+    });
   }
 
   // ═══════════════════════════════════════════════ TASTIERA
@@ -500,7 +560,7 @@ class ShellImpl {
           break;
         case 'p':
         case 'P':
-          if (this.view !== 'game') openProfile();
+          if (this.view !== 'game') this.openProfile();
           break;
       }
     });

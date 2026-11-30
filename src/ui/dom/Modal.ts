@@ -25,6 +25,12 @@ export interface ModalOptions {
   width?: number;
   /** Chiusura con click sullo sfondo. Disattivata per le conferme. */
   dismissable?: boolean;
+  /**
+   * Pulsante ✕ in alto. Default sì. Va tolto dalle schermate che chiedono una
+   * scelta obbligata (saldo esaurito, sfida persa): chiuderle lascerebbe il
+   * giocatore senza nessuna puntata possibile.
+   */
+  closable?: boolean;
   onClose?: () => void;
 }
 
@@ -77,7 +83,7 @@ export function showModal(opts: ModalOptions): { close: () => void } {
     onClick: () => destroy(),
   });
 
-  const head = div('go-panel__head', titleEl, closeBtn);
+  const head = div('go-panel__head', titleEl, opts.closable === false ? null : closeBtn);
   const body = div('go-panel__body', opts.body);
   const foot = div(
     'go-modal__foot',
@@ -98,6 +104,14 @@ export function showModal(opts: ModalOptions): { close: () => void } {
   });
 
   const onKey = (e: KeyboardEvent) => {
+    // Un livello aperto DENTRO la modale (per esempio la card di un tentativo
+    // nel profilo) si chiude per primo: Esc non deve chiudere tutto.
+    const layer = e.key === 'Escape' ? panel.querySelector<HTMLElement>('[data-esc-layer]') : null;
+    if (layer) {
+      e.preventDefault();
+      layer.dispatchEvent(new CustomEvent('esc-close'));
+      return;
+    }
     if (e.key === 'Escape' && (opts.dismissable ?? true)) {
       e.preventDefault();
       destroy();

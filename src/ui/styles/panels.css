@@ -280,6 +280,18 @@
 .go-mode__btn {
   width: 100%;
 }
+/* Sfida persa: etichetta sopra il pulsante "Riprova la sfida" */
+.go-mode__lost {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--loss-core-rgb), 0.6);
+  color: var(--loss-light);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 
 /* ══════════════════════════════════════════════════════ IMPOSTAZIONI */
 .go-settings__renderer {
@@ -523,4 +535,369 @@
   .go-pay__text strong {
     font-size: 1rem;
   }
+}
+
+/* ══════════════════════════════════════════════════════ SFIDA HIGH ROLLER: TENTATIVI */
+.go-chal {
+  display: grid;
+  gap: var(--sp-3);
+}
+.go-chal__lead {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.go-chal__empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-md);
+  background: var(--plum-base);
+  border: 1px dashed var(--border-gold);
+}
+.go-chal__empty p {
+  margin: 0;
+}
+.go-chal__label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-mute);
+}
+.go-chal__hint {
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+}
+.go-chal__value {
+  font-weight: 800;
+  color: var(--text-strong);
+}
+/* Il record: una riga d'oro con il valore grande a destra */
+.go-chal__record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-md);
+  background:
+    radial-gradient(ellipse 60% 140% at 100% 50%, rgba(var(--gold-core-rgb), 0.16), transparent 70%),
+    var(--plum-base);
+  border: 1px solid var(--border-gold);
+}
+.go-chal__record-text {
+  display: grid;
+  gap: 2px;
+}
+/* «Record» e la sua spiegazione nello stesso oro del numero */
+.go-chal__record .go-chal__label,
+.go-chal__record .go-chal__hint {
+  color: var(--gold-light);
+}
+.go-chal__record .go-chal__hint {
+  opacity: 0.8;
+}
+.go-chal__record-value {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--fs-2xl);
+  line-height: 1;
+  color: var(--gold-light);
+}
+.go-chal__rule {
+  height: 1px;
+  background: var(--border-faint);
+}
+.go-chal__list-title {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-core);
+}
+.go-chal__list {
+  display: grid;
+  gap: var(--sp-2);
+}
+/* Una riga per tentativo: numero a sinistra, saldo più alto e data a destra */
+.go-chal__row {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-sm);
+  background: var(--plum-base);
+  border: 1px solid var(--border-faint);
+  border-left: 3px solid var(--plum-line);
+  color: var(--text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
+}
+.go-chal__row:hover,
+.go-chal__row:focus-visible {
+  border-color: var(--border-gold);
+  background: var(--plum-raised);
+}
+.go-chal__row.is-won {
+  border-left-color: var(--win-light);
+}
+.go-chal__row.is-lost {
+  border-left-color: var(--loss-core);
+}
+.go-chal__row.is-running {
+  border-left-color: var(--gold-core);
+}
+.go-chal__row-n {
+  min-width: 2ch;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--fs-lg);
+  color: var(--gold-light);
+}
+.go-chal__row-right {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-4);
+}
+.go-chal__row-peak {
+  font-weight: 800;
+}
+.go-chal__row-date {
+  min-width: 10ch;
+  text-align: right;
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+}
+.go-chal__row-date.is-running {
+  color: var(--gold-light);
+  font-weight: 700;
+}
+.go-chal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sp-3);
+}
+.go-chal__cell {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.go-chal__badge {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--border-faint);
+}
+.go-chal__badge.is-won {
+  color: var(--win-light);
+  border-color: rgba(var(--win-core-rgb), 0.6);
+}
+.go-chal__badge.is-lost {
+  color: var(--loss-light);
+  border-color: rgba(var(--loss-core-rgb), 0.6);
+}
+.go-chal__badge.is-running {
+  color: var(--gold-light);
+  border-color: var(--border-gold);
+}
+/* Riepilogo nella finestra di fine sfida */
+.go-chal__summary {
+  width: 100%;
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--plum-base);
+  border: 1px solid var(--border-gold);
+  text-align: left;
+}
+.go-chal__summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.go-chal__attempt {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-lg);
+  color: var(--gold-light);
+}
+.go-chal__record-pill {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--neon-halo);
+  border: 1px solid rgba(var(--neon-pink-rgb), 0.6);
+  box-shadow: 0 0 14px rgba(var(--neon-pink-rgb), 0.35);
+}
+/* Spiegazione della sfida, in sala */
+.go-chal__intro {
+  display: grid;
+  gap: var(--sp-3);
+}
+.go-chal__intro-step {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: var(--sp-3);
+  align-items: start;
+}
+.go-chal__intro-step p {
+  margin: 0;
+  color: var(--text-soft);
+}
+.go-chal__intro-n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 900;
+  color: var(--text-on-gold);
+  background: var(--grad-gold);
+}
+
+/* ── La card di un tentativo, sopra il profilo: un "biglietto" del casinò */
+.go-chal-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  border-radius: inherit;
+  background: rgba(var(--plum-abyss-rgb), 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: go-modal-in var(--t-base) var(--ease-out);
+}
+.go-chal-card {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  border-radius: var(--r-md);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(var(--gold-core-rgb), 0.14), transparent 70%),
+    var(--plum-raised);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-lg);
+  animation: go-pop 300ms var(--ease-back) both;
+}
+/* Il bordo tratteggiato interno, come un biglietto */
+.go-chal-card::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(var(--gold-core-rgb), 0.35);
+  border-radius: calc(var(--r-md) - 4px);
+  pointer-events: none;
+}
+.go-chal-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.go-chal-card__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.go-chal-card__n {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: var(--gold-light);
+}
+.go-chal-card__x {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-faint);
+  background: var(--plum-base);
+  color: var(--text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+.go-chal-card__x:hover {
+  border-color: var(--border-gold);
+  color: var(--text-strong);
+}
+.go-chal-card__dates {
+  margin-top: calc(-1 * var(--sp-3));
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+}
+.go-chal-card__hero {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-sm);
+  background: var(--plum-base);
+  border: 1px solid var(--border-faint);
+  text-align: center;
+}
+.go-chal-card__peak {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--fs-2xl);
+  line-height: 1;
+  color: var(--gold-light);
+}
+.go-chal-card__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(var(--plum-line-rgb), 0.8);
+  overflow: hidden;
+}
+.go-chal-card__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad-gold);
+  box-shadow: 0 0 10px rgba(var(--gold-core-rgb), 0.5);
+}
+.go-chal-card__bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+}
+.go-chal-card__tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.go-chal-card__tile {
+  display: grid;
+  gap: 4px;
+  padding: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--plum-base);
+  border: 1px solid var(--border-faint);
+}
+.go-chal-card__tile-value {
+  font-weight: 800;
+  color: var(--text-strong);
+}
+.go-chal-card__close {
+  justify-self: center;
 }

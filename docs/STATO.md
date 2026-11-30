@@ -1,5 +1,17 @@
 # THE ROYAL MIRAGE — Stato dei lavori
 
+## Punto di ripresa — 30/11/2026: Sfida High Roller, riprovare e tentativi
+
+| Area | Cosa | File |
+|---|---|---|
+| Sfida persa | si poteva chiudere la finestra della sconfitta (X, Chiudi, Esc): la modalità restava a saldo zero senza modo di ripartire. Ora la finestra non si chiude e propone «Riprova la sfida» o «Modalità»; ricompare all'avvio, dopo un cambio di modalità e a ogni puntata rifiutata finché la sfida è persa. In «Modalità» la carta della sfida persa mostra «Riprova la sfida» anche se è la modalità attiva | `ui/Shell.ts`, `ui/dom/ModesModal.ts`, `ui/dom/Modal.ts` (`closable`), `state/store.ts` (`isChallengeLost`, `retryChallenge`) |
+| Saldo esaurito (Carriera) | stesso difetto: la X chiudeva la schermata. Ora non c'è più | `ui/dom/BrokeModal.ts` |
+| Tentativi | ogni tentativo registra esito, date, saldo finale e più alto, giocate, puntato e puntato per gioco (gioco più usato). Si apre con «Riprova» o con la prima puntata; dopo vittoria o sconfitta è chiuso. Salvati in `challenge` (nessuna migrazione: il merge con i default lo aggiunge) | `state/challenge.ts`, `state/store.ts` |
+| Profilo | sezione «Sfida High Roller» dopo le statistiche per gioco: record (in oro), righe dei tentativi in ordine 1, 2, 3… (numero, saldo più alto, data di fine o «In corso»). Toccando una riga si apre sopra il profilo una card con i dettagli e una barra verso i 25.000 €; Esc chiude solo la card (`data-esc-layer` in `Modal.ts`). Senza tentativi: invito e pulsante «Prova la sfida», che porta in sala con la sfida attiva e la prima volta mostra la spiegazione | `ui/dom/ChallengeViews.ts`, `ui/dom/ProfileModal.ts`, `ui/Shell.ts` (`tryChallenge`) |
+| Riconoscimenti | blackjack, roulette, baccarat, video poker e Golden Chip non emettevano gli eventi `game:event` dei loro riconoscimenti (solo le slot lo facevano): 8 riconoscimenti erano impossibili. Ora li emettono al pagamento. Restano attivi solo in Carriera, come prima | `games/common/gameEvents.ts`, le 5 scene, `tests/gameEvents.test.ts` |
+| Fine sfida | la finestra di vittoria/sconfitta riassume il tentativo e lo confronta con il record | `ui/Shell.ts`, `ChallengeViews.attemptSummary` |
+| Test | `tests/challenge.test.ts`, nuovi casi in `tests/store.test.ts` | `tests/` |
+
 ## Punto di ripresa — 14/11/2026: cascata, backup, telefono
 
 Verifica: `tsc` pulito · tutti i test verdi, RTP delle slot compreso (Hollywood Nights 97,0%,

@@ -36,6 +36,8 @@ import { warmCardTextures } from '@/games/cards/art';
 import { isModalOpen } from '@/ui/dom/Modal';
 import { sfxBetConfirm, sfxCardDeal, sfxCardFlip, sfxChip, sfxLose } from '@/audio/synth';
 import { PAYS, PAY_ORDER, PokerHand, type HandRank } from './rules';
+import { bus } from '@/state/events';
+import { videoPokerEvents } from '@/games/common/gameEvents';
 import { VideoPokerMachine, type DrawResult } from './machine';
 import {
   CAB,
@@ -369,6 +371,8 @@ export class VideoPokerScene extends GameScene {
     this.pending = null;
     this.settle(p.result.stake, p.result.win);
     this.roundActive = false;
+    // Momenti per i riconoscimenti: poker e scala reale.
+    for (const kind of videoPokerEvents(p.result.evaluation.rank)) bus.emit('game:event', { game: this.gameId, kind });
     return p;
   }
 

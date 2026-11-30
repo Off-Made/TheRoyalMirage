@@ -39,6 +39,15 @@ import { type SettingsState, initialSettings } from './settings';
 import { type ModeId, MODES } from './modes';
 import { load, debouncedSaver, wipe, decode } from './save';
 import { bus } from './events';
+import {
+  type ChallengeState,
+  initialChallenge,
+  recordBet,
+  recordSettle,
+  endAttempt,
+  startAttempt,
+  runningAttempt,
+} from './challenge';
 
 export interface ProfileState {
   name: string;
@@ -54,6 +63,8 @@ export interface PersistedState {
   settings: SettingsState;
   progression: ProgressionState;
   wallets: Record<ModeId, WalletState>;
+  /** Tentativi della Sfida High Roller (`challenge.ts`). */
+  challenge: ChallengeState;
 }
 
 export interface GameState extends PersistedState {
@@ -75,6 +86,7 @@ function defaults(): PersistedState {
       freeplay: walletFor('freeplay'),
       highroller: walletFor('highroller'),
     },
+    challenge: initialChallenge(),
   };
 }
 
@@ -86,8 +98,8 @@ export const store = createStore<GameState>(() => ({
 }));
 
 const saver = debouncedSaver<PersistedState>(() => {
-  const { profile, settings, progression, wallets } = store.getState();
-  return { profile, settings, progression, wallets };
+  const { profile, settings, progression, wallets, challenge } = store.getState();
+  return { profile, settings, progression, wallets, challenge };
 });
 
 store.subscribe(() => saver.schedule());
@@ -133,7 +145,22 @@ export function isBroke(): boolean {
   return balanceIsBroke(wallet().balance);
 }
 
+/**
+ * Sfida a obiettivo persa: la modalita' ha un traguardo (High Roller) e il suo
+ * saldo non copre piu' la puntata minima. Finche' resta cosi' non si puo'
+ * giocare: l'unica strada e' riprovare (`retryChallenge`) o cambiare modalita'.
+ */
+export function isChallengeLost(mode: ModeId = store.getState().mode): boolean {
+  return MODES[mode].goal !== null && balanceIsBroke(store.getState().wallets[mode].balance);
+}
+
 // ─────────────────────────────────────────────── AZIONI INTERNE
+
+/** Aggiorna i tentativi della sfida. Solo nelle modalita' con obiettivo. */
+function patchChallenge(fn: (c: ChallengeState) => ChallengeState): void {
+  if (MODES[store.getState().mode].goal === null) return;
+  store.setState((s) => ({ challenge: fn(s.challenge) }));
+}
 
 function patchWallet(fn: (w: WalletState) => WalletState): void {
   store.setState((s) => ({
@@ -186,6 +213,7 @@ export const actions = {
       return false;
     }
     const countRound = opts.countRound ?? true;
+    patchChallenge((c) => recordBet(c, game, bet, w.balance, countRound));
     patchWallet((x) => ({
       ...x,
       balance: x.balance - bet,
@@ -224,6 +252,7 @@ export const actions = {
       };
     });
     bus.emit('wallet:settle', { game, bet, payout: win });
+    patchChallenge((c) => recordSettle(c, win, wallet().balance));
     actions.checkBust();
     actions.checkGoal();
   },
@@ -285,6 +314,7 @@ export const actions = {
       patchWallet((x) => ({ ...x, balance: m.startingBalance }));
       bus.emit('wallet:refilled', { amount: m.startingBalance });
     } else if (m.goal !== null) {
+      patchChallenge((c) => endAttempt(c, 'lost', wallet().balance));
       bus.emit('mode:failed', { mode: m.id });
     } else {
       bus.emit('wallet:bust', {});
@@ -293,7 +323,10 @@ export const actions = {
 
   checkGoal(): void {
     const m = modeDef();
-    if (m.goal !== null && wallet().balance >= m.goal) {
+    // Solo la PRIMA volta che si supera il traguardo: dopo, il tentativo e'
+    // chiuso e si puo' continuare a giocare senza rivedere la finestra.
+    if (m.goal !== null && wallet().balance >= m.goal && runningAttempt(store.getState().challenge)) {
+      patchChallenge((c) => endAttempt(c, 'won', wallet().balance));
       bus.emit('mode:won', { mode: m.id, balance: wallet().balance });
     }
   },
@@ -337,6 +370,23 @@ export const actions = {
   /** Ricomincia una modalita' da capo (usato dopo vittoria/sconfitta high roller). */
   resetMode(mode: ModeId): void {
     store.setState((s) => ({ wallets: { ...s.wallets, [mode]: walletFor(mode) } }));
+  },
+
+  /**
+   * Riprova una sfida a obiettivo: portafoglio della modalita' rimesso al
+   * saldo di partenza e modalita' attivata. Si puo' sempre, anche a sfida
+   * persa (prima, chiusa la finestra della sconfitta, la sfida restava bloccata).
+   */
+  retryChallenge(mode: ModeId): void {
+    if (MODES[mode].goal === null) return;
+    actions.resetMode(mode);
+    if (store.getState().mode !== mode) actions.switchMode(mode);
+    patchChallenge((c) => startAttempt(c, MODES[mode].startingBalance));
+  },
+
+  /** La spiegazione della sfida in sala e' stata mostrata: non riparte piu'. */
+  markChallengeIntroSeen(): void {
+    store.setState((s) => ({ challenge: { ...s.challenge, introSeen: true } }));
   },
 
   updateSettings(patch: Partial<SettingsState>): void {

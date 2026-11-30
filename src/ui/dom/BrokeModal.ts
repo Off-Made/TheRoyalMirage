@@ -55,5 +55,6 @@ export function showBrokeModal(onRestart: () => void): void {
     body,
     footer: div('go-broke__foot', cta),
     dismissable: false,
+    closable: false,
   });
 }
