@@ -32,7 +32,7 @@ import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { gsap } from 'gsap';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
 import { makeText } from '@/games/common/text';
-import { button, div, el } from '@/ui/dom/el';
+import { button, el } from '@/ui/dom/el';
 import { settings, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { bake } from '@/art/textureCache';
@@ -61,6 +61,7 @@ import { blackjackEvents } from '@/games/common/gameEvents';
 import { SEATS, badgeLabel, fanOffsets, moveCost, seatXs, settlement, type PaidMove } from './flow';
 import { bs } from './strings';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
+import { rulesBullets, rulesFootnote, rulesHero, rulesNote, rulesPage, rulesSection, rulesTerms } from '@/games/common/rulesLayout';
 
 
 // ─────────────────────────────────────────────── GEOMETRIA (px di design)
@@ -684,24 +685,23 @@ export class BlackjackScene extends GameScene {
   }
 
   protected rules(): Node {
-    const p = (text: string) => el('p', { text });
-    return div(
-      'go-pay',
-      el('h3', { text: bs('rulesTable') }),
-      ...bs('rulesTableBody').split('\n').map(p),
-      el('h3', { text: bs('rulesMoves') }),
-      p(bs('rulesHit')),
-      p(bs('rulesStand')),
-      p(bs('rulesDouble')),
-      p(bs('rulesSplit')),
-      p(bs('rulesInsurance')),
-      el('h3', { text: bs('rulesPays') }),
-      p(bs('rulesPayBJ')),
-      p(bs('rulesPayWin')),
-      p(bs('rulesPayPush')),
-      p(bs('rulesPayIns')),
-      el('p', { class: 'go-pay__note', text: bs('rulesRound') }),
-      el('p', { class: 'go-pay__note', text: bs('rulesRtp') })
+    return rulesPage(
+      rulesHero(this.gameId),
+      rulesSection('emerald', 'spade-suit', bs('rulesTable'), rulesBullets(bs('rulesTableBody').split('\n'))),
+      rulesSection(
+        'sapphire',
+        'heart-suit',
+        bs('rulesMoves'),
+        rulesTerms([bs('rulesHit'), bs('rulesStand'), bs('rulesDouble'), bs('rulesSplit'), bs('rulesInsurance')])
+      ),
+      rulesSection(
+        'gold',
+        'coin',
+        bs('rulesPays'),
+        rulesTerms([bs('rulesPayBJ'), bs('rulesPayWin'), bs('rulesPayPush'), bs('rulesPayIns')]),
+        rulesNote(bs('rulesRound'))
+      ),
+      rulesFootnote(bs('rulesRtp'))
     );
   }
 

@@ -38,7 +38,7 @@ import { goldFill, roundRectPath } from '@/art/materials';
 import { betCeiling, settings, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { defaultRng } from '@/games/slots/engine/rng';
-import { button, div, el } from '@/ui/dom/el';
+import { button } from '@/ui/dom/el';
 import { sfxBallTick, sfxChip, sfxConfirm, sfxDenied, sfxLose, sfxBetConfirm } from '@/audio/synth';
 import {
   CALL_BETS,
@@ -72,6 +72,7 @@ import {
 } from './spin';
 import { rs } from './strings';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
+import { rulesBullets, rulesHero, rulesOdds, rulesPage, rulesSection, rulesText } from '@/games/common/rulesLayout';
 
 
 const TAU = Math.PI * 2;
@@ -626,21 +627,16 @@ export class RouletteScene extends GameScene {
       ['kDozen', '2:1'],
       ['kEven', '1:1'],
     ] as const;
-    const grid = div('go-pay__grid');
-    for (const [key, odds] of pay) {
-      grid.append(
-        div('go-pay__item', div('go-pay__text', el('strong', { text: odds }), el('span', { text: rs(key) })))
-      );
-    }
-    return div(
-      'go-pay',
-      el('h3', { text: rs('rulesTitle') }),
-      el('p', { text: rs('rulesIntro') }),
-      el('h3', { text: rs('rulesPays') }),
-      grid,
-      el('p', { class: 'go-pay__note', text: rs('rulesLimit') }),
-      el('p', { class: 'go-pay__note', text: rs('rulesZero') }),
-      el('p', { class: 'go-pay__note', text: rs('rulesFair') })
+    return rulesPage(
+      rulesHero(this.gameId),
+      rulesSection('ruby', 'sparkles', rs('rulesTitle'), rulesText(rs('rulesIntro'))),
+      rulesSection('gold', 'coin', rs('rulesPays'), rulesOdds(pay.map(([key, odds]) => [odds, rs(key)] as const))),
+      rulesSection(
+        'violet',
+        'game-die',
+        rs('rulesKnow'),
+        rulesBullets([rs('rulesLimit'), rs('rulesZero'), rs('rulesFair')])
+      )
     );
   }
 

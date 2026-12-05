@@ -56,6 +56,7 @@ import { houseChipTexture } from '@/art/houseChip';
 import { FairDealer, verify, type RevealedRound } from './fair';
 import { afterFlight, capFor, loadBrake, saveBrake } from './brake';
 import { cs } from './strings';
+import { rulesHero, rulesNote, rulesPage, rulesSection, rulesText } from '@/games/common/rulesLayout';
 
 // ─────────────────────────────────────────────── GEOMETRIA
 
@@ -838,25 +839,11 @@ export class CrashScene extends GameScene {
 
   protected rules(): Node {
     const info = gameById(this.gameId);
-    const mono = { fontFamily: 'var(--font-ui)', wordBreak: 'break-all' as const, fontSize: '0.8rem' };
-
-    // Tabella a due colonne con stili in linea: `.go-pay__lines` e' la
-    // griglia stretta delle linee di pagamento delle slot, e un'impronta di
-    // 64 cifre in una colonna da 96px diventa una colonna di caratteri.
-    const grid = (): HTMLDivElement => {
-      const d = div();
-      Object.assign(d.style, {
-        display: 'grid',
-        gridTemplateColumns: 'minmax(170px, 230px) 1fr',
-        gap: '6px 18px',
-        alignItems: 'center',
-        margin: '0.4em 0 0.8em',
-      });
-      return d;
-    };
-    const label = (text: string) =>
-      el('strong', { text, style: { fontFamily: 'var(--font-serif)', color: 'var(--ivory)', fontSize: '0.84rem' } });
-    const row = (k: string, value: string): Node[] => [label(k), el('span', { text: value, style: mono })];
+    // Tabella chiave/valore (`.go-rs__kv`): l'impronta di 64 cifre va a capo
+    // dove serve invece di allargare la finestra.
+    const grid = (): HTMLDivElement => div('go-rs__kv');
+    const label = (text: string) => el('strong', { text });
+    const row = (k: string, value: string): Node[] => [label(k), el('span', { class: 'go-rs__mono', text: value })];
 
     // Equita': l'impronta del volo CORRENTE e il seme dell'ultimo rivelato.
     // Mostrarli insieme e' il punto: l'uno e' una promessa, l'altro la prova
@@ -868,13 +855,12 @@ export class CrashScene extends GameScene {
     const seedInput = el('input', {
       class: 'go-input',
       attrs: { type: 'text', maxlength: '64', value: this.dealer.clientSeed, 'aria-label': cs('fairClientSeed') },
-      style: { width: '260px' },
     });
-    const seedMsg = el('p', { class: 'go-pay__note' });
+    const seedMsg = el('p', { class: 'go-rs__note' });
     fair.append(
       label(cs('fairClientSeed')),
       div(
-        '',
+        'go-rs__seed',
         seedInput,
         button(cs('fairClientApply'), {
           variant: 'secondary',
@@ -887,14 +873,12 @@ export class CrashScene extends GameScene {
         })
       )
     );
-    const seedRow = fair.lastElementChild as HTMLElement;
-    Object.assign(seedRow.style, { display: 'flex', gap: '10px', alignItems: 'center' });
 
     const last: RevealedRound | null = this.dealer.last;
     const lastBox = grid();
-    const verdict = el('p', { class: 'go-pay__note' });
+    const verdict = el('p', { class: 'go-rs__note' });
     if (!last) {
-      lastBox.append(el('p', { class: 'go-pay__note', text: cs('fairNone'), style: { gridColumn: '1 / -1' } }));
+      lastBox.append(el('p', { class: 'go-rs__note go-rs__span', text: cs('fairNone') }));
     } else {
       lastBox.append(...row(cs('fairSeed'), last.serverSeed));
       lastBox.append(...row(cs('fairCommit'), last.serverHash));
@@ -926,24 +910,25 @@ export class CrashScene extends GameScene {
       );
     }
 
-    return div(
-      'go-pay',
-      el('h3', { text: cs('rulesHow') }),
-      el('p', { text: cs('rulesHow1') }),
-      el('p', { text: cs('rulesHow2') }),
-      el('p', { text: cs('rulesHow3') }),
-      el('h3', { text: cs('rulesPays') }),
-      el('p', { text: cs('rulesPays1') }),
-      el('p', { text: cs('rulesPays2', { rtp: info.rtp.toFixed(1) }) }),
-      el('p', { text: cs('rulesBrake') }),
-      el('h3', { text: cs('fairTitle') }),
-      el('p', { text: cs('fairIntro') }),
-      fair,
-      seedMsg,
-      el('h3', { text: cs('fairLast') }),
-      lastBox,
-      verdict,
-      el('p', { class: 'go-pay__note', text: cs('fairFormula') })
+    return rulesPage(
+      rulesHero(this.gameId),
+      rulesSection(
+        'pink',
+        'chart-increasing',
+        cs('rulesHow'),
+        rulesText(cs('rulesHow1')),
+        rulesText(cs('rulesHow2')),
+        rulesText(cs('rulesHow3'))
+      ),
+      rulesSection(
+        'gold',
+        'coin',
+        cs('rulesPays'),
+        rulesText(cs('rulesPays1')),
+        rulesText(cs('rulesPays2', { rtp: info.rtp.toFixed(1) }))
+      ),
+      rulesSection('cyan', 'gear', cs('fairTitle'), rulesText(cs('fairIntro')), fair, seedMsg),
+      rulesSection('violet', 'game-die', cs('fairLast'), lastBox, verdict, rulesNote(cs('fairFormula')))
     );
   }
 

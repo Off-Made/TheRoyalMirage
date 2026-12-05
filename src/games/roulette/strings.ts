@@ -34,6 +34,7 @@ export const rs = defineStrings({
     statsSplit: 'Pari {e}  ·  Dispari {o}  ·  1–18: {l}  ·  19–36: {h}',
     stake: 'Sul tappeto: {amount}',
     rulesTitle: 'Roulette europea — zero singolo',
+    rulesKnow: 'Da sapere',
     rulesIntro:
       'Scegli il taglio della fiche nella barra in basso e clicca sul tappeto: sul numero per un pieno, sui bordi fra due numeri per un cavallo, sugli incroci per un carré, sul bordo inferiore di una colonna per una terzina e sull’incrocio inferiore per una sestina. Il racetrack accetta i numeri con i loro vicini (2 per lato) e gli annunci francesi.',
     rulesPays: 'Pagamenti',
@@ -84,6 +85,7 @@ export const rs = defineStrings({
     statsSplit: 'Even {e}  ·  Odd {o}  ·  1–18: {l}  ·  19–36: {h}',
     stake: 'On the layout: {amount}',
     rulesTitle: 'European roulette — single zero',
+    rulesKnow: 'Good to know',
     rulesIntro:
       'Pick a chip value in the bottom bar and click the layout: on a number for a straight up, on the line between two numbers for a split, on a crossing for a corner, on the bottom edge of a column for a street and on its bottom crossing for a six line. The racetrack takes a number with its neighbours (2 each side) and the French call bets.',
     rulesPays: 'Payouts',

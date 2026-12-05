@@ -26,7 +26,7 @@ import { Container, Sprite, Text } from 'pixi.js';
 import { gsap } from 'gsap';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
 import { makeText } from '@/games/common/text';
-import { button, div, el } from '@/ui/dom/el';
+import { button } from '@/ui/dom/el';
 import { actions, settings, store, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { PALETTE } from '@/art/palette';
@@ -54,6 +54,7 @@ import {
 } from './art';
 import { vs } from './strings';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
+import { rulesFootnote, rulesHero, rulesNote, rulesPage, rulesSection, rulesSteps, rulesTable } from '@/games/common/rulesLayout';
 
 /** Riga di stato fra tabella (fondo a 436) e carte (cima a 474): testo basso, niente sollevamenti. */
 const STATUS_Y = 455;
@@ -438,25 +439,21 @@ export class VideoPokerScene extends GameScene {
   }
 
   protected rules(): Node {
-    const p = (text: string) => el('p', { text });
-    const head = el('tr', {}, el('th', { text: vs('rulesHand') }), el('th', { text: vs('rulesPay') }));
-    const table = el('table', { style: { width: '100%', borderCollapse: 'collapse', margin: '6px 0 14px' } }, head);
-    for (const rank of PAY_ORDER) {
-      const tr = el('tr', {}, el('td', { text: vs(rank) }), el('td', { text: `${PAYS[rank]}×`, style: { textAlign: 'center' } }));
-      table.append(tr);
-    }
-    return div(
-      'go-pay',
-      el('h3', { text: vs('rulesHow') }),
-      p(vs('rules1')),
-      p(vs('rules2')),
-      p(vs('rules3')),
-      p(vs('rules4')),
-      el('h3', { text: vs('rulesPays') }),
-      table,
-      el('p', { class: 'go-pay__note', text: vs('rulesNote') }),
-      el('p', { class: 'go-pay__note', text: vs('rulesRtp') }),
-      el('p', { class: 'go-pay__note', text: vs('rulesExit') })
+    return rulesPage(
+      rulesHero(this.gameId),
+      rulesSection('emerald', 'joker', vs('rulesHow'), rulesSteps([vs('rules1'), vs('rules2'), vs('rules3'), vs('rules4')])),
+      rulesSection(
+        'gold',
+        'crown',
+        vs('rulesPays'),
+        rulesTable(
+          [vs('rulesHand'), vs('rulesPay')],
+          PAY_ORDER.map((rank) => [vs(rank), `${PAYS[rank]}×`] as const)
+        ),
+        rulesNote(vs('rulesNote')),
+        rulesNote(vs('rulesExit'))
+      ),
+      rulesFootnote(vs('rulesRtp'))
     );
   }
 

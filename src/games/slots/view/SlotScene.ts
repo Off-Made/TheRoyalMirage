@@ -41,6 +41,18 @@ import type { JackpotDef, MachineDef, RoundOutcome, SpinOutcome, SymId, WinLine 
 import { ReelView } from './ReelView';
 import { FRAME_CREST, frameTexture, reelBackTexture, windowSize, type FrameGeometry } from './frame';
 import { ss } from './strings';
+import {
+  rulesFootnote,
+  rulesHero,
+  rulesNote,
+  rulesOdds,
+  rulesPage,
+  rulesSection,
+  rulesSteps,
+  rulesSub,
+  rulesTerms,
+  rulesText,
+} from '@/games/common/rulesLayout';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
 import { wait, type BonusStage } from './bonusStage';
 import { playWheel } from './wheelBonus';
@@ -94,7 +106,7 @@ export interface SlotTheme {
    * Guida passo passo dei giochi bonus, per la scheda «Vincite»: un titolo e
    * i passaggi in ordine (come si attiva, come si gioca, quanto si vince).
    */
-  bonusGuide?: () => { title: string; steps: string[] }[];
+  bonusGuide?: () => { title: string; steps: string[]; odds?: { title: string; items: [string, string][] } }[];
 }
 
 const LINE_COLORS = PAYLINE_COLORS;
@@ -1539,16 +1551,22 @@ export class SlotScene extends GameScene {
     const euro = (mult: number, onTotal: boolean) => formatMoney(Math.round((mult * bet) / (onTotal ? 1 : m.betDivisor)));
     const pays = div('go-pay__grid');
     for (const s of m.symbols) {
+      // Righe di pagamento: «5×» in evidenza, il valore, gli euro attenuati.
+      const payRows: HTMLElement[] = [];
       const rows: string[] = [];
       const table = s.scatter ? s.scatterPays : s.pays;
       if (table) {
         for (const [k, v] of Object.entries(table).sort((a, b) => Number(b[0]) - Number(a[0]))) {
-          rows.push(`${k}× — ${v} (${euro(v, !!s.scatter)})`);
+          payRows.push(
+            el('span', { class: 'go-pay__row' }, el('b', { text: `${k}×` }), ` ${v} `, el('em', { text: euro(v, !!s.scatter) }))
+          );
         }
       }
       if (s.freeSpins) {
         for (const [k, v] of Object.entries(s.freeSpins).sort((a, b) => Number(b[0]) - Number(a[0]))) {
-          rows.push(`${k}× → ${v} ${ss('freeLabel').toLowerCase()}`);
+          payRows.push(
+            el('span', { class: 'go-pay__row' }, el('b', { text: `${k}×` }), ` → ${v} ${ss('freeLabel').toLowerCase()}`)
+          );
         }
       }
       if (s.wild) rows.push('WILD');
@@ -1559,11 +1577,17 @@ export class SlotScene extends GameScene {
         }
       }
       if (m.chests && s.id === m.chests.symbol) rows.push(ss('bonusTrigChests', { n: m.chests.trigger }));
+      const special = !!(s.wild || s.scatter) || rows.length > 0;
       pays.append(
         div(
-          'go-pay__item',
+          special ? 'go-pay__item is-special' : 'go-pay__item',
           symCanvas(s.id),
-          div('go-pay__text', el('strong', { text: s.label }), ...rows.map((r) => el('span', { text: r })))
+          div(
+            'go-pay__text',
+            el('strong', { text: s.label }),
+            ...payRows,
+            ...rows.map((r) => el('span', { class: 'go-pay__tagline', text: r }))
+          )
         )
       );
     }
@@ -1584,33 +1608,45 @@ export class SlotScene extends GameScene {
       });
     }
 
-    return div(
-      'go-pay',
-      el('h3', { text: ss('rulesHow') }),
-      this.howToWinExample(symCanvas),
-      el('p', { text: ss(m.evalMode === 'ways' ? 'rulesHowWays' : 'rulesHowLines') }),
-      m.evalMode === 'ways' ? el('p', { class: 'go-pay__note', text: ss('rulesStacks') }) : null,
-      el('p', { class: 'go-pay__note', text: ss('rulesBetNow', { bet: formatMoney(bet) }) }),
-      el('h3', { text: ss('rulesFeatures') }),
-      ...this.theme.features().map((p) => el('p', { text: p })),
-      ...(this.theme.bonusGuide
-        ? [
-            el('h3', { text: ss('rulesBonus') }),
-            ...this.theme.bonusGuide().flatMap((g) => [
-              el('h4', { class: 'go-pay__bonus-title', text: g.title }),
-              el('ol', { class: 'go-pay__steps' }, ...g.steps.map((st) => el('li', { text: st }))),
-            ]),
-          ]
-        : []),
-      el('h3', { text: ss('rulesPays') }),
-      el('p', {
-        class: 'go-pay__note',
-        text: ss(m.evalMode === 'ways' ? 'rulesWaysNote' : 'rulesPaysNote', { lines: m.betDivisor }),
-      }),
-      pays,
-      m.evalMode === 'lines' ? el('h3', { text: ss('rulesLines') }) : null,
-      m.evalMode === 'lines' ? lines : null,
-      el('p', { class: 'go-pay__note', text: ss('rulesRtp', { rtp: m.rtpTarget }) })
+    // Ordine: prima le parole (come si vince, funzioni, bonus, premi), poi le
+    // figure di riferimento (esempio e linee) in fondo.
+    const guide = this.theme.bonusGuide?.() ?? [];
+    return rulesPage(
+      rulesHero(this.gameId, [{ label: ss('rulesBetFact'), value: formatMoney(bet) }]),
+      rulesSection(
+        'gold',
+        'slot-machine',
+        ss('rulesHow'),
+        rulesText(ss(m.evalMode === 'ways' ? 'rulesHowWays' : 'rulesHowLines')),
+        m.evalMode === 'ways' ? rulesNote(ss('rulesStacks')) : null
+      ),
+      rulesSection('violet', 'sparkles', ss('rulesFeatures'), rulesTerms(this.theme.features())),
+      guide.length
+        ? rulesSection(
+            'pink',
+            'wrapped-gift',
+            ss('rulesBonus'),
+            ...guide.map((g) =>
+              rulesSub(
+                g.title,
+                rulesSteps(g.steps),
+                g.odds ? el('h5', { class: 'go-rs__minititle', text: g.odds.title }) : null,
+                g.odds ? rulesOdds(g.odds.items) : null
+              )
+            )
+          )
+        : null,
+      rulesSection(
+        'sapphire',
+        'money-bag',
+        ss('rulesPays'),
+        rulesNote(ss(m.evalMode === 'ways' ? 'rulesWaysNote' : 'rulesPaysNote', { lines: m.betDivisor })),
+        rulesNote(ss('rulesBetNow', { bet: formatMoney(bet) })),
+        pays
+      ),
+      rulesSection('cyan', 'party-popper', ss('rulesExample'), this.howToWinExample(symCanvas)),
+      m.evalMode === 'lines' ? rulesSection('emerald', 'chart-increasing', ss('rulesLines'), lines) : null,
+      rulesFootnote(ss('rulesRtp', { rtp: m.rtpTarget }))
     );
   }
 

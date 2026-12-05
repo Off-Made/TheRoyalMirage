@@ -26,6 +26,7 @@ import { setFpsMeter } from './ui/dom/FpsMeter';
 import { installPlayTimeTracker } from './state/playTime';
 import { takeSnapshot } from './state/backup';
 import './ui/styles/hud.css';
+import './ui/styles/rules.css';
 import { setLanguage } from './i18n';
 import { gsap } from 'gsap';
 import { settings, actions, wallet, getState } from './state/store';

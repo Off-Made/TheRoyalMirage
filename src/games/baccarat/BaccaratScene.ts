@@ -29,7 +29,7 @@ import { gsap } from 'gsap';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
 import { FONT_STACK } from '@/core/fonts';
 import { makeText } from '@/games/common/text';
-import { button, div, el } from '@/ui/dom/el';
+import { button } from '@/ui/dom/el';
 import { settings, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { bake } from '@/art/textureCache';
@@ -61,6 +61,7 @@ import { baccaratEvents } from '@/games/common/gameEvents';
 import { BetBoard, recital, roadWindow } from './board';
 import { bs } from './strings';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
+import { rulesFootnote, rulesHero, rulesPage, rulesSection, rulesTerms, rulesText } from '@/games/common/rulesLayout';
 
 
 // ─────────────────────────────────────────────── GEOMETRIA (px di design)
@@ -533,7 +534,6 @@ export class BaccaratScene extends GameScene {
   }
 
   protected rules(): Node {
-    const p = (text: string) => el('p', { text });
     const tableau: [string, 'rulesTableau0' | 'rulesTableau3' | 'rulesTableau4' | 'rulesTableau5' | 'rulesTableau6' | 'rulesTableau7'][] = [
       ['0–2', 'rulesTableau0'],
       ['3', 'rulesTableau3'],
@@ -542,22 +542,20 @@ export class BaccaratScene extends GameScene {
       ['6', 'rulesTableau6'],
       ['7', 'rulesTableau7'],
     ];
-    return div(
-      'go-pay',
-      el('h3', { text: bs('rulesHow') }),
-      p(bs('rulesHow1')),
-      p(bs('rulesHow2')),
-      el('h3', { text: bs('rulesPays') }),
-      p(bs('rulesPlayer')),
-      p(bs('rulesBanker')),
-      p(bs('rulesTie')),
-      el('h3', { text: bs('rulesThird') }),
-      p(bs('rulesThird1')),
-      p(bs('rulesThird2')),
-      ...tableau.map(([b, k]) => p(bs('rulesThirdRow', { b, rule: bs(k) }))),
-      el('h3', { text: bs('rulesRoad') }),
-      p(bs('rulesRoadBody')),
-      el('p', { class: 'go-pay__note', text: bs('rulesShoe', { rtp: gameById('baccarat').rtp }) })
+    return rulesPage(
+      rulesHero(this.gameId),
+      rulesSection('ruby', 'diamond-suit', bs('rulesHow'), rulesText(bs('rulesHow1')), rulesText(bs('rulesHow2'))),
+      rulesSection('gold', 'coin', bs('rulesPays'), rulesTerms([bs('rulesPlayer'), bs('rulesBanker'), bs('rulesTie')])),
+      rulesSection(
+        'sapphire',
+        'club-suit',
+        bs('rulesThird'),
+        rulesText(bs('rulesThird1')),
+        rulesText(bs('rulesThird2')),
+        rulesTerms(tableau.map(([b, k]) => bs('rulesThirdRow', { b, rule: bs(k) })))
+      ),
+      rulesSection('emerald', 'chart-increasing', bs('rulesRoad'), rulesText(bs('rulesRoadBody'))),
+      rulesFootnote(bs('rulesShoe', { rtp: gameById('baccarat').rtp }))
     );
   }
 
