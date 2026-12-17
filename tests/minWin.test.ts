@@ -59,7 +59,9 @@ describe('vincita minima nelle giocate vere', () => {
       }
       // Lucky Sevens non ha premi sotto il mezzo centesimo nemmeno a 0,10 €.
       if (m !== GOLDEN_OASIS) expect(tiny).toBeGreaterThan(0);
-    });
+      // 32.000 giocate per macchina: con il PC carico (tutti i test insieme)
+      // i 5 secondi standard non bastano sempre (P7 del diario account).
+    }, 30_000);
   }
 });
 
