@@ -154,6 +154,8 @@ $$;
 --   format | reserved | offensive | taken
 -- p_except_id: il giocatore che sta cambiando il proprio username (il suo nome
 -- attuale non conta come "preso").
+-- Nota: 03_cambi_nome.sql aggiorna questa funzione (username riservati per
+-- 30 giorni dopo un cambio). Se si riesegue questo file, rieseguire anche 03.
 create or replace function public.username_problem(
   p_username text,
   p_first_name text default null,
