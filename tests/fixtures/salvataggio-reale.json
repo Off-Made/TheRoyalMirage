@@ -1,0 +1,1174 @@
+{
+  "format": "the-royal-mirage/backup",
+  "version": 1,
+  "exportedAt": 1796156777239,
+  "save": {
+    "version": 3,
+    "savedAt": 1796156777238,
+    "data": {
+      "profile": {
+        "name": "Giocatore",
+        "createdAt": 1793616364421,
+        "lastMode": "career",
+        "playSeconds": 8166
+      },
+      "settings": {
+        "language": "it",
+        "quality": "high",
+        "volumeMaster": 0.75,
+        "volumeMusic": 0.45,
+        "volumeSfx": 0.8,
+        "muted": false,
+        "reducedMotion": false,
+        "fastPlay": false,
+        "showFps": true,
+        "vpTapMode": "hold",
+        "demoBigWins": false,
+        "demoFreeSpins": false,
+        "demoHoldWin": false,
+        "demoBonus": false,
+        "showSlotRtp": true,
+        "autoSpinCount": 0
+      },
+      "progression": {
+        "xp": 1702343,
+        "level": 8,
+        "streak": 1,
+        "lastBonusDay": "2026-12-01",
+        "achievements": [
+          "first_bet",
+          "first_win",
+          "explorer_3",
+          "high_roller",
+          "vip_noble",
+          "wager_100k",
+          "balance_50k",
+          "explorer_all",
+          "balance_250k",
+          "wager_1m",
+          "spins_100",
+          "comeback",
+          "big_win",
+          "daily_3",
+          "balance_1m",
+          "vip_sheikh",
+          "wager_10m",
+          "go_palace3",
+          "mega_win",
+          "spins_1000"
+        ],
+        "gamesPlayed": [
+          "crash",
+          "blackjack",
+          "roulette",
+          "sheikhsFortune",
+          "videopoker",
+          "baccarat",
+          "desertFalcon",
+          "goldenOasis"
+        ],
+        "tutorialsSeen": [
+          "desertFalcon",
+          "blackjack",
+          "crash",
+          "sheikhsFortune",
+          "videopoker",
+          "roulette",
+          "goldenOasis"
+        ]
+      },
+      "wallets": {
+        "career": {
+          "balance": 42446,
+          "bet": 1000,
+          "totalWon": 17556720,
+          "totalWagered": 30615534,
+          "biggestWin": 3500000,
+          "spins": 1148,
+          "history": [
+            {
+              "at": 1796153842470,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 2000,
+              "balance": 42446
+            },
+            {
+              "at": 1796153834135,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 1000,
+              "balance": 41446
+            },
+            {
+              "at": 1796153825518,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 41446
+            },
+            {
+              "at": 1796153818369,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 42446
+            },
+            {
+              "at": 1796153811601,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 1000,
+              "balance": 43446
+            },
+            {
+              "at": 1796153802683,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 43446
+            },
+            {
+              "at": 1796062151598,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 2000,
+              "balance": 44446
+            },
+            {
+              "at": 1796062144248,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 2500,
+              "balance": 43446
+            },
+            {
+              "at": 1796062139115,
+              "game": "blackjack",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 41946
+            },
+            {
+              "at": 1796062091846,
+              "game": "desertFalcon",
+              "bet": 250,
+              "payout": 144,
+              "balance": 42946
+            },
+            {
+              "at": 1796062088679,
+              "game": "desertFalcon",
+              "bet": 250,
+              "payout": 0,
+              "balance": 43052
+            },
+            {
+              "at": 1796062086322,
+              "game": "desertFalcon",
+              "bet": 250,
+              "payout": 34,
+              "balance": 43302
+            },
+            {
+              "at": 1796062079131,
+              "game": "desertFalcon",
+              "bet": 250,
+              "payout": 1439,
+              "balance": 43518
+            },
+            {
+              "at": 1796062076275,
+              "game": "desertFalcon",
+              "bet": 250,
+              "payout": 408,
+              "balance": 42329
+            },
+            {
+              "at": 1796062073815,
+              "game": "desertFalcon",
+              "bet": 250,
+              "payout": 243,
+              "balance": 42171
+            },
+            {
+              "at": 1794910983789,
+              "game": "roulette",
+              "bet": 2250,
+              "payout": 2250,
+              "balance": 42178
+            },
+            {
+              "at": 1794910961904,
+              "game": "roulette",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 42178
+            },
+            {
+              "at": 1794910944853,
+              "game": "roulette",
+              "bet": 500,
+              "payout": 0,
+              "balance": 43178
+            },
+            {
+              "at": 1794910925670,
+              "game": "roulette",
+              "bet": 750,
+              "payout": 0,
+              "balance": 43678
+            },
+            {
+              "at": 1794910912835,
+              "game": "roulette",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 44428
+            },
+            {
+              "at": 1794910882250,
+              "game": "roulette",
+              "bet": 1250,
+              "payout": 11000,
+              "balance": 45428
+            },
+            {
+              "at": 1794910863949,
+              "game": "roulette",
+              "bet": 2000,
+              "payout": 4000,
+              "balance": 35678
+            },
+            {
+              "at": 1794910822564,
+              "game": "roulette",
+              "bet": 250,
+              "payout": 0,
+              "balance": 33678
+            },
+            {
+              "at": 1794910807230,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 33928
+            },
+            {
+              "at": 1794910792005,
+              "game": "crash",
+              "bet": 250,
+              "payout": 1215,
+              "balance": 34178
+            },
+            {
+              "at": 1794910777911,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 33213
+            },
+            {
+              "at": 1794910773477,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 33463
+            },
+            {
+              "at": 1794910766660,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 33713
+            },
+            {
+              "at": 1794910757293,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 33963
+            },
+            {
+              "at": 1794910747861,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 34213
+            },
+            {
+              "at": 1794910742275,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 34463
+            },
+            {
+              "at": 1794910737342,
+              "game": "crash",
+              "bet": 250,
+              "payout": 0,
+              "balance": 34713
+            },
+            {
+              "at": 1794910727520,
+              "game": "crash",
+              "bet": 250,
+              "payout": 372,
+              "balance": 34963
+            },
+            {
+              "at": 1794910718266,
+              "game": "crash",
+              "bet": 250,
+              "payout": 337,
+              "balance": 34841
+            },
+            {
+              "at": 1794910694205,
+              "game": "crash",
+              "bet": 250,
+              "payout": 747,
+              "balance": 34754
+            },
+            {
+              "at": 1794910679051,
+              "game": "crash",
+              "bet": 250,
+              "payout": 1155,
+              "balance": 34257
+            },
+            {
+              "at": 1794910658096,
+              "game": "crash",
+              "bet": 250,
+              "payout": 255,
+              "balance": 33352
+            },
+            {
+              "at": 1794910652421,
+              "game": "crash",
+              "bet": 500,
+              "payout": 0,
+              "balance": 33347
+            },
+            {
+              "at": 1794910647904,
+              "game": "crash",
+              "bet": 500,
+              "payout": 0,
+              "balance": 33847
+            },
+            {
+              "at": 1794910630864,
+              "game": "crash",
+              "bet": 500,
+              "payout": 530,
+              "balance": 34347
+            },
+            {
+              "at": 1794910626952,
+              "game": "crash",
+              "bet": 500,
+              "payout": 0,
+              "balance": 34317
+            },
+            {
+              "at": 1794910616752,
+              "game": "crash",
+              "bet": 500,
+              "payout": 0,
+              "balance": 34817
+            },
+            {
+              "at": 1794910604032,
+              "game": "crash",
+              "bet": 500,
+              "payout": 525,
+              "balance": 35317
+            },
+            {
+              "at": 1794910600852,
+              "game": "crash",
+              "bet": 500,
+              "payout": 0,
+              "balance": 35292
+            },
+            {
+              "at": 1794910495512,
+              "game": "blackjack",
+              "bet": 500,
+              "payout": 1000,
+              "balance": 35792
+            },
+            {
+              "at": 1794910485796,
+              "game": "blackjack",
+              "bet": 500,
+              "payout": 1250,
+              "balance": 35292
+            },
+            {
+              "at": 1794910481395,
+              "game": "blackjack",
+              "bet": 500,
+              "payout": 0,
+              "balance": 34542
+            },
+            {
+              "at": 1794910476112,
+              "game": "blackjack",
+              "bet": 500,
+              "payout": 0,
+              "balance": 35042
+            },
+            {
+              "at": 1794910465495,
+              "game": "blackjack",
+              "bet": 500,
+              "payout": 1000,
+              "balance": 35542
+            },
+            {
+              "at": 1794910452644,
+              "game": "blackjack",
+              "bet": 500,
+              "payout": 1000,
+              "balance": 35042
+            },
+            {
+              "at": 1794910444811,
+              "game": "blackjack",
+              "bet": 500,
+              "payout": 1000,
+              "balance": 34542
+            },
+            {
+              "at": 1794910432360,
+              "game": "blackjack",
+              "bet": 400,
+              "payout": 800,
+              "balance": 34042
+            },
+            {
+              "at": 1794910422892,
+              "game": "blackjack",
+              "bet": 600,
+              "payout": 0,
+              "balance": 33642
+            },
+            {
+              "at": 1794910402625,
+              "game": "blackjack",
+              "bet": 200,
+              "payout": 200,
+              "balance": 34242
+            },
+            {
+              "at": 1794910396657,
+              "game": "blackjack",
+              "bet": 200,
+              "payout": 400,
+              "balance": 34242
+            },
+            {
+              "at": 1794910385041,
+              "game": "blackjack",
+              "bet": 200,
+              "payout": 0,
+              "balance": 34042
+            },
+            {
+              "at": 1794910374525,
+              "game": "blackjack",
+              "bet": 200,
+              "payout": 200,
+              "balance": 34242
+            },
+            {
+              "at": 1794910358323,
+              "game": "sheikhsFortune",
+              "bet": 100,
+              "payout": 0,
+              "balance": 34242
+            },
+            {
+              "at": 1794910355990,
+              "game": "sheikhsFortune",
+              "bet": 100,
+              "payout": 0,
+              "balance": 34342
+            },
+            {
+              "at": 1794910353423,
+              "game": "sheikhsFortune",
+              "bet": 100,
+              "payout": 0,
+              "balance": 34442
+            }
+          ],
+          "stats": [
+            {
+              "game": "blackjack",
+              "rounds": 45,
+              "wagered": 48803,
+              "won": 25550,
+              "biggestWin": 2500,
+              "lastPlayed": 1796153842470
+            },
+            {
+              "game": "crash",
+              "rounds": 62,
+              "wagered": 46500,
+              "won": 37179,
+              "biggestWin": 14700,
+              "lastPlayed": 1794910807230
+            },
+            {
+              "game": "sheikhsFortune",
+              "rounds": 238,
+              "wagered": 18730,
+              "won": 16756,
+              "biggestWin": 8109,
+              "lastPlayed": 1794910358323
+            },
+            {
+              "game": "desertFalcon",
+              "rounds": 161,
+              "wagered": 21770,
+              "won": 15809,
+              "biggestWin": 3840,
+              "lastPlayed": 1796062091846
+            },
+            {
+              "game": "videopoker",
+              "rounds": 12,
+              "wagered": 5200,
+              "won": 4100,
+              "biggestWin": 3000,
+              "lastPlayed": 1794475419225
+            },
+            {
+              "game": "roulette",
+              "rounds": 20,
+              "wagered": 18600,
+              "won": 21450,
+              "biggestWin": 11000,
+              "lastPlayed": 1794910983789
+            },
+            {
+              "game": "goldenOasis",
+              "rounds": 217,
+              "wagered": 26100,
+              "won": 20213,
+              "biggestWin": 4208,
+              "lastPlayed": 1794910295137
+            }
+          ]
+        },
+        "freeplay": {
+          "balance": 1463906,
+          "bet": 1000,
+          "totalWon": 1467836,
+          "totalWagered": 1056850,
+          "biggestWin": 192335,
+          "spins": 1385,
+          "history": [
+            {
+              "at": 1794909880431,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1463906
+            },
+            {
+              "at": 1794909873897,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1464906
+            },
+            {
+              "at": 1794909871962,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 815,
+              "balance": 1465906
+            },
+            {
+              "at": 1794909868879,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 145,
+              "balance": 1466091
+            },
+            {
+              "at": 1794909866096,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1466946
+            },
+            {
+              "at": 1794909863747,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 895,
+              "balance": 1467946
+            },
+            {
+              "at": 1794909860928,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1468051
+            },
+            {
+              "at": 1794909858914,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1469051
+            },
+            {
+              "at": 1794909856862,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1470051
+            },
+            {
+              "at": 1794909854847,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1471051
+            },
+            {
+              "at": 1794909852830,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1472051
+            },
+            {
+              "at": 1794908517259,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1473051
+            },
+            {
+              "at": 1794908515012,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 65,
+              "balance": 1474051
+            },
+            {
+              "at": 1794908507191,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 1160,
+              "balance": 1474986
+            },
+            {
+              "at": 1794908487392,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1474826
+            },
+            {
+              "at": 1794908485079,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 170,
+              "balance": 1475826
+            },
+            {
+              "at": 1794908482541,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1476656
+            },
+            {
+              "at": 1794908480208,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1477656
+            },
+            {
+              "at": 1794908478023,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1478656
+            },
+            {
+              "at": 1794908475705,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1479656
+            },
+            {
+              "at": 1794908473458,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1480656
+            },
+            {
+              "at": 1794908464359,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 725,
+              "balance": 1481656
+            },
+            {
+              "at": 1794908461890,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1481931
+            },
+            {
+              "at": 1794908459422,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 5180,
+              "balance": 1482931
+            },
+            {
+              "at": 1794908456114,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 65,
+              "balance": 1478751
+            },
+            {
+              "at": 1794908452840,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1479686
+            },
+            {
+              "at": 1794908450793,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1480686
+            },
+            {
+              "at": 1794908448471,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 1045,
+              "balance": 1481686
+            },
+            {
+              "at": 1794908445372,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 130,
+              "balance": 1481641
+            },
+            {
+              "at": 1794908442572,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1482511
+            },
+            {
+              "at": 1794908440238,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 415,
+              "balance": 1483511
+            },
+            {
+              "at": 1794908437121,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 1595,
+              "balance": 1484096
+            },
+            {
+              "at": 1794908433738,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 9465,
+              "balance": 1483501
+            },
+            {
+              "at": 1794908430939,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1475036
+            },
+            {
+              "at": 1794908428920,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1476036
+            },
+            {
+              "at": 1794908426538,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 290,
+              "balance": 1477036
+            },
+            {
+              "at": 1794908423738,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1477746
+            },
+            {
+              "at": 1794908421390,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 192335,
+              "balance": 1478746
+            },
+            {
+              "at": 1794908372367,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 85,
+              "balance": 1287411
+            },
+            {
+              "at": 1794908369570,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1288326
+            },
+            {
+              "at": 1794908367234,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 1000,
+              "balance": 1289326
+            },
+            {
+              "at": 1794908364435,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1289326
+            },
+            {
+              "at": 1794908362369,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1290326
+            },
+            {
+              "at": 1794908360318,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1291326
+            },
+            {
+              "at": 1794908355667,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 335,
+              "balance": 1292326
+            },
+            {
+              "at": 1794908352582,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 145,
+              "balance": 1292991
+            },
+            {
+              "at": 1794908349501,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 105,
+              "balance": 1293846
+            },
+            {
+              "at": 1794908346416,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 6960,
+              "balance": 1294741
+            },
+            {
+              "at": 1794908343582,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1288781
+            },
+            {
+              "at": 1794908341231,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 65,
+              "balance": 1289781
+            },
+            {
+              "at": 1794908338131,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 6945,
+              "balance": 1290716
+            },
+            {
+              "at": 1794908335333,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1284771
+            },
+            {
+              "at": 1794908332982,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 210,
+              "balance": 1285771
+            },
+            {
+              "at": 1794908330182,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1286561
+            },
+            {
+              "at": 1794908328151,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1287561
+            },
+            {
+              "at": 1794908326114,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1288561
+            },
+            {
+              "at": 1794908324064,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1289561
+            },
+            {
+              "at": 1794908322032,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1290561
+            },
+            {
+              "at": 1794908319681,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 435,
+              "balance": 1291561
+            },
+            {
+              "at": 1794908316864,
+              "game": "goldenOasis",
+              "bet": 1000,
+              "payout": 0,
+              "balance": 1292126
+            }
+          ],
+          "stats": [
+            {
+              "game": "sheikhsFortune",
+              "rounds": 371,
+              "wagered": 255500,
+              "won": 381078,
+              "biggestWin": 65000,
+              "lastPlayed": 1794907309857
+            },
+            {
+              "game": "goldenOasis",
+              "rounds": 456,
+              "wagered": 353100,
+              "won": 520516,
+              "biggestWin": 192335,
+              "lastPlayed": 1794909880431
+            },
+            {
+              "game": "crash",
+              "rounds": 9,
+              "wagered": 7500,
+              "won": 9240,
+              "biggestWin": 1700,
+              "lastPlayed": 1794905702608
+            },
+            {
+              "game": "blackjack",
+              "rounds": 6,
+              "wagered": 6000,
+              "won": 8000,
+              "biggestWin": 2000,
+              "lastPlayed": 1794905869695
+            },
+            {
+              "game": "baccarat",
+              "rounds": 4,
+              "wagered": 5000,
+              "won": 3950,
+              "biggestWin": 2000,
+              "lastPlayed": 1794401538480
+            },
+            {
+              "game": "videopoker",
+              "rounds": 6,
+              "wagered": 26000,
+              "won": 143000,
+              "biggestWin": 125000,
+              "lastPlayed": 1794905731938
+            },
+            {
+              "game": "roulette",
+              "rounds": 2,
+              "wagered": 4500,
+              "won": 2000,
+              "biggestWin": 2000,
+              "lastPlayed": 1794905662083
+            },
+            {
+              "game": "desertFalcon",
+              "rounds": 354,
+              "wagered": 242900,
+              "won": 240759,
+              "biggestWin": 36029,
+              "lastPlayed": 1794907992896
+            }
+          ]
+        },
+        "highroller": {
+          "balance": 334750,
+          "bet": 25000,
+          "totalWon": 159750,
+          "totalWagered": 75000,
+          "biggestWin": 100000,
+          "spins": 2,
+          "history": [
+            {
+              "at": 1796153627131,
+              "game": "crash",
+              "bet": 25000,
+              "payout": 59750,
+              "balance": 334750
+            },
+            {
+              "at": 1796153591639,
+              "game": "blackjack",
+              "bet": 50000,
+              "payout": 100000,
+              "balance": 300000
+            }
+          ],
+          "stats": [
+            {
+              "game": "blackjack",
+              "rounds": 1,
+              "wagered": 50000,
+              "won": 100000,
+              "biggestWin": 100000,
+              "lastPlayed": 1796153591639
+            },
+            {
+              "game": "crash",
+              "rounds": 1,
+              "wagered": 25000,
+              "won": 59750,
+              "biggestWin": 59750,
+              "lastPlayed": 1796153627131
+            }
+          ]
+        }
+      },
+      "challenge": {
+        "attempts": [
+          {
+            "n": 1,
+            "startedAt": 1796151520744,
+            "endedAt": 1796153378686,
+            "result": "lost",
+            "start": 250000,
+            "final": 0,
+            "peak": 250000,
+            "rounds": 209,
+            "wagered": 758938,
+            "won": 499138,
+            "games": [
+              {
+                "game": "blackjack",
+                "wagered": 455138
+              },
+              {
+                "game": "crash",
+                "wagered": 234600
+              },
+              {
+                "game": "goldenOasis",
+                "wagered": 16900
+              },
+              {
+                "game": "sheikhsFortune",
+                "wagered": 2300
+              },
+              {
+                "game": "roulette",
+                "wagered": 50000
+              }
+            ]
+          },
+          {
+            "n": 2,
+            "startedAt": 1796153383953,
+            "endedAt": null,
+            "result": "running",
+            "start": 250000,
+            "final": 334750,
+            "peak": 334750,
+            "rounds": 2,
+            "wagered": 75000,
+            "won": 159750,
+            "games": [
+              {
+                "game": "blackjack",
+                "wagered": 50000
+              },
+              {
+                "game": "crash",
+                "wagered": 25000
+              }
+            ]
+          }
+        ],
+        "introSeen": true
+      }
+    }
+  },
+  "extra": {
+    "golden-oasis:crash-brake": "{\"recent\":[100,161,176,273],\"left\":0}"
+  }
+}
