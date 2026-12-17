@@ -102,9 +102,13 @@ if (p1.error || p2.error) {
     check('Salvataggi', 'primo salvataggio', data?.status === 'ok', JSON.stringify(data));
     rev = data?.revision ?? 0;
   } else {
+    // Prova rieseguita: si salva una giocata sopra quello che c'e', cosi' il
+    // controllo "too_fast" qui sotto parte da un salvataggio appena fatto.
     const { data: cur } = await p1.sb.from('player_saves').select('data').single();
-    s = cur.data;
-    check('Salvataggi', 'salvataggio gia presente (prova rieseguita)', true, `revisione ${rev}`);
+    s = play(cur.data, 100, 0);
+    const { data } = await p1.sb.rpc('save_game', { p_data: s, p_extra: {}, p_version: 3, p_expected_revision: rev });
+    check('Salvataggi', 'salvataggio sopra quello gia presente (prova rieseguita)', data?.status === 'ok', JSON.stringify(data));
+    rev = data?.revision ?? rev;
   }
 
   s = play(s, 1_000, 0);
@@ -145,11 +149,41 @@ if (p1.error || p2.error) {
   check('Password', 'senza la password attuale -> rifiutata (D12)', !!nocur && /current/i.test(nocur.code + nocur.message), nocur ? `${nocur.code}: ${nocur.message}` : 'accettata!');
 }
 
+// --- Accesso con username (Edge Function login-username, pezzo 1.7) --------------------------
+{
+  const fn = async (username, password) => {
+    const r = await fetch(`${URL}/functions/v1/login-username`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: KEY },
+      body: JSON.stringify({ username, password }),
+    });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  const ok = await fn('prova.uno', process.env.PROVA1_PASSWORD);
+  check('Accesso con username', 'prova.uno + password giusta -> sessione', ok.status === 200 && !!ok.body?.access_token, String(ok.status));
+  if (ok.body?.access_token) {
+    const sb = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    await sb.auth.setSession({ access_token: ok.body.access_token, refresh_token: ok.body.refresh_token });
+    const { data } = await sb.from('profiles').select('username');
+    check('Accesso con username', 'con quella sessione si legge il proprio profilo', data?.[0]?.username === 'prova.uno', JSON.stringify(data));
+  }
+  const caps = await fn('  PROVA.UNO ', process.env.PROVA1_PASSWORD);
+  check('Accesso con username', 'maiuscole e spazi diversi -> entra lo stesso', caps.status === 200);
+  const wrong = await fn('prova.uno', 'Sbagliata.123x');
+  const ghost = await fn('nessuno.qui', process.env.PROVA1_PASSWORD);
+  check('Accesso con username', 'password sbagliata e username inesistente -> stessa risposta', wrong.status === 400 && ghost.status === 400 && JSON.stringify(wrong.body) === JSON.stringify(ghost.body), JSON.stringify(wrong.body));
+  const mail = await fn(process.env.PROVA1_EMAIL, process.env.PROVA1_PASSWORD);
+  check('Accesso con username', 'email al posto dello username -> rifiutata', mail.status === 400);
+  const { error } = await p1.sb.rpc('login_email_for_username', { p_username: 'prova.uno' });
+  check('Accesso con username', 'il sito non puo chiedere l email di uno username', !!error, error?.message);
+}
+
 // --- Google / minorenne (prova3) ----------------------------------------------------------------
 {
   const p3 = await login(3);
   if (p3.error) {
-    check('Google/minorenne', 'prova3 entra', false, p3.error.message + ' (gia cancellato o email non confermata?)');
+    // Dopo la prima prova prova3 non esiste piu': e' il risultato atteso (D30).
+    check('Google/minorenne', 'prova3 gia cancellato da una prova precedente (per rifarla va ricreato)', /invalid/i.test(p3.error.message), p3.error.message);
   } else {
     const { data: prof } = await p3.sb.from('profiles').select('id');
     check('Google/minorenne', 'prova3 non ha ancora il profilo (come chi arriva da Google)', (prof ?? []).length === 0);
