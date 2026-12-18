@@ -110,6 +110,18 @@ autoPc.start();
 autoPhone.start();
 await sleep(2_500);
 
+/**
+ * Il giro automatico dei 15 secondi e' acceso: se un passo della prova cade a
+ * cavallo di un giro, il motore invia da solo un attimo prima dello script.
+ * Per provare ogni passo con calma, il giro riparte all'inizio di ogni passo.
+ */
+function restartTimers() {
+  autoPc.stop();
+  autoPc.start();
+  autoPhone.stop();
+  autoPhone.start();
+}
+
 // 1. Niente da caricare: nessuna richiesta
 {
   pcCount.requests = 0;
@@ -118,7 +130,8 @@ await sleep(2_500);
 }
 
 // 2. Tre giocate, poi il giro dei 15 secondi: un solo invio con l'ultimo stato
-{
+{  restartTimers();
+
   const rev = (await online()).revision;
   play(pc, 500);
   play(pc, 0);
@@ -132,7 +145,8 @@ await sleep(2_500);
 }
 
 // 3. Vinci e chiudi la scheda: invio subito (keepalive)
-{
+{  restartTimers();
+
   await sleep(2_500);
   play(pc, 2_000);
   const r = await autoPc.onHidden();
@@ -141,7 +155,8 @@ await sleep(2_500);
 }
 
 // 4. Ritorno sulla scheda dopo aver giocato sul telefono: scarica in silenzio
-{
+{  restartTimers();
+
   await sleep(2_500);
   const r0 = await autoPhone.onVisible(); // il telefono si accorge che il PC e' andato avanti
   check('telefono al ritorno -> scarica il PC', r0 === 'resolved:download' && career(local(phone).data).balance === career(local(pc).data).balance, r0);
@@ -157,7 +172,8 @@ await sleep(2_500);
 }
 
 // 5. Due dispositivi insieme: conflitto e scelta
-{
+{  restartTimers();
+
   await sleep(2_500);
   play(phone, 700);
   await autoPhone.tick();
