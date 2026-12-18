@@ -135,6 +135,15 @@ export function claimLocalSave(owner: string, s: KV | null = defaultStorage()): 
   writeSyncMeta({ ...readSyncMeta(s), owner }, s);
 }
 
+/** Toglie la scheda (fase 2.7: uscita con tutto gia' online). */
+export function forgetSyncMeta(s: KV | null = defaultStorage()): void {
+  try {
+    s?.removeItem(SYNC_KEY);
+  } catch {
+    /* ignora */
+  }
+}
+
 /** Vero se l'uscita puo' cancellare la copia senza perdere niente (tutto gia' online). */
 export function canForgetLocal(s: KV | null = defaultStorage()): boolean {
   return !hasLocalSave(s) || !readSyncMeta(s).dirty;

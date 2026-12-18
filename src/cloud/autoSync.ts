@@ -61,7 +61,7 @@ export interface AutoSyncDeps extends FirstSyncDeps {
 /** Errore di "tempo scaduto": conta come rete assente. */
 class Timeout extends Error {}
 
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const t = setTimeout(() => reject(new Timeout('timeout')), ms);
     p.then(

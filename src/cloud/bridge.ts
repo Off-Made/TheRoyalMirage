@@ -7,10 +7,11 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { actions } from '@/state/store';
-import { createBackup, takeSnapshot, writeExtra } from '@/state/backup';
+import { createBackup, removeSnapshotsOf, takeSnapshot, writeExtra } from '@/state/backup';
 import { createAutoSync, type AutoSync, type AutoSyncDeps } from './autoSync';
 import { createTabLock, TAB_CHANNEL, type TabChannel, type TabLock } from './tabs';
 import { pauseSaving } from '@/state/save';
+import { type LeaveDeps } from './leave';
 import { describeBackupOwner, restorePreviousOnline, type BackupOwner, type OwnerLabel } from './restore';
 import { deviceLabel, runFirstSync, type CloudRow, type FirstSyncDeps, type FirstSyncResult, type SaveSummary } from './firstSync';
 
@@ -193,4 +194,33 @@ export function gameTabLock(onPaused: () => void): TabLock {
       location.reload();
     },
   });
+}
+
+/**
+ * Uscire e cancellare con il gioco vero (fase 2.7, D47): da passare a
+ * leave, wipeEverywhere, wipeHereOnly, signedOutElsewhere e
+ * forgetDeletedAccount di leave.ts.
+ */
+export function gameLeaveDeps(
+  client: Pick<SupabaseClient, 'from' | 'rpc' | 'auth'>,
+  userId: string,
+  auto: AutoSync | null,
+): LeaveDeps {
+  return {
+    ...gameFirstSyncDeps(client, userId, async () => 'cloud'),
+    auto,
+    flushLocal() {
+      actions.flushSave();
+    },
+    async signOut(everywhere) {
+      const { error } = await client.auth.signOut({ scope: everywhere ? 'global' : 'local' });
+      if (error && everywhere) throw new Error(error.message);
+    },
+    clearLocalSave() {
+      pauseSaving(true); // prima di tutto: il gioco non deve riscriverlo
+      actions.wipeAll();
+    },
+    removeSnapshotsOf,
+    pauseSaving,
+  };
 }

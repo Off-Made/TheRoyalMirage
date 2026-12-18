@@ -200,10 +200,6 @@ export function listSnapshots(): Snapshot[] {
 }
 
 /**
- * Conserva una copia del salvataggio attuale, se l'ultima e' piu' vecchia di
- * `SNAPSHOT_GAP_MS` (o `force`). Tiene solo le ultime `SNAPSHOT_LIMIT`.
- */
-/**
  * Le copie automatiche che si possono ripristinare per un account: le sue e
  * quelle di prima degli account. Mai quelle di un altro account (D40).
  */
@@ -211,6 +207,27 @@ export function listSnapshotsFor(owner: string | null): Snapshot[] {
   return listSnapshots().filter((s) => s.owner === null || s.owner === owner);
 }
 
+/**
+ * Account (fase 2.7, D47): all'uscita o all'eliminazione dell'account si
+ * tolgono le copie automatiche di quell'account. Restano le altre.
+ */
+export function removeSnapshotsOf(owner: string): void {
+  const rest = listSnapshots().filter((s) => s.owner !== owner);
+  if (rest.length === 0) {
+    try {
+      localStorage.removeItem(SNAP_KEY);
+    } catch {
+      /* ignora */
+    }
+  } else {
+    setItem(SNAP_KEY, JSON.stringify(rest));
+  }
+}
+
+/**
+ * Conserva una copia del salvataggio attuale, se l'ultima e' piu' vecchia di
+ * `SNAPSHOT_GAP_MS` (o `force`). Tiene solo le ultime `SNAPSHOT_LIMIT`.
+ */
 export function takeSnapshot(now = Date.now(), force = false): boolean {
   const save = readEnvelope();
   if (!save) return false;

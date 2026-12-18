@@ -130,6 +130,14 @@ function writeParked(s: KV | null, all: Record<string, Parked>): void {
   }
 }
 
+/** Toglie dal parcheggio la copia di un account (fase 2.7: account eliminato). */
+export function dropParked(owner: string, s: KV | null): void {
+  const all = readParked(s);
+  if (!(owner in all)) return;
+  delete all[owner];
+  writeParked(s, all);
+}
+
 /** Vero se nel parcheggio c'e' una copia di questo account. */
 export function hasParked(owner: string, s: KV | null): boolean {
   return owner in readParked(s);
