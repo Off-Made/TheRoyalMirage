@@ -13,7 +13,7 @@
  */
 
 import { migrateLegacyXp } from './progression';
-import { markDirty } from '@/cloud/syncMeta';
+import { markDirty, markTimeOnly } from '@/cloud/syncMeta';
 
 export const SAVE_KEY = 'golden-oasis:save';
 const BACKUP_KEY = 'golden-oasis:save:corrupt-backup';
@@ -135,12 +135,38 @@ export function decode<T>(defaults: T, raw: string): T {
 export function save<T>(data: T): boolean {
   const env: Envelope<T> = { version: SAVE_VERSION, savedAt: Date.now(), data };
   try {
+    let prev: string | null = null;
+    try {
+      prev = localStorage.getItem(SAVE_KEY);
+    } catch {
+      /* si considera un cambiamento vero */
+    }
     localStorage.setItem(SAVE_KEY, JSON.stringify(env));
     // Account (fase 2.2): ci sono progressi fatti qui da mandare online.
-    markDirty();
+    // Se e' cambiato solo il tempo di gioco (ogni 15 s con la pagina aperta) o
+    // niente, segno leggero: niente invio ogni 15 s da fermi (fase 2.5, D42).
+    if (onlyPlayTimeChanged(prev, data)) markTimeOnly();
+    else markDirty();
     return true;
   } catch (err) {
     console.warn('[save] Impossibile salvare', err);
+    return false;
+  }
+}
+
+/** Vero se tra il salvataggio di prima e `data` cambia solo il tempo di gioco (o niente). */
+export function onlyPlayTimeChanged(prevRaw: string | null, data: unknown): boolean {
+  if (!prevRaw) return false;
+  try {
+    const prev = (JSON.parse(prevRaw) as { data?: unknown }).data;
+    const norm = (d: unknown): string => {
+      if (!d || typeof d !== 'object') return JSON.stringify(d);
+      const o = d as Record<string, unknown>;
+      const profile = o.profile && typeof o.profile === 'object' ? { ...(o.profile as Record<string, unknown>), playSeconds: 0 } : o.profile;
+      return JSON.stringify({ ...o, profile });
+    };
+    return norm(prev) === norm(data);
+  } catch {
     return false;
   }
 }

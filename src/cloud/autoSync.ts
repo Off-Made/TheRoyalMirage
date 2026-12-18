@@ -17,7 +17,7 @@
  *
  * Come firstSync.ts, non conosce il gioco ne' Supabase: tutto arriva da `deps`.
  */
-import { DEVICE_EXTRA_KEY, runFirstSync, type FirstSyncDeps, type FirstSyncResult, type RpcResult } from './firstSync';
+import { DEVICE_EXTRA_KEY, runFirstSync, type FirstSyncDeps, type FirstSyncResult, type RpcResult, type SaveRpc } from './firstSync';
 import { readSyncMeta, writeSyncMeta } from './syncMeta';
 
 export const AUTO_SYNC_MS = 15_000;
@@ -29,7 +29,7 @@ export interface AutoSyncDeps extends FirstSyncDeps {
   /** Solo il numero di revisione online (null = nessun salvataggio). Lancia se la rete non va. */
   fetchRevision(): Promise<number | null>;
   /** Invio che sopravvive alla chiusura della pagina (fetch keepalive). */
-  rpcKeepalive?(fn: 'save_game', args: Parameters<FirstSyncDeps['rpc']>[1]): Promise<RpcResult>;
+  rpcKeepalive?(fn: SaveRpc, args: Parameters<FirstSyncDeps['rpc']>[1]): Promise<RpcResult>;
   /** Scrive subito nel browser il salvataggio del gioco, se in attesa. */
   flushLocal?(): void;
   /** Avvisi per l'interfaccia (fase 3). */
@@ -52,6 +52,8 @@ export interface AutoSync {
   onHidden(): Promise<string>;
   /** Dopo un avviso risolto (es. pagina ricaricata, salvataggio sistemato): riparte. */
   resume(): void;
+  /** Esegue un lavoro (es. tornare al salvataggio precedente) senza invii in mezzo. */
+  runExclusive(job: () => Promise<string>): Promise<string>;
 }
 
 export function createAutoSync(deps: AutoSyncDeps): AutoSync {
@@ -94,13 +96,16 @@ export function createAutoSync(deps: AutoSyncDeps): AutoSync {
     deps.flushLocal?.();
     const meta = readSyncMeta(s);
     if (meta.owner !== me) return 'not-mine';
-    if (!meta.dirty) return 'clean';
+    // Solo tempo di gioco cambiato: parte solo alla chiusura della scheda.
+    if (!meta.dirty && !(keepalive && meta.timeOnly)) return 'clean';
     const copy = deps.readLocal();
     if (!copy) return 'clean';
 
     // Tolgo il segno prima di inviare: se il gioco salva di nuovo durante
     // l'invio, il segno torna e quelle giocate partiranno al giro dopo.
-    writeSyncMeta({ ...meta, dirty: false }, s);
+    // Dopo un ripristino (D44) si usa la sostituzione per scelta.
+    const fn: SaveRpc = meta.replace ? 'replace_save' : 'save_game';
+    writeSyncMeta({ owner: meta.owner, revision: meta.revision, dirty: false }, s);
     const args = {
       p_data: copy.envelope.data,
       p_extra: { ...copy.extra, [DEVICE_EXTRA_KEY]: deps.device },
@@ -109,18 +114,18 @@ export function createAutoSync(deps: AutoSyncDeps): AutoSync {
     };
     let r: RpcResult;
     try {
-      r = keepalive && deps.rpcKeepalive ? await deps.rpcKeepalive('save_game', args) : await deps.rpc('save_game', args);
+      r = keepalive && deps.rpcKeepalive ? await deps.rpcKeepalive(fn, args) : await deps.rpc(fn, args);
     } catch {
       r = { status: 'offline' };
     }
 
     const now = readSyncMeta(s);
     if (r.status === 'ok' && typeof r.revision === 'number') {
-      writeSyncMeta({ owner: me, revision: r.revision, dirty: now.dirty }, s);
+      writeSyncMeta({ owner: me, revision: r.revision, dirty: now.dirty, replace: now.replace }, s);
       return 'ok';
     }
-    // Non e' andato: i progressi restano da caricare.
-    writeSyncMeta({ ...now, dirty: true }, s);
+    // Non e' andato: i progressi restano da caricare (e da sostituire, se lo erano).
+    writeSyncMeta({ ...now, dirty: meta.dirty || now.dirty, timeOnly: meta.timeOnly || now.timeOnly, replace: meta.replace || now.replace }, s);
 
     if (r.status === 'conflict') return choose();
     if (r.status.startsWith('rejected')) {
@@ -174,5 +179,6 @@ export function createAutoSync(deps: AutoSyncDeps): AutoSync {
     resume() {
       if (state === 'paused-rejected' || state === 'paused-version') set('running');
     },
+    runExclusive: (job) => exclusive(job),
   };
 }

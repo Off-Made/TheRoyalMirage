@@ -9,6 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { actions } from '@/state/store';
 import { createBackup, takeSnapshot, writeExtra } from '@/state/backup';
 import { createAutoSync, type AutoSync, type AutoSyncDeps } from './autoSync';
+import { describeBackupOwner, restorePreviousOnline, type BackupOwner, type OwnerLabel } from './restore';
 import { deviceLabel, runFirstSync, type CloudRow, type FirstSyncDeps, type FirstSyncResult, type SaveSummary } from './firstSync';
 
 function safeLocalStorage(): Storage | null {
@@ -117,5 +118,36 @@ export function gameAutoSync(
         window.removeEventListener('pagehide', onHide);
       };
     },
+  });
+}
+
+/**
+ * Torna al salvataggio online precedente (fase 2.5, D33, D44). Passa dal
+ * motore dell'invio, cosi' nel frattempo non parte nessun invio.
+ */
+export function gameRestorePrevious(
+  client: Pick<SupabaseClient, 'from' | 'rpc'>,
+  userId: string,
+  auto: AutoSync | null,
+): Promise<string> {
+  const base = gameFirstSyncDeps(client, userId, async () => 'cloud');
+  const job = () =>
+    restorePreviousOnline({
+      ...base,
+      async rpcRestorePrevious(expected) {
+        const { data, error } = await client.rpc('restore_previous_save', { p_expected_revision: expected });
+        if (error) return { status: 'error' };
+        return data as { status: string; revision?: number };
+      },
+    });
+  return auto ? auto.runExclusive(job) : job();
+}
+
+/** Per la card del file di backup di un altro account: username aggiornato (D43, D44). */
+export function gameDescribeBackupOwner(client: Pick<SupabaseClient, 'rpc'>, owner: BackupOwner): Promise<OwnerLabel> {
+  return describeBackupOwner(owner, async (id) => {
+    const { data, error } = await client.rpc('current_username', { p_user: id });
+    if (error) throw new Error(error.message);
+    return (data as string | null) ?? null;
   });
 }

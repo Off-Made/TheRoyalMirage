@@ -41,6 +41,28 @@ export interface BackupFile {
   exportedAt: number;
   save: SaveEnvelope;
   extra: Record<string, string>;
+  /**
+   * Account fase 2.5 (D44): di quale account e' il file. Manca nei file
+   * esportati senza account (prima degli account), che si possono importare.
+   */
+  owner?: { id: string; username: string | null };
+}
+
+/** Cache del profilo della sessione (src/cloud/session.ts, PROFILE_CACHE_KEY). */
+const PROFILE_CACHE_KEY = 'royal-mirage:profile';
+
+/** Proprietario del salvataggio nel browser, con lo username conosciuto. */
+function currentOwner(): BackupFile['owner'] {
+  const id = readSyncMeta().owner;
+  if (!id) return undefined;
+  let username: string | null = null;
+  try {
+    const p = JSON.parse(getItem(PROFILE_CACHE_KEY) ?? 'null') as { userId?: unknown; username?: unknown } | null;
+    if (p && p.userId === id && typeof p.username === 'string') username = p.username;
+  } catch {
+    /* cache rovinata: si esporta senza username */
+  }
+  return { id, username };
 }
 
 export interface Snapshot {
@@ -102,7 +124,10 @@ function readExtra(): Record<string, string> {
 export function createBackup(now = Date.now()): BackupFile | null {
   const save = readEnvelope();
   if (!save) return null;
-  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now, save, extra: readExtra() };
+  const file: BackupFile = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now, save, extra: readExtra() };
+  const owner = currentOwner();
+  if (owner) file.owner = owner;
+  return file;
 }
 
 /** Nome del file: royal-mirage-backup-2026-11-14-1530.json (ora locale). */
@@ -128,16 +153,17 @@ export function parseBackup(text: string): ParseResult {
   if (isObject(v.extra)) {
     for (const k of EXTRA_KEYS) if (typeof v.extra[k] === 'string') extra[k] = v.extra[k] as string;
   }
-  return {
-    ok: true,
-    backup: {
-      format: BACKUP_FORMAT,
-      version: v.version,
-      exportedAt: typeof v.exportedAt === 'number' ? v.exportedAt : v.save.savedAt,
-      save: v.save,
-      extra,
-    },
+  const backup: BackupFile = {
+    format: BACKUP_FORMAT,
+    version: v.version,
+    exportedAt: typeof v.exportedAt === 'number' ? v.exportedAt : v.save.savedAt,
+    save: v.save,
+    extra,
   };
+  if (isObject(v.owner) && typeof v.owner.id === 'string' && v.owner.id) {
+    backup.owner = { id: v.owner.id, username: typeof v.owner.username === 'string' ? v.owner.username : null };
+  }
+  return { ok: true, backup };
 }
 
 /** Nome del giocatore salvato nel backup (per la conferma), se c'e'. */

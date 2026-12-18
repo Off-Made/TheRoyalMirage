@@ -24,6 +24,7 @@ import {
 import { game } from '@/core/App';
 import { toast } from './Toasts';
 import { t } from '@/i18n';
+import { markRestored } from '@/cloud/syncMeta';
 
 function group(titleKey: string, ...rows: Node[]): HTMLElement {
   return div('go-group', el('h3', { class: 'go-group__title', i18n: titleKey }), ...rows);
@@ -66,6 +67,8 @@ async function restore(save: SaveEnvelope, extra: Record<string, string>, at: nu
     return;
   }
   writeExtra(extra);
+  // Account (fase 2.5, D44): online il ripristino passa dalla sostituzione per scelta.
+  markRestored();
   toast(t('settings.backupDone'), 'win');
   // Come dopo la cancellazione: ricaricare riporta ogni parte del gioco allo stato nuovo.
   setTimeout(() => location.reload(), 650);

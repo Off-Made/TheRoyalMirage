@@ -26,6 +26,18 @@ export interface SyncMeta {
   owner: string | null;
   revision: number;
   dirty: boolean;
+  /**
+   * Fase 2.5 (D44): il salvataggio nel browser viene da un ripristino (copia
+   * automatica o file importato). Il prossimo invio usa la sostituzione per
+   * scelta, perche' i contatori possono essere piu' bassi di quelli online.
+   * Presente solo quando e' vero.
+   */
+  replace?: true;
+  /**
+   * Fase 2.5: e' cambiato solo il tempo di gioco. Niente invio ogni 15
+   * secondi: va online con la prossima giocata o alla chiusura della scheda.
+   */
+  timeOnly?: true;
 }
 
 export type LocalSaveKind = 'none' | 'legacy' | 'mine' | 'other';
@@ -58,11 +70,14 @@ export function readSyncMeta(s: KV | null = defaultStorage()): SyncMeta {
     const raw = s?.getItem(SYNC_KEY);
     if (raw) {
       const m = JSON.parse(raw) as Partial<SyncMeta>;
-      return {
+      const meta: SyncMeta = {
         owner: typeof m.owner === 'string' && m.owner ? m.owner : null,
         revision: typeof m.revision === 'number' && m.revision >= 0 ? m.revision : 0,
         dirty: m.dirty === true,
       };
+      if (m.replace === true) meta.replace = true;
+      if (m.timeOnly === true) meta.timeOnly = true;
+      return meta;
     }
   } catch {
     /* scheda rovinata: si riparte come se non ci fosse */
@@ -71,8 +86,11 @@ export function readSyncMeta(s: KV | null = defaultStorage()): SyncMeta {
 }
 
 export function writeSyncMeta(meta: SyncMeta, s: KV | null = defaultStorage()): void {
+  const clean: SyncMeta = { owner: meta.owner, revision: meta.revision, dirty: meta.dirty };
+  if (meta.replace) clean.replace = true;
+  if (meta.timeOnly && !meta.dirty) clean.timeOnly = true;
   try {
-    s?.setItem(SYNC_KEY, JSON.stringify(meta));
+    s?.setItem(SYNC_KEY, JSON.stringify(clean));
   } catch {
     /* spazio esaurito: pazienza, al prossimo salvataggio si riprova */
   }
@@ -92,9 +110,24 @@ export function markDirty(s: KV | null = defaultStorage()): void {
   if (!m.dirty) writeSyncMeta({ ...m, dirty: true }, s);
 }
 
+/** Dopo un salvataggio in cui e' cambiato solo il tempo di gioco (fase 2.5). */
+export function markTimeOnly(s: KV | null = defaultStorage()): void {
+  const m = readSyncMeta(s);
+  if (!m.dirty && !m.timeOnly) writeSyncMeta({ ...m, timeOnly: true }, s);
+}
+
 /** Dopo un invio o uno scaricamento riuscito: il salvataggio e' di `owner` ed e' allineato. */
 export function markSynced(owner: string, revision: number, s: KV | null = defaultStorage()): void {
   writeSyncMeta({ owner, revision, dirty: false }, s);
+}
+
+/**
+ * Dopo un ripristino (copia automatica o file importato, D44): progressi da
+ * caricare con la sostituzione per scelta. Senza account basta "da caricare".
+ */
+export function markRestored(s: KV | null = defaultStorage()): void {
+  const m = readSyncMeta(s);
+  writeSyncMeta(m.owner ? { ...m, dirty: true, replace: true } : { ...m, dirty: true }, s);
 }
 
 /** Il salvataggio diventa di `owner` (es. salvataggio di prima degli account portato sul primo account). */

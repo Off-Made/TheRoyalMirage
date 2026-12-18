@@ -56,6 +56,8 @@ export interface SaveSummary {
 
 export type Action = 'create' | 'upload-first' | 'download' | 'nothing' | 'upload' | 'choose';
 
+export type SaveRpc = 'save_game' | 'replace_save';
+
 export interface RpcResult {
   status: string;
   revision?: number;
@@ -68,7 +70,7 @@ export interface FirstSyncDeps {
   storage: KV | null;
   /** Il salvataggio online (null = non c'e'). Lancia se la rete non va. */
   fetchCloud(): Promise<CloudRow | null>;
-  rpc(fn: 'save_game' | 'replace_save', args: { p_data: unknown; p_extra: unknown; p_version: number; p_expected_revision: number }): Promise<RpcResult>;
+  rpc(fn: SaveRpc, args: { p_data: unknown; p_extra: unknown; p_version: number; p_expected_revision: number }): Promise<RpcResult>;
   /** Il salvataggio del gioco nel browser, o null. */
   readLocal(): LocalCopy | null;
   /** Mette un salvataggio nel gioco e nel browser. */
@@ -196,7 +198,7 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
   const meta = readSyncMeta(s);
   const action = decide(kind, meta, cloud);
 
-  const upload = async (fn: 'save_game' | 'replace_save', expected: number): Promise<string> => {
+  const upload = async (fn: SaveRpc, expected: number): Promise<string> => {
     const copy = deps.readLocal();
     if (!copy) return 'error';
     const args = {
@@ -214,15 +216,7 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
     return r.status;
   };
 
-  const download = (row: CloudRow): string => {
-    if (deps.readLocal()) deps.snapshot();
-    deps.applyLocal({
-      envelope: { version: row.version, savedAt: Date.parse(row.updated_at) || Date.now(), data: row.data },
-      extra: withoutDevice(row.extra),
-    });
-    markSynced(me, row.revision, s);
-    return 'ok';
-  };
+  const download = (row: CloudRow): string => applyCloud(deps, row);
 
   switch (action) {
     case 'nothing':
@@ -240,7 +234,8 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
       return { action, status: await upload('save_game', 0) };
 
     case 'upload':
-      return { action, status: await upload('save_game', meta.revision) };
+      // Dopo un ripristino (D44) i contatori possono essere piu' bassi: sostituzione per scelta.
+      return { action, status: await upload(meta.replace ? 'replace_save' : 'save_game', meta.revision) };
 
     case 'choose': {
       const local = deps.readLocal();
@@ -251,6 +246,17 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
       return { action, status: download(cloud!) };
     }
   }
+}
+
+/** Mette nel browser il salvataggio online (backup prima) e lo segna come allineato. */
+export function applyCloud(deps: Pick<FirstSyncDeps, 'userId' | 'storage' | 'readLocal' | 'applyLocal' | 'snapshot'>, row: CloudRow): string {
+  if (deps.readLocal()) deps.snapshot();
+  deps.applyLocal({
+    envelope: { version: row.version, savedAt: Date.parse(row.updated_at) || Date.now(), data: row.data },
+    extra: withoutDevice(row.extra),
+  });
+  markSynced(deps.userId, row.revision, deps.storage);
+  return 'ok';
 }
 
 // --- Nome del dispositivo (D39) ------------------------------------------------------------------
