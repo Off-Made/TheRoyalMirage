@@ -17,6 +17,7 @@
 
 import { SAVE_KEY, SAVE_VERSION } from './save';
 import { BRAKE_KEY } from '@/games/crash/brake';
+import { readSyncMeta } from '@/cloud/syncMeta';
 
 export const BACKUP_FORMAT = 'the-royal-mirage/backup';
 const BACKUP_VERSION = 1;
@@ -46,6 +47,8 @@ export interface Snapshot {
   at: number;
   save: SaveEnvelope;
   extra: Record<string, string>;
+  /** Di quale account era il salvataggio (null = di prima degli account, D40). */
+  owner: string | null;
 }
 
 export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; reason: 'json' | 'format' | 'newer' };
@@ -158,7 +161,12 @@ export function listSnapshots(): Snapshot[] {
     if (!Array.isArray(list)) return [];
     return list
       .filter((s): s is Snapshot => isObject(s) && typeof s.at === 'number' && isEnvelope(s.save))
-      .map((s) => ({ at: s.at, save: s.save, extra: isObject(s.extra) ? (s.extra as Record<string, string>) : {} }))
+      .map((s) => ({
+        at: s.at,
+        save: s.save,
+        extra: isObject(s.extra) ? (s.extra as Record<string, string>) : {},
+        owner: typeof (s as { owner?: unknown }).owner === 'string' ? ((s as { owner?: string }).owner ?? null) : null,
+      }))
       .sort((a, b) => b.at - a.at);
   } catch {
     return [];
@@ -169,12 +177,20 @@ export function listSnapshots(): Snapshot[] {
  * Conserva una copia del salvataggio attuale, se l'ultima e' piu' vecchia di
  * `SNAPSHOT_GAP_MS` (o `force`). Tiene solo le ultime `SNAPSHOT_LIMIT`.
  */
+/**
+ * Le copie automatiche che si possono ripristinare per un account: le sue e
+ * quelle di prima degli account. Mai quelle di un altro account (D40).
+ */
+export function listSnapshotsFor(owner: string | null): Snapshot[] {
+  return listSnapshots().filter((s) => s.owner === null || s.owner === owner);
+}
+
 export function takeSnapshot(now = Date.now(), force = false): boolean {
   const save = readEnvelope();
   if (!save) return false;
   const list = listSnapshots();
   if (!force && list[0] && now - list[0].at < SNAPSHOT_GAP_MS) return false;
-  const next = [{ at: now, save, extra: readExtra() }, ...list].slice(0, SNAPSHOT_LIMIT);
+  const next = [{ at: now, save, extra: readExtra(), owner: readSyncMeta().owner }, ...list].slice(0, SNAPSHOT_LIMIT);
   // Se lo spazio non basta, meglio una copia sola che nessuna.
   return setItem(SNAP_KEY, JSON.stringify(next)) || setItem(SNAP_KEY, JSON.stringify(next.slice(0, 1)));
 }

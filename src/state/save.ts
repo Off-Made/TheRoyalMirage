@@ -13,6 +13,7 @@
  */
 
 import { migrateLegacyXp } from './progression';
+import { markDirty } from '@/cloud/syncMeta';
 
 export const SAVE_KEY = 'golden-oasis:save';
 const BACKUP_KEY = 'golden-oasis:save:corrupt-backup';
@@ -135,6 +136,8 @@ export function save<T>(data: T): boolean {
   const env: Envelope<T> = { version: SAVE_VERSION, savedAt: Date.now(), data };
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(env));
+    // Account (fase 2.2): ci sono progressi fatti qui da mandare online.
+    markDirty();
     return true;
   } catch (err) {
     console.warn('[save] Impossibile salvare', err);
