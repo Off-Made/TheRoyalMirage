@@ -1,12 +1,14 @@
 /**
- * Collegamento tra il primo accesso (firstSync.ts) e il gioco vero: salvataggio
- * nel browser, copie automatiche e Supabase. Non e' ancora usato dal sito: lo
+ * Collegamento tra il primo accesso (firstSync.ts), l'invio automatico
+ * (autoSync.ts) e il gioco vero: salvataggio nel browser, copie automatiche e
+ * Supabase. Non e' ancora usato dal sito: lo
  * collegheranno le schermate della fase 3, che passeranno anche la finestra di
  * scelta (`choose`).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { actions } from '@/state/store';
 import { createBackup, takeSnapshot, writeExtra } from '@/state/backup';
+import { createAutoSync, type AutoSync, type AutoSyncDeps } from './autoSync';
 import { deviceLabel, runFirstSync, type CloudRow, type FirstSyncDeps, type FirstSyncResult, type SaveSummary } from './firstSync';
 
 function safeLocalStorage(): Storage | null {
@@ -62,4 +64,58 @@ export function gameFirstSync(
   choose: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'>,
 ): Promise<FirstSyncResult> {
   return runFirstSync(gameFirstSyncDeps(client, userId, choose));
+}
+
+/**
+ * Invio automatico con il gioco vero (fase 2.4). `config` serve per l'invio
+ * alla chiusura della pagina, che non puo' usare il client (fetch keepalive).
+ */
+export function gameAutoSync(
+  client: Pick<SupabaseClient, 'from' | 'rpc' | 'auth'>,
+  config: { url: string; key: string },
+  userId: string,
+  choose: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'>,
+  ui: Pick<AutoSyncDeps, 'onProblem' | 'onState'> = {},
+): AutoSync {
+  let token: string | null = null;
+  void client.auth.getSession().then(({ data }) => {
+    token = data.session?.access_token ?? null;
+  });
+  client.auth.onAuthStateChange((_event, session) => {
+    token = session?.access_token ?? null;
+  });
+
+  return createAutoSync({
+    ...gameFirstSyncDeps(client, userId, choose),
+    ...ui,
+    async fetchRevision() {
+      const { data, error } = await client.from('player_saves').select('revision').maybeSingle();
+      if (error) throw new Error(error.message);
+      return (data as { revision: number } | null)?.revision ?? null;
+    },
+    async rpcKeepalive(fn, args) {
+      if (!token) return { status: 'offline' };
+      const res = await fetch(`${config.url}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { apikey: config.key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      });
+      if (!res.ok) return { status: 'error' };
+      return (await res.json()) as { status: string; revision?: number };
+    },
+    flushLocal() {
+      actions.flushSave();
+    },
+    watchVisibility(cb) {
+      const onVis = () => cb(document.visibilityState === 'visible');
+      const onHide = () => cb(false);
+      document.addEventListener('visibilitychange', onVis);
+      window.addEventListener('pagehide', onHide);
+      return () => {
+        document.removeEventListener('visibilitychange', onVis);
+        window.removeEventListener('pagehide', onHide);
+      };
+    },
+  });
 }
