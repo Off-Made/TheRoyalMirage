@@ -12,6 +12,9 @@ import { createAutoSync, type AutoSync, type AutoSyncDeps } from './autoSync';
 import { createTabLock, TAB_CHANNEL, type TabChannel, type TabLock } from './tabs';
 import { pauseSaving } from '@/state/save';
 import { type LeaveDeps } from './leave';
+import { createDirector, type Director } from './director';
+import { cloudSession } from './session';
+import { getSupabase, readCloudConfig } from './supabase';
 import { describeBackupOwner, restorePreviousOnline, type BackupOwner, type OwnerLabel } from './restore';
 import { deviceLabel, runFirstSync, type CloudRow, type FirstSyncDeps, type FirstSyncResult, type SaveSummary } from './firstSync';
 
@@ -223,4 +226,36 @@ export function gameLeaveDeps(
     removeSnapshotsOf,
     pauseSaving,
   };
+}
+
+/**
+ * Il regista con il gioco vero (fase 2.9, D48). Non parte da solo: lo
+ * accendono le schermate della fase 3, che passano la scelta "Quale
+ * salvataggio tengo?" e chiamano start(). Null se il sito non e' collegato
+ * a Supabase (il gioco va come prima).
+ */
+export async function createGameDirector(
+  choose: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'>,
+): Promise<Director | null> {
+  const config = readCloudConfig();
+  const client = await getSupabase();
+  if (!config || !client) return null;
+  return createDirector({
+    session: cloudSession,
+    pauseSaving,
+    choose,
+    firstSync: (userId, ask) => gameFirstSync(client, userId, ask),
+    makeAutoSync: (userId, onState) => gameAutoSync(client, config, userId, choose, { onState }),
+    leaveDeps: (userId, auto) => gameLeaveDeps(client, userId, auto),
+    watchNetwork(cb) {
+      const on = () => cb(true);
+      const off = () => cb(false);
+      window.addEventListener('online', on);
+      window.addEventListener('offline', off);
+      return () => {
+        window.removeEventListener('online', on);
+        window.removeEventListener('offline', off);
+      };
+    },
+  });
 }

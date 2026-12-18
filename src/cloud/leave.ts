@@ -115,12 +115,11 @@ export function leave(input: LeaveDeps, opts: { everywhere?: boolean; force?: bo
       if (opts.everywhere) return 'offline'; // per uscire da tutti serve la rete
     }
     deps.pauseSaving(true);
-    deps.auto?.stop();
     if (canForgetLocal(deps.storage)) forgetAccount(deps, deps.userId);
     // Altrimenti la copia resta, con il proprietario: si carichera' al prossimo accesso (D40).
     return 'ok';
   }).then((r) => {
-    if (r === 'ok') deps.auto?.stop();
+    if (r === 'ok' && deps.auto && deps.auto.get() !== 'stopped') deps.auto.stop();
     return r;
   });
 }
