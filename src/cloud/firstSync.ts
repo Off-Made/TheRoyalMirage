@@ -239,6 +239,12 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
 
     case 'choose': {
       const local = deps.readLocal();
+      // Due salvataggi identici (es. un invio arrivato ma con la risposta persa
+      // per il tempo massimo, fase 2.6): niente domanda, ci si allinea.
+      if (local && sameData(local.envelope.data, cloud!.data)) {
+        markSynced(me, cloud!.revision, s);
+        return { action: 'nothing', status: 'ok' };
+      }
       const localSummary = summarize(local?.envelope.data ?? {}, local?.envelope.savedAt ?? null, deps.device);
       const otherSummary = summarize(cloud!.data, Date.parse(cloud!.updated_at) || null, cloud!.extra?.[DEVICE_EXTRA_KEY] ?? null);
       const pick = await deps.choose(localSummary, otherSummary);
@@ -246,6 +252,25 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
       return { action, status: download(cloud!) };
     }
   }
+}
+
+/** JSON con le chiavi in ordine: il database (jsonb) non conserva l'ordine. */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o)
+      .filter((k) => o[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable(o[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(v);
+}
+
+/** Vero se i due salvataggi hanno gli stessi dati di gioco. */
+export function sameData(a: unknown, b: unknown): boolean {
+  return stable(a) === stable(b);
 }
 
 /** Mette nel browser il salvataggio online (backup prima) e lo segna come allineato. */

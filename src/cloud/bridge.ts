@@ -108,6 +108,20 @@ export function gameAutoSync(
     flushLocal() {
       actions.flushSave();
     },
+    // Fase 2.6: rete persa e tornata, secondo il browser.
+    isOnline() {
+      return typeof navigator === 'undefined' || navigator.onLine !== false;
+    },
+    watchNetwork(cb) {
+      const on = () => cb(true);
+      const off = () => cb(false);
+      window.addEventListener('online', on);
+      window.addEventListener('offline', off);
+      return () => {
+        window.removeEventListener('online', on);
+        window.removeEventListener('offline', off);
+      };
+    },
     watchVisibility(cb) {
       const onVis = () => cb(document.visibilityState === 'visible');
       const onHide = () => cb(false);
