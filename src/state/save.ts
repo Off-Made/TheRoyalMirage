@@ -132,7 +132,23 @@ export function decode<T>(defaults: T, raw: string): T {
   return deepMerge(defaults, data);
 }
 
+/**
+ * Account (fase 2.6b, D46): in una scheda in pausa (il gioco e' aperto in
+ * un'altra scheda) non si scrive niente, nemmeno alla chiusura: i progressi
+ * dell'altra scheda non vanno ricoperti con quelli vecchi di questa.
+ */
+let savingPaused = false;
+
+export function pauseSaving(paused: boolean): void {
+  savingPaused = paused;
+}
+
+export function isSavingPaused(): boolean {
+  return savingPaused;
+}
+
 export function save<T>(data: T): boolean {
+  if (savingPaused) return false;
   const env: Envelope<T> = { version: SAVE_VERSION, savedAt: Date.now(), data };
   try {
     let prev: string | null = null;

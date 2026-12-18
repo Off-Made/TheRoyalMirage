@@ -9,6 +9,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { actions } from '@/state/store';
 import { createBackup, takeSnapshot, writeExtra } from '@/state/backup';
 import { createAutoSync, type AutoSync, type AutoSyncDeps } from './autoSync';
+import { createTabLock, TAB_CHANNEL, type TabChannel, type TabLock } from './tabs';
+import { pauseSaving } from '@/state/save';
 import { describeBackupOwner, restorePreviousOnline, type BackupOwner, type OwnerLabel } from './restore';
 import { deviceLabel, runFirstSync, type CloudRow, type FirstSyncDeps, type FirstSyncResult, type SaveSummary } from './firstSync';
 
@@ -163,5 +165,32 @@ export function gameDescribeBackupOwner(client: Pick<SupabaseClient, 'rpc'>, own
     const { data, error } = await client.rpc('current_username', { p_user: id });
     if (error) throw new Error(error.message);
     return (data as string | null) ?? null;
+  });
+}
+
+/**
+ * Una scheda alla volta con il gioco vero (fase 2.6b, D46). Spenta finche' la
+ * fase 3 non aggiunge la card "Il gioco e' aperto in un'altra scheda" (3.15):
+ * chi la accende passa `onPaused` per mostrarla e fermare l'invio automatico.
+ * In pausa il gioco non scrive piu' il salvataggio nel browser.
+ */
+export function gameTabLock(onPaused: () => void): TabLock {
+  let channel: TabChannel | null = null;
+  try {
+    channel = typeof BroadcastChannel === 'undefined' ? null : (new BroadcastChannel(TAB_CHANNEL) as unknown as TabChannel);
+  } catch {
+    channel = null;
+  }
+  const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  return createTabLock({
+    channel,
+    id,
+    onPaused() {
+      pauseSaving(true);
+      onPaused();
+    },
+    reload() {
+      location.reload();
+    },
   });
 }
