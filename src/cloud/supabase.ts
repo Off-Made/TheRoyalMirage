@@ -34,6 +34,64 @@ export function isCloudEnabled(): boolean {
   return readCloudConfig() !== null;
 }
 
+// --- "Ricordami su questo dispositivo" (D26) -------------------------------------------
+// La sessione di Supabase si conserva nel localStorage (resta anche chiudendo il
+// browser) oppure nel sessionStorage (sparisce alla chiusura), secondo la scelta
+// del giocatore. Il predefinito e' "ricordami".
+
+export const REMEMBER_KEY = 'royal-mirage:remember';
+
+interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function safe(fn: () => Storage): KeyValueStorage | null {
+  try {
+    return fn();
+  } catch {
+    return null;
+  }
+}
+
+/** Legge la scelta "ricordami" (vero se non e' mai stata fatta). */
+export function getRemember(local: KeyValueStorage | null = safe(() => localStorage)): boolean {
+  return local?.getItem(REMEMBER_KEY) !== '0';
+}
+
+/** Salva la scelta "ricordami". */
+export function setRemember(on: boolean, local: KeyValueStorage | null = safe(() => localStorage)): void {
+  local?.setItem(REMEMBER_KEY, on ? '1' : '0');
+}
+
+/**
+ * Archivio della sessione che sceglie da solo dove scrivere: localStorage con
+ * "ricordami", sessionStorage senza. Quando scrive in uno, toglie dall'altro,
+ * cosi' non restano copie di una sessione in giro.
+ */
+export function rememberStorage(
+  local: KeyValueStorage | null = safe(() => localStorage),
+  temp: KeyValueStorage | null = safe(() => sessionStorage),
+): KeyValueStorage {
+  const pick = () => (getRemember(local) ? [local, temp] : [temp, local]);
+  return {
+    getItem(key) {
+      const [main, other] = pick();
+      return main?.getItem(key) ?? other?.getItem(key) ?? null;
+    },
+    setItem(key, value) {
+      const [main, other] = pick();
+      main?.setItem(key, value);
+      other?.removeItem(key);
+    },
+    removeItem(key) {
+      local?.removeItem(key);
+      temp?.removeItem(key);
+    },
+  };
+}
+
 let client: Promise<SupabaseClient | null> | null = null;
 
 /** Il client Supabase, creato una volta sola; null in modalita' ospite. */
@@ -43,7 +101,7 @@ export function getSupabase(): Promise<SupabaseClient | null> {
     client = cfg
       ? import('@supabase/supabase-js').then(({ createClient }) =>
           createClient(cfg.url, cfg.key, {
-            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: rememberStorage() },
           }),
         )
       : Promise.resolve(null);
