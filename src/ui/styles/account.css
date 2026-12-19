@@ -1,0 +1,66 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   THE ROYAL MIRAGE — Schermate dell'account (fase 3)
+   Solo token del sito: nessun colore nuovo.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* ══════════════════════════════════════════════════════ SCHERMATA INIZIALE (3.8)
+ * Sopra home e sala (stesso #overlay, dopo di loro): senza accesso si vede solo lei.
+ */
+#overlay > .go-start { z-index: 2; }
+.go-start .go-topbar__right { gap: var(--sp-3); }
+.go-start__actions { flex-wrap: wrap; }
+.go-start__google { gap: var(--sp-3); }
+.go-start__g { width: 22px; height: 22px; flex: none; }
+.go-start__google:disabled { opacity: 0.6; cursor: not-allowed; }
+.go-start__soon {
+  margin-left: var(--sp-1);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-gold);
+  color: var(--text-gold);
+  font: 700 11px var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.go-start__why-line { display: none; margin: var(--sp-4) 0 0; font-size: var(--fs-sm); color: var(--text-gold); font-weight: 600; }
+.go-start__returning {
+  margin: var(--sp-4) 0 0;
+  max-width: 560px;
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.go-start__returning-link { font: inherit; font-weight: 700; padding: 0; background: none; border: 0; cursor: pointer; }
+.go-start__legal {
+  margin: var(--sp-2) 0 0;
+  max-width: 560px;
+  font-size: var(--fs-xs);
+  color: var(--text-mute);
+}
+.go-start__why { display: grid; gap: var(--sp-4); }
+.go-start__why-title { margin: 0; font: 800 var(--fs-xl) var(--font-display); color: var(--text-gold); letter-spacing: 0.02em; }
+.go-start__why-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+.go-start__why-list li { display: flex; align-items: center; gap: var(--sp-3); }
+.go-start__why-icon { width: 32px; height: 32px; object-fit: contain; flex: none; }
+.go-start__why-list span { display: grid; font-size: var(--fs-sm); color: var(--text-strong); }
+.go-start__why-list small { font-size: var(--fs-xs); color: var(--text-soft); font-weight: 500; }
+
+@media (max-width: 760px) {
+  .go-start__actions .go-btn { width: 100%; }
+  .go-start .go-start__top-login { display: none; }
+  /* Da telefono niente riquadro a lato: solo una riga sotto i pulsanti. */
+  .go-start__why { display: none; }
+  .go-start__why-line { display: block; }
+}
+
+/* ══════════════════════════════════════════════════════ CARICAMENTO DELL'ACCOUNT */
+.go-account-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 450;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text-soft);
+  font: 600 var(--fs-sm) var(--font-ui);
+}
+.go-account-veil.is-hidden { display: none; }

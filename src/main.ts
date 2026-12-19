@@ -27,6 +27,8 @@ import { installPlayTimeTracker } from './state/playTime';
 import { takeSnapshot } from './state/backup';
 import './ui/styles/hud.css';
 import './ui/styles/rules.css';
+import './ui/styles/account.css';
+import { installAccountGate } from './ui/accountGate';
 import { setLanguage } from './i18n';
 import { gsap } from 'gsap';
 import { settings, actions, wallet, getState } from './state/store';
@@ -113,6 +115,9 @@ async function boot(): Promise<void> {
     // Copia automatica del salvataggio (al massimo una ogni 20 ore).
     takeSnapshot();
     installPlayTimeTracker();
+    // Account (fase 3.0): se il sito e' collegato a Supabase, senza accesso si
+    // vede la schermata iniziale. Senza collegamento non cambia niente.
+    void installAccountGate();
 
     status('Pronto');
     // Un frame di respiro perche' la prima immagine sia gia' sullo schermo

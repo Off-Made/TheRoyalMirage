@@ -143,6 +143,15 @@ class ShellImpl {
     window.setTimeout(() => this.checkChallenge(), 600);
   }
 
+  /**
+   * Riallinea home e sala allo stato del gioco. Serve agli account (fase 3):
+   * dopo il primo accesso il salvataggio puo' essere stato scaricato.
+   */
+  refreshViews(): void {
+    this.menu.refresh();
+    this.lobby.refresh();
+  }
+
   private openProfile(): void {
     openProfile({ onTryChallenge: () => void this.tryChallenge() });
   }
