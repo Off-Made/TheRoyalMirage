@@ -198,3 +198,42 @@
 .go-af__pwgrid + .go-af__rules { margin-top: calc(-1 * var(--sp-2)); }
 .go-af__strong { color: var(--text-strong); font-weight: 800; }
 .go-af--center .go-af__more { align-self: center; }
+/* Codice di 8 cifre (3.2, bozza 05) */
+.go-af__code { display: flex; gap: var(--sp-2); justify-content: center; }
+.go-af__codebox { width: 42px; min-height: 54px; padding: 0; text-align: center; font: 800 var(--fs-xl) var(--font-num); color: var(--text-strong); caret-color: var(--gold-core); }
+.go-af__codebox:focus { border-color: var(--gold-core); box-shadow: 0 0 0 3px rgba(var(--gold-core-rgb), 0.25); outline: none; }
+.go-af__full { width: 100%; }
+.go-af__mute { color: var(--text-mute); }
+.go-af--center .go-af__small .go-af__link { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.go-af__link:disabled { opacity: 0.55; cursor: default; }
+.go-modal__foot:has(> .go-af__nofoot) { display: none; }
+@media (max-width: 480px) {
+  .go-af__code { gap: 6px; }
+  .go-af__codebox { width: 34px; min-height: 48px; font-size: var(--fs-lg); }
+}
+/* Card della conferma dell'email (3.2, bozze 11-13): cerchio che si disegna */
+.go-confirm-card { border-color: var(--border-gold-strong); }
+.go-confirm-card .go-panel__head { border: 0; padding-bottom: 0; }
+.go-confirm-card .go-panel__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.go-confirm-card .go-panel__head { justify-content: flex-end; }
+.go-confirm { padding: 0 var(--sp-2) var(--sp-3); }
+.go-confirm__title { margin: 0; font: 900 var(--fs-2xl) var(--font-display); line-height: 1.05; background: var(--grad-gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.go-badge { display: grid; place-items: center; width: 104px; height: 104px; }
+.go-badge svg { width: 104px; height: 104px; overflow: visible; }
+.go-badge--ok, .go-badge--clock { color: var(--gold-light); filter: drop-shadow(0 0 10px rgba(var(--gold-core-rgb), 0.55)); }
+.go-badge--used { color: var(--text-mute); }
+.go-badge__ring { stroke-dasharray: 214; stroke-dashoffset: 214; transform: rotate(-90deg); transform-origin: 40px 40px; animation: go-badge-draw 700ms var(--ease-out) forwards; }
+.go-badge__check { stroke-dasharray: 44; stroke-dashoffset: 44; animation: go-badge-draw 420ms 620ms var(--ease-out) forwards; }
+.go-badge--used .go-badge__ring, .go-badge--used .go-badge__check { animation: none; stroke-dashoffset: 0; }
+.go-badge__ticks { opacity: 0.75; }
+.go-badge__hour, .go-badge__minute { transform-origin: 40px 40px; }
+.go-badge__hour { transform: rotate(300deg); animation: go-badge-hour 12s linear infinite; }
+.go-badge__minute { transform: rotate(60deg); animation: go-badge-minute 2s linear infinite; }
+@keyframes go-badge-draw { to { stroke-dashoffset: 0; } }
+@keyframes go-badge-hour { from { transform: rotate(300deg); } to { transform: rotate(660deg); } }
+@keyframes go-badge-minute { from { transform: rotate(60deg); } to { transform: rotate(420deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .go-badge__ring, .go-badge__check { animation: none; stroke-dashoffset: 0; }
+  .go-badge__hour, .go-badge__minute { animation: none; }
+}
+.go-af__left { width: 100%; text-align: left; align-items: stretch; }

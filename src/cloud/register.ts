@@ -75,3 +75,31 @@ export async function resendConfirmation(client: Pick<SupabaseClient, 'auth'>, e
   const { error } = await client.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: redirectTo } });
   return !error;
 }
+
+export type VerifyResult = 'ok' | 'wrong' | 'too_many' | 'unavailable';
+
+/**
+ * Codice di 8 cifre dell'email (fase 3.2, D52). Se e' giusto Supabase fa
+ * anche l'accesso. Codice sbagliato e codice scaduto danno lo stesso errore.
+ */
+export async function verifyCode(client: Pick<SupabaseClient, 'auth'>, email: string, code: string): Promise<VerifyResult> {
+  try {
+    const { error } = await client.auth.verifyOtp({ email: email.trim(), token: code, type: 'signup' });
+    if (!error) return 'ok';
+    if (error.status === 429 || /rate|too many/i.test(error.message)) return 'too_many';
+    if (error.status && error.status < 500) return 'wrong';
+    return 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/** "Ho sbagliato email": annulla la registrazione non confermata (D58). */
+export async function cancelPendingSignup(client: Pick<SupabaseClient, 'rpc'>, email: string, username: string): Promise<boolean> {
+  try {
+    const { data, error } = await client.rpc('cancel_pending_signup', { p_email: email.trim(), p_username: username.trim() });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}

@@ -7,7 +7,7 @@
  *      accende solo quando e' tutto giusto (D16).
  *   2. Username: 3 suggerimenti gia' controllati, "Mostra altri" fino a 9 in
  *      tutto (D31), oppure scritto a mano con il controllo mentre si scrive.
- *   3. Controlla la tua email (il codice e "Email confermata" arrivano con il 3.2).
+ *   3. Controlla la tua email: link oppure codice di 8 cifre (3.2, D52).
  *
  * I dati restano finche' la finestra e' aperta: "Indietro" non perde niente.
  */
@@ -30,12 +30,19 @@ import {
   usernameCandidates,
   usernameFormatOk,
 } from '@/cloud/registerRules';
-import type { SignUpData, SignUpResult, UsernameStatus } from '@/cloud/register';
+import type { SignUpData, SignUpResult, UsernameStatus, VerifyResult } from '@/cloud/register';
+import { cleanCode } from '@/cloud/emailLink';
 
 export interface RegisterHandlers {
   checkUsernames: (names: string[], first: string, last: string) => Promise<Record<string, UsernameStatus>>;
   signUp: (d: SignUpData) => Promise<SignUpResult>;
   resend: (email: string) => Promise<boolean>;
+  /** Codice di 8 cifre dell'email (3.2): se e' giusto fa anche l'accesso. */
+  verifyCode: (email: string, code: string) => Promise<VerifyResult>;
+  /** Dopo il codice giusto: "Email confermata!". */
+  onConfirmed: () => void;
+  /** "Ho sbagliato email": annulla la registrazione non confermata (lo username torna libero, D58). */
+  onWrongEmail: (email: string, username: string) => Promise<void>;
   lang: () => string;
   onLogin: () => void;
   /** Informativa e termini (fase 4): per ora "in arrivo". */
@@ -136,7 +143,16 @@ function compact(body: HTMLElement): void {
 }
 
 export function openRegister(h: RegisterHandlers): void {
-  const st: State = {
+  step1(emptyState(), h);
+}
+
+/** "Controlla la tua email" da solo, per un'email gia' registrata (link scaduto, 3.2). */
+export function openCheckEmail(email: string, h: RegisterHandlers): void {
+  step3({ ...emptyState(), email }, h);
+}
+
+function emptyState(): State {
+  return {
     first: '',
     last: '',
     day: '',
@@ -152,7 +168,6 @@ export function openRegister(h: RegisterHandlers): void {
     page: 0,
     own: '',
   };
-  step1(st, h);
 }
 
 // ── Passaggio 1: i tuoi dati ─────────────────────────────────────────────────────
@@ -456,30 +471,123 @@ function step2(st: State, h: RegisterHandlers): void {
   void loadSuggestions();
 }
 
-// ── Passaggio 3: controlla la tua email ──────────────────────────────────────────
+// ── Passaggio 3: controlla la tua email (bozza 05, D52) ──────────────────────────
+
+const CODE_LENGTH = 8;
+
+const VERIFY_ERRORS: Record<Exclude<VerifyResult, 'ok'>, TranslationKey> = {
+  wrong: 'reg.code.wrong',
+  too_many: 'reg.err.tooMany',
+  unavailable: 'reg.err.unavailable',
+};
 
 function step3(st: State, h: RegisterHandlers): void {
-  const resend = button('', { variant: 'ghost', size: 'sm', class: 'go-af__more' });
-  const resendLabel = resend.querySelector<HTMLElement>('.go-btn__label')!;
+  // 8 caselle: si passa da sola alla successiva, "Cancella" torna indietro,
+  // il codice intero si puo' incollare in qualsiasi casella.
+  const boxes = Array.from({ length: CODE_LENGTH }, (_, i) =>
+    el('input', {
+      class: 'go-input go-af__codebox',
+      attrs: {
+        type: 'text',
+        inputmode: 'numeric',
+        autocomplete: i === 0 ? 'one-time-code' : 'off',
+        maxlength: CODE_LENGTH,
+        'aria-label': t('reg.code.digit', { n: i + 1 }),
+      },
+    })
+  );
+  const code = () => boxes.map((b) => b.value).join('');
+  const confirm = button({ i18n: 'reg.code.confirm' }, { variant: 'primary', size: 'lg', class: 'go-af__full' });
+  const confirmLabel = confirm.querySelector<HTMLElement>('.go-btn__label')!;
+  const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
+  const refresh = () => {
+    confirm.disabled = code().length !== CODE_LENGTH;
+    boxes.forEach((b) => b.classList.toggle('is-filled', b.value !== ''));
+  };
+  const fill = (from: number, text: string) => {
+    const digits = cleanCode(text, CODE_LENGTH - from);
+    [...digits].forEach((d, k) => (boxes[from + k]!.value = d));
+    boxes[Math.min(from + digits.length, CODE_LENGTH - 1)]!.focus();
+  };
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => {
+      const v = b.value;
+      b.value = '';
+      fill(i, v);
+      if (!cleanCode(v)) b.focus();
+      error.textContent = '';
+      refresh();
+    });
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !b.value && i > 0) {
+        e.preventDefault();
+        boxes[i - 1]!.value = '';
+        boxes[i - 1]!.focus();
+        refresh();
+      } else if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1]!.focus();
+      else if (e.key === 'ArrowRight' && i < CODE_LENGTH - 1) boxes[i + 1]!.focus();
+      else if (e.key === 'Enter' && !confirm.disabled) confirm.click();
+    });
+    b.addEventListener('focus', () => b.select());
+  });
+
+  confirm.addEventListener('click', async () => {
+    if (confirm.disabled) return;
+    confirm.disabled = true;
+    confirmLabel.textContent = t('reg.code.checking');
+    const r = await h.verifyCode(st.email, code());
+    if (r === 'ok') {
+      closeModal();
+      h.onConfirmed();
+      return;
+    }
+    confirmLabel.textContent = t('reg.code.confirm');
+    error.textContent = t(VERIFY_ERRORS[r]);
+    if (r === 'wrong') {
+      boxes.forEach((b) => (b.value = ''));
+      boxes[0]!.focus();
+    }
+    refresh();
+  });
+
+  // "Inviala di nuovo (tra 0:45)" · "Ho sbagliato email"
+  const resend = el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: 'reg.resend' });
+  const waitEl = el('span', { class: 'go-af__mute' });
   let wait = 60;
+  let timer = 0;
   const tick = () => {
     resend.disabled = wait > 0;
-    resendLabel.textContent = wait > 0 ? t('reg.resendIn', { s: wait }) : t('reg.resend');
+    waitEl.textContent = wait > 0 ? t('reg.resendWait', { t: `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}` }) : '';
     if (wait > 0) {
       wait--;
-      window.setTimeout(tick, 1000);
+      timer = window.setTimeout(tick, 1000);
     }
   };
   resend.addEventListener('click', async () => {
+    if (resend.disabled) return;
     if (await h.resend(st.email)) toast(t('reg.resent'), 'info');
     wait = 60;
+    window.clearTimeout(timer);
     tick();
+  });
+  const wrongEmail = el('button', {
+    class: 'go-link go-af__link',
+    attrs: { type: 'button' },
+    i18n: 'reg.wrongEmail',
+    on: {
+      click: async () => {
+        window.clearTimeout(timer);
+        wrongEmail.disabled = true;
+        await h.onWrongEmail(st.email, st.username);
+        step1(st, h);
+      },
+    },
   });
 
   const body = div(
     'go-af go-af--center',
     el('img', { class: 'go-af__mail', attrs: { src: '/assets/icons/admission-tickets.webp', alt: '', 'aria-hidden': true, width: 88, height: 88 } }),
-    // L'email in grassetto; "Apri il link..." a capo.
+    // L'email in grassetto; la frase del codice a capo.
     el(
       'p',
       { class: 'go-af__lead' },
@@ -488,15 +596,17 @@ function step3(st: State, h: RegisterHandlers): void {
       el('b', { class: 'go-af__strong', text: maskEmail(st.email) }),
       '.',
       el('br'),
-      el('span', { i18n: 'reg.openLink' })
+      el('span', { i18n: 'reg.codeLead' })
     ),
-    el('p', { class: 'go-af__small', i18n: 'reg.spam' }),
-    resend
+    div('go-af__code', ...boxes),
+    error,
+    confirm,
+    el('p', { class: 'go-af__small' }, el('span', { i18n: 'reg.spam' }), el('br'), resend, ' ', waitEl, ' · ', wrongEmail)
   );
-  const footer = div('go-af__foot go-af__foot--end', button({ i18n: 'reg.close' }, { variant: 'primary', size: 'md', onClick: () => closeModal() }));
   applyTranslations(body);
-  applyTranslations(footer);
   tick();
-  showModal({ titleKey: 'reg.titleEmail', body, footer, width: 520 });
+  refresh();
+  showModal({ titleKey: 'reg.titleEmail', body, footer: div('go-af__nofoot'), width: 520, dismissable: false, onClose: () => window.clearTimeout(timer) });
   compact(body);
+  boxes[0]!.focus();
 }

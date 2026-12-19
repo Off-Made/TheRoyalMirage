@@ -21,7 +21,11 @@ import { toast } from './dom/Toasts';
 import { openSettings } from './dom/SettingsModal';
 import { StartScreen } from './dom/StartScreen';
 import { openLogin } from './dom/LoginModal';
-import { openRegister } from './dom/RegisterModal';
+import { openCheckEmail, openRegister } from './dom/RegisterModal';
+import type { RegisterHandlers } from './dom/RegisterModal';
+import { openAlreadyConfirmed, openEmailConfirmed, openLinkExpired, openLinkInvalid } from './dom/EmailCards';
+import { forgetPendingEmail, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '@/cloud/emailLink';
+import { maskEmail } from '@/cloud/registerRules';
 import { getLanguage } from '@/i18n';
 import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
@@ -47,6 +51,16 @@ export function accountDirector(): Director | null {
 export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   if (!isCloudEnabled()) return; // sito senza account collegati: tutto come prima
 
+  // Risultato del link dell'email (3.2): va letto prima che Supabase pulisca l'indirizzo.
+  const linkResult = parseAuthRedirect(location.href);
+  const store = (() => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  })();
+
   // Velo per i controlli dopo l'apertura (es. dopo l'accesso). All'apertura
   // c'e' gia' la schermata di avvio del sito, quindi parte nascosto.
   const veil = div('go-account-veil is-hidden');
@@ -60,16 +74,62 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (!c) throw new Error('Supabase non collegato');
     return c;
   };
-  const register = () =>
-    openRegister({
-      checkUsernames: async (names, first, last) => (await import('@/cloud/register')).checkUsernames(await client(), names, first, last),
-      signUp: async (d) => (await import('@/cloud/register')).signUp(await client(), d, location.origin),
-      resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, location.origin),
-      lang: () => getLanguage(),
-      onLogin: () => login(),
-      onPrivacy: soon, // 4.2
-      onTerms: soon, // 4.2b
-    });
+  const username = async (): Promise<string | null> => {
+    const { data } = await (await client()).auth.getUser();
+    const u = data.user?.user_metadata?.username;
+    return typeof u === 'string' ? u : null;
+  };
+  // Dopo la conferma (codice o link): "Email confermata!".
+  const confirmed = async () => {
+    forgetPendingEmail(store);
+    openEmailConfirmed(await username(), () => undefined);
+  };
+  const registerHandlers: RegisterHandlers = {
+    checkUsernames: async (names, first, last) => (await import('@/cloud/register')).checkUsernames(await client(), names, first, last),
+    signUp: async (d) => {
+      const r = await (await import('@/cloud/register')).signUp(await client(), d, location.origin);
+      if (r === 'ok') rememberPendingEmail(d.email, store);
+      return r;
+    },
+    resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, location.origin),
+    verifyCode: async (email, code) => (await import('@/cloud/register')).verifyCode(await client(), email, code),
+    onConfirmed: () => void confirmed(),
+    onWrongEmail: async (email, name) => {
+      forgetPendingEmail(store);
+      await (await import('@/cloud/register')).cancelPendingSignup(await client(), email, name);
+    },
+    lang: () => getLanguage(),
+    onLogin: () => login(),
+    onPrivacy: soon, // 4.2
+    onTerms: soon, // 4.2b
+  };
+  const register = () => openRegister(registerHandlers);
+  // Link dell'email che non vale piu' (scaduto o gia' usato: Supabase non li distingue).
+  const linkNotValid = () => {
+    history.replaceState(null, '', location.pathname);
+    const email = pendingEmail(store);
+    if (director?.get().kind === 'playing') return openAlreadyConfirmed(() => undefined);
+    if (email) {
+      return openLinkExpired(
+        maskEmail(email),
+        async () => {
+          if (await registerHandlers.resend(email)) openCheckEmail(email, registerHandlers);
+          else toast(t('reg.err.unavailable'), 'warn');
+        },
+        () => undefined
+      );
+    }
+    // Altro dispositivo: non si sa se e' scaduto o gia' usato.
+    openLinkInvalid(
+      () => login(),
+      async (address) => {
+        if (!(await registerHandlers.resend(address))) return false;
+        rememberPendingEmail(address, store);
+        openCheckEmail(address, registerHandlers);
+        return true;
+      }
+    );
+  };
   const login = (): void =>
     openLogin({
       // La sessione si carica a richiesta (stesso modulo usato dal regista).
@@ -140,6 +200,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       });
     });
     booting = false;
+    if (linkResult === 'confirmed') void confirmed();
+    else if (linkResult === 'expired') linkNotValid();
   } catch (err) {
     // Supabase irraggiungibile all'avvio: meglio il gioco come prima che una pagina ferma.
     console.warn('[account] avvio non riuscito', err);
