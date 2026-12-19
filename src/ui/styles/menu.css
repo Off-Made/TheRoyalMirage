@@ -347,11 +347,15 @@
   content: '';
   position: absolute;
   inset: 9px;
-  padding: 11px;
+  padding: 22px;
   border-radius: 15px;
+  /* La fascia del bordo e' larga quanto il passo delle lucine (22px): cosi'
+     ogni lucina sta al centro della fascia su TUTTI e quattro i lati, invece
+     di essere tagliata a meta' dal riquadro rosso. "round" adatta il passo
+     perche' ci stia un numero intero di lucine, anche agli angoli. */
   background:
     radial-gradient(circle, var(--gold-hot) 0 2.4px, rgba(var(--gold-core-rgb), 0.85) 3.4px, rgba(var(--gold-core-rgb), 0) 6px)
-    0 0 / 22px 22px;
+    0 0 / 22px 22px round;
   -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(var(--black) 0 0) content-box exclude, linear-gradient(var(--black) 0 0);
