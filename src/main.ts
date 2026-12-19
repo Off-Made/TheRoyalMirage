@@ -29,6 +29,7 @@ import './ui/styles/hud.css';
 import './ui/styles/rules.css';
 import './ui/styles/account.css';
 import { installAccountGate } from './ui/accountGate';
+import { isCloudEnabled } from './cloud/supabase';
 import { setLanguage } from './i18n';
 import { gsap } from 'gsap';
 import { settings, actions, wallet, getState } from './state/store';
@@ -117,7 +118,10 @@ async function boot(): Promise<void> {
     installPlayTimeTracker();
     // Account (fase 3.0): se il sito e' collegato a Supabase, senza accesso si
     // vede la schermata iniziale. Senza collegamento non cambia niente.
-    void installAccountGate();
+    // La schermata di avvio aspetta che si sappia cosa mostrare (al massimo
+    // 12 secondi: con Supabase lento si apre comunque).
+    if (isCloudEnabled()) status('Caricamento del tuo account');
+    await Promise.race([installAccountGate(), new Promise((r) => setTimeout(r, 12_000))]);
 
     status('Pronto');
     // Un frame di respiro perche' la prima immagine sia gia' sullo schermo

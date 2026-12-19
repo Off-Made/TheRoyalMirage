@@ -64,3 +64,34 @@
   font: 600 var(--fs-sm) var(--font-ui);
 }
 .go-account-veil.is-hidden { display: none; }
+
+/* ══════════════════════════════════════════════════════ SCHERMATA INIZIALE A TUTTO SCHERMO
+ * Richiesta di Mirko: tutta nello schermo, senza scorrere. Le misure seguono
+ * l'altezza della finestra (vh); solo su schermi molto bassi si puo' scorrere.
+ */
+.go-start { height: 100%; }
+.go-start .go-topbar { flex: none; }
+.go-start__main {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: center;
+  padding-top: clamp(8px, 2.5vh, 40px);
+  padding-bottom: clamp(12px, 3vh, 40px);
+}
+.go-start .go-hero { gap: clamp(8px, 1.8vh, 24px); }
+/* sopra resta lo spazio per l'etichetta "Las Vegas", che altrimenti copre il "THE" */
+.go-start .go-sign { padding: clamp(38px, 4.6vh, 46px) clamp(28px, 3.6vw, 52px) clamp(12px, 2.4vh, 30px); }
+.go-start .go-sign__name { font-size: clamp(2.8rem, min(7.4vw, 11.5vh), 7.25rem); }
+.go-start .go-hero__tagline { font-size: clamp(var(--fs-sm), 2.3vh, var(--fs-lg)); }
+.go-start__returning { margin-top: clamp(4px, 1.2vh, 16px); }
+.go-start__legal { margin-top: 0; }
+.go-start__why { gap: clamp(8px, 1.6vh, 16px); padding: clamp(14px, 2.6vh, 24px); }
+.go-start__why-list { gap: clamp(8px, 1.8vh, 16px); }
+@media (max-width: 760px) {
+  .go-start__main { padding-top: clamp(4px, 1.5vh, 24px); gap: clamp(8px, 1.5vh, 16px); }
+  .go-start .go-hero__actions { gap: clamp(6px, 1.2vh, 12px); }
+  .go-start__why-line { margin-top: clamp(4px, 1vh, 16px); }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .go-start .go-hero__tagline { font-size: var(--fs-sm); }
+}

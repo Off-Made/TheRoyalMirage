@@ -35,12 +35,20 @@ export function accountDirector(): Director | null {
   return director;
 }
 
+/**
+ * Accende gli account. La promessa si risolve quando si sa cosa mostrare
+ * (schermata iniziale o gioco): la schermata di avvio del sito aspetta fino
+ * a quel momento, cosi' non si vedono due caricamenti uno sopra l'altro.
+ */
 export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   if (!isCloudEnabled()) return; // sito senza account collegati: tutto come prima
 
-  const veil = div('go-account-veil');
+  // Velo per i controlli dopo l'apertura (es. dopo l'accesso). All'apertura
+  // c'e' gia' la schermata di avvio del sito, quindi parte nascosto.
+  const veil = div('go-account-veil is-hidden');
   veil.textContent = t('start.loading');
   document.body.append(veil);
+  let booting = true;
 
   const soon = () => toast(t('start.screenSoon'), 'info');
   const start = new StartScreen({
@@ -61,7 +69,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       case 'loading':
       case 'syncing':
       case 'choosing':
-        veil.classList.remove('is-hidden');
+        if (!booting) veil.classList.remove('is-hidden');
         break;
       case 'signed-out':
       case 'needs-profile': // 3.3: "Completa la registrazione"
@@ -92,10 +100,24 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     director.subscribe(apply);
     await director.start();
     apply(director.get());
+    // All'apertura si aspetta anche il primo accesso, se c'e' gia' un account.
+    await new Promise<void>((resolve) => {
+      const done = () => ['signed-out', 'needs-profile', 'recovery', 'playing', 'waiting-network', 'problem', 'disabled'].includes(director!.get().kind);
+      if (done()) return resolve();
+      const off = director!.subscribe(() => {
+        if (done()) {
+          off();
+          resolve();
+        }
+      });
+    });
+    booting = false;
   } catch (err) {
     // Supabase irraggiungibile all'avvio: meglio il gioco come prima che una pagina ferma.
     console.warn('[account] avvio non riuscito', err);
     veil.remove();
     start.hide();
+  } finally {
+    booting = false;
   }
 }
