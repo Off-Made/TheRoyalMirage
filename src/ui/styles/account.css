@@ -82,7 +82,7 @@
 /* sopra resta lo spazio per l'etichetta "Las Vegas", che altrimenti copre il "THE" */
 .go-start .go-sign { padding: clamp(38px, 4.6vh, 46px) clamp(28px, 3.6vw, 52px) clamp(12px, 2.4vh, 30px); }
 .go-start .go-sign__name { font-size: clamp(2.8rem, min(7.4vw, 11.5vh), 7.25rem); }
-.go-start .go-hero__tagline { font-size: clamp(var(--fs-sm), 2.3vh, var(--fs-lg)); }
+.go-start .go-hero__tagline { font-size: clamp(var(--fs-sm), 2.3vh, var(--fs-lg)); max-width: 54ch; } /* piu' larga: arriva piu' a destra */
 .go-start__returning { margin-top: clamp(4px, 1.2vh, 16px); }
 .go-start__legal { margin-top: 0; }
 .go-start__why { gap: clamp(8px, 1.6vh, 16px); padding: clamp(14px, 2.6vh, 24px); }
@@ -95,3 +95,26 @@
 @media (max-width: 760px) and (max-height: 700px) {
   .go-start .go-hero__tagline { font-size: var(--fs-sm); }
 }
+
+/* ══════════════════════════════════════════════════════ MODULI DELL'ACCOUNT (Accedi, Registrati…) */
+.go-af { display: flex; flex-direction: column; gap: var(--sp-4); }
+.go-af__lead { margin: 0; color: var(--text-soft); font-size: var(--fs-sm); }
+.go-af__google { width: 100%; justify-content: center; }
+.go-af__or { display: flex; align-items: center; gap: var(--sp-3); color: var(--text-mute); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.14em; }
+.go-af__or::before, .go-af__or::after { content: ''; flex: 1; height: 1px; background: var(--border-faint); }
+.go-af__field { display: grid; gap: 6px; }
+.go-af__label { font-size: var(--fs-xs); font-weight: 700; color: var(--text-soft); letter-spacing: 0.02em; }
+.go-af__input { width: 100%; box-sizing: border-box; font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--text-strong); }
+.go-af__wrap { position: relative; display: block; }
+.go-af__wrap .go-af__input { padding-right: 44px; }
+.go-af__eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--text-mute); cursor: pointer; font-size: var(--fs-sm); }
+.go-af__eye[aria-pressed='true'] { color: var(--text-gold); }
+.go-af__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.go-af__check { display: flex; align-items: flex-start; gap: var(--sp-3); cursor: pointer; }
+.go-af__check-text { display: grid; font-size: var(--fs-xs); color: var(--text-soft); line-height: 1.4; }
+.go-af__check-text small { color: var(--text-mute); }
+.go-af__link { font: inherit; font-size: var(--fs-xs); font-weight: 700; padding: 0; background: none; border: 0; cursor: pointer; }
+.go-af__error { margin: 0; min-height: 1.2em; color: var(--loss-light); font-size: var(--fs-xs); font-weight: 600; }
+.go-af__error:empty { display: none; }
+.go-af__submit { width: 100%; }
+.go-af__switch { margin: 0 auto; font-size: var(--fs-xs); color: var(--text-soft); }

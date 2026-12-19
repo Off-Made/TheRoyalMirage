@@ -20,6 +20,8 @@ import { div } from './dom/el';
 import { toast } from './dom/Toasts';
 import { openSettings } from './dom/SettingsModal';
 import { StartScreen } from './dom/StartScreen';
+import { openLogin } from './dom/LoginModal';
+import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
 
 /** Scelta "Quale salvataggio tengo?": la schermata vera arriva con il punto 3.11. */
@@ -51,9 +53,18 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   let booting = true;
 
   const soon = () => toast(t('start.screenSoon'), 'info');
+  const login = () =>
+    openLogin({
+      // La sessione si carica a richiesta (stesso modulo usato dal regista).
+      signIn: async (identifier, password, remember) => (await import('@/cloud/session')).cloudSession.signIn(identifier, password, remember),
+      rememberDefault: getRemember(),
+      onRegister: soon, // 3.1
+      onForgot: soon, // 3.5
+      onGoogle: null, // 3.3a
+    });
   const start = new StartScreen({
     onRegister: soon, // 3.1
-    onLogin: soon, // 3.4
+    onLogin: login, // 3.4
     onSettings: () => openSettings(() => start.retranslate()),
     onGoogle: null, // 3.3a: Google non ancora attivo
   });
