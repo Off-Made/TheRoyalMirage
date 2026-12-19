@@ -24,7 +24,10 @@ export interface LoginHandlers {
   /** "Ricordami" come l'ha lasciato il giocatore l'ultima volta. */
   rememberDefault: boolean;
   onRegister: () => void;
-  onForgot: () => void;
+  /** "Password dimenticata?" (3.5): con quello che c'e' gia' scritto nel campo. */
+  onForgot: (identifier: string) => void;
+  /** Email giusta ma non ancora confermata (3.5, proposta A): si apre "Conferma la tua email". */
+  onUnconfirmed: (email: string) => void;
   /** null finche' Google non e' attivo. */
   onGoogle: (() => void) | null;
 }
@@ -102,7 +105,7 @@ export function openLogin(h: LoginHandlers): void {
         toggle(remember, (v) => (remember = v)),
         el('span', { class: 'go-af__check-text' }, el('span', { i18n: 'login.remember' }), el('small', { i18n: 'login.rememberHint' }))
       ),
-      el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: 'login.forgot', on: { click: h.onForgot } })
+      el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: 'login.forgot', on: { click: () => (closeModal(), h.onForgot(identifier.value.trim())) } })
     ),
     error,
     submit
@@ -122,6 +125,11 @@ export function openLogin(h: LoginHandlers): void {
     }
     if (r === 'ok') {
       closeModal(); // il regista passa al gioco da solo
+      return;
+    }
+    if (r === 'email_not_confirmed' && identifier.value.includes('@')) {
+      closeModal();
+      h.onUnconfirmed(identifier.value.trim());
       return;
     }
     submitLabel.textContent = t('login.submit');

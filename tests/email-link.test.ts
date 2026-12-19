@@ -3,7 +3,7 @@
  * nell'indirizzo, pulizia del codice, email in attesa di conferma.
  */
 import { describe, expect, it } from 'vitest';
-import { cleanCode, forgetPendingEmail, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
+import { cleanCode, forgetPendingEmail, linkFlow, linkRedirect, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
 
 const BASE = 'https://the-royal-mirage-git-feature-account-made15.vercel.app/';
 
@@ -44,5 +44,19 @@ describe('email in attesa di conferma', () => {
     forgetPendingEmail(s);
     expect(pendingEmail(s)).toBeNull();
     expect(pendingEmail(null)).toBeNull();
+  });
+});
+
+describe('tipo di link (3.5)', () => {
+  it('indirizzo di ritorno con il segno', () => {
+    expect(linkRedirect('https://sito.vercel.app', 'signup')).toBe('https://sito.vercel.app/?link=signup');
+    expect(linkRedirect('http://localhost:5273/', 'recovery')).toBe('http://localhost:5273/?link=recovery');
+  });
+  it('legge il segno anche quando il link non va piu', () => {
+    expect(linkFlow(`${BASE}?link=recovery#error=access_denied&error_code=otp_expired`)).toBe('recovery');
+    expect(linkFlow(`${BASE}?link=signup#access_token=a&type=signup`)).toBe('signup');
+    expect(parseAuthRedirect(`${BASE}?link=recovery#error=access_denied&error_code=otp_expired`)).toBe('expired');
+    expect(linkFlow(BASE)).toBeNull();
+    expect(linkFlow(`${BASE}?link=altro`)).toBeNull();
   });
 });

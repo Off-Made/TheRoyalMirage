@@ -152,3 +152,14 @@ export function openLinkInvalid(onLogin: () => void, onResend: (email: string) =
   });
   refresh();
 }
+
+/** Link di "Password dimenticata" che non funziona piu' (scaduto o gia' usato). */
+export function openRecoveryLinkInvalid(onAgain: () => void): void {
+  card({
+    badge: 'clock',
+    titleKey: 'conf.invalid.title',
+    lines: [span('conf.recovery.lead')],
+    action: { key: 'conf.recovery.again', onClick: () => (closeModal(), onAgain()) },
+  });
+}
+

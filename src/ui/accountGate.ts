@@ -23,8 +23,9 @@ import { StartScreen } from './dom/StartScreen';
 import { openLogin } from './dom/LoginModal';
 import { openCheckEmail, openRegister } from './dom/RegisterModal';
 import type { RegisterHandlers } from './dom/RegisterModal';
-import { openAlreadyConfirmed, openEmailConfirmed, openLinkExpired, openLinkInvalid } from './dom/EmailCards';
-import { forgetPendingEmail, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '@/cloud/emailLink';
+import { openAlreadyConfirmed, openEmailConfirmed, openLinkExpired, openLinkInvalid, openRecoveryLinkInvalid } from './dom/EmailCards';
+import { openForgot, openNewPassword } from './dom/PasswordModals';
+import { forgetPendingEmail, linkFlow, linkRedirect, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '@/cloud/emailLink';
 import { maskEmail } from '@/cloud/registerRules';
 import { getLanguage } from '@/i18n';
 import { getRemember } from '@/cloud/supabase';
@@ -53,6 +54,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
 
   // Risultato del link dell'email (3.2): va letto prima che Supabase pulisca l'indirizzo.
   const linkResult = parseAuthRedirect(location.href);
+  const flow = linkFlow(location.href);
   const store = (() => {
     try {
       return window.localStorage;
@@ -87,11 +89,11 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   const registerHandlers: RegisterHandlers = {
     checkUsernames: async (names, first, last) => (await import('@/cloud/register')).checkUsernames(await client(), names, first, last),
     signUp: async (d) => {
-      const r = await (await import('@/cloud/register')).signUp(await client(), d, location.origin);
+      const r = await (await import('@/cloud/register')).signUp(await client(), d, linkRedirect(location.origin, 'signup'));
       if (r === 'ok') rememberPendingEmail(d.email, store);
       return r;
     },
-    resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, location.origin),
+    resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, linkRedirect(location.origin, 'signup')),
     verifyCode: async (email, code) => (await import('@/cloud/register')).verifyCode(await client(), email, code),
     onConfirmed: () => void confirmed(),
     onWrongEmail: async (email, name) => {
@@ -107,6 +109,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   // Link dell'email che non vale piu' (scaduto o gia' usato: Supabase non li distingue).
   const linkNotValid = () => {
     history.replaceState(null, '', location.pathname);
+    if (flow === 'recovery') return openRecoveryLinkInvalid(() => forgot());
     const email = pendingEmail(store);
     if (director?.get().kind === 'playing') return openAlreadyConfirmed(() => undefined);
     if (email) {
@@ -130,15 +133,60 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       }
     );
   };
+  const sess = async () => (await import('@/cloud/session')).cloudSession;
+  // "Password dimenticata" (3.5).
+  const forgot = (prefill = ''): void =>
+    openForgot(
+      {
+        request: async (id) => (await sess()).requestPasswordReset(id, linkRedirect(location.origin, 'recovery')),
+        verify: async (id, code) => (await sess()).recoverWithCode(id, code),
+        onLogin: () => login(),
+      },
+      prefill
+    );
+  // Email giusta ma non ancora confermata: si rimanda l'email e si apre il codice.
+  const unconfirmed = async (email: string) => {
+    await registerHandlers.resend(email);
+    rememberPendingEmail(email, store);
+    openCheckEmail(email, registerHandlers);
+  };
   const login = (): void =>
     openLogin({
       // La sessione si carica a richiesta (stesso modulo usato dal regista).
-      signIn: async (identifier, password, remember) => (await import('@/cloud/session')).cloudSession.signIn(identifier, password, remember),
+      signIn: async (identifier, password, remember) => (await sess()).signIn(identifier, password, remember),
       rememberDefault: getRemember(),
       onRegister: () => register(),
-      onForgot: soon, // 3.5
+      onForgot: (id) => forgot(id),
+      onUnconfirmed: (email) => void unconfirmed(email),
       onGoogle: null, // 3.3a
     });
+  // "Scegli una nuova password" quando si arriva dal link o dal codice di recupero.
+  let newPasswordOpen = false;
+  const newPassword = () => {
+    if (newPasswordOpen) return;
+    newPasswordOpen = true;
+    // Dopo che la finestra del codice si e' chiusa.
+    window.setTimeout(() =>
+      openNewPassword({
+        username: async () => {
+          const c = await client();
+          const { data: u } = await c.auth.getUser();
+          if (!u.user) return null;
+          const { data } = await c.from('profiles').select('username').eq('id', u.user.id).maybeSingle();
+          return (data as { username?: string } | null)?.username ?? null;
+        },
+        save: async (pw, others) => {
+          const r = await (await sess()).setNewPassword(pw, others);
+          if (r === 'ok') newPasswordOpen = false;
+          return r;
+        },
+        onCancel: () => {
+          newPasswordOpen = false;
+          void sess().then((s) => s.signOut());
+        },
+      })
+    , 0);
+  };
   const start = new StartScreen({
     onRegister: () => register(),
     onLogin: login, // 3.4
@@ -161,9 +209,13 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         break;
       case 'signed-out':
       case 'needs-profile': // 3.3: "Completa la registrazione"
+        veil.classList.add('is-hidden');
+        start.show();
+        break;
       case 'recovery': // 3.5: "Scegli una nuova password"
         veil.classList.add('is-hidden');
         start.show();
+        if (!booting) newPassword();
         break;
       case 'disabled':
       case 'playing':
@@ -200,7 +252,11 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       });
     });
     booting = false;
-    if (linkResult === 'confirmed') void confirmed();
+    if (director.get().kind === 'recovery') newPassword();
+    if (linkResult === 'confirmed') {
+      history.replaceState(null, '', location.pathname);
+      void confirmed();
+    }
     else if (linkResult === 'expired') linkNotValid();
   } catch (err) {
     // Supabase irraggiungibile all'avvio: meglio il gioco come prima che una pagina ferma.

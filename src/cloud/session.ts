@@ -37,8 +37,13 @@ export interface SessionState {
 
 export type SignInResult = 'ok' | 'invalid_credentials' | 'email_not_confirmed' | 'too_many_requests' | 'unavailable' | 'disabled';
 
+/** Codice di "Password dimenticata" (3.5). */
+export type RecoveryCodeResult = 'ok' | 'wrong' | 'too_many' | 'unavailable';
+/** Nuova password (3.5, D32): "recent" = uguale all'attuale o a una delle ultime 3. */
+export type NewPasswordResult = 'ok' | 'recent' | 'weak' | 'too_many' | 'unavailable';
+
 /** Il minimo di Supabase che serve alla sessione (cosi' i test possono usarne uno finto). */
-export type SessionClient = Pick<SupabaseClient, 'auth' | 'from'>;
+export type SessionClient = Pick<SupabaseClient, 'auth' | 'from' | 'rpc'>;
 
 export interface SessionDeps {
   getClient: () => Promise<SessionClient | null>;
@@ -62,6 +67,9 @@ export function createSession(deps: SessionDeps) {
   let state: SessionState = { status: 'loading', userId: null, profile: null, offline: false };
   const listeners = new Set<(s: SessionState) => void>();
   let client: SessionClient | null = null;
+  // Recupero della password in corso (link o codice): finche' non si salva la
+  // nuova password si resta in "recovery", anche se Supabase rinnova il pass.
+  let recovering = false;
   let started: Promise<void> | null = null;
 
   function set(next: SessionState): void {
@@ -88,16 +96,33 @@ export function createSession(deps: SessionDeps) {
     }
   }
 
+  /** Edge Function recovery-username (3.5). */
+  async function callRecovery(body: Record<string, string>): Promise<{ ok: boolean; status: number; body: { access_token?: string; refresh_token?: string; error?: string } }> {
+    if (!deps.config) return { ok: false, status: 0, body: {} };
+    try {
+      const res = await deps.fetch(`${deps.config.url}/functions/v1/recovery-username`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: deps.config.key },
+        body: JSON.stringify(body),
+      });
+      return { ok: res.ok, status: res.status, body: (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; error?: string } };
+    } catch {
+      return { ok: false, status: 0, body: {} };
+    }
+  }
+
   /** Aggiorna lo stato a partire dalla sessione di Supabase. */
   async function apply(session: AuthSessionLike, event?: string): Promise<void> {
     if (!client) return;
     if (!session) {
+      recovering = false;
       writeCache(null);
       set({ status: 'signed-out', userId: null, profile: null, offline: false });
       return;
     }
     const userId = session.user.id;
-    if (event === 'PASSWORD_RECOVERY') {
+    if (event === 'PASSWORD_RECOVERY') recovering = true;
+    if (recovering) {
       set({ status: 'recovery', userId, profile: state.profile, offline: false });
       return;
     }
@@ -190,6 +215,77 @@ export function createSession(deps: SessionDeps) {
         return body.error;
       }
       return 'unavailable';
+    },
+
+    /**
+     * "Password dimenticata" (3.5): manda l'email con link e codice. Con lo
+     * username passa dalla Edge Function recovery-username (l'email non lascia
+     * mai il server). Risponde sempre allo stesso modo, che l'account esista o no.
+     */
+    async requestPasswordReset(identifier: string, redirectTo: string): Promise<'ok' | 'too_many' | 'unavailable'> {
+      if (!client || !deps.config) return 'unavailable';
+      const id = identifier.trim();
+      if (id.includes('@')) {
+        const { error } = await client.auth.resetPasswordForEmail(id, { redirectTo });
+        if (!error) return 'ok';
+        return error.status === 429 ? 'too_many' : error.status && error.status < 500 ? 'ok' : 'unavailable';
+      }
+      const r = await callRecovery({ action: 'send', username: id, redirectTo });
+      return r.status === 429 ? 'too_many' : r.ok ? 'ok' : 'unavailable';
+    },
+
+    /** Codice dell'email di "Password dimenticata": se e' giusto si entra in "recovery". */
+    async recoverWithCode(identifier: string, code: string): Promise<RecoveryCodeResult> {
+      if (!client || !deps.config) return 'unavailable';
+      const id = identifier.trim();
+      recovering = true;
+      let result: RecoveryCodeResult;
+      if (id.includes('@')) {
+        const { error } = await client.auth.verifyOtp({ email: id, token: code, type: 'recovery' });
+        result = !error ? 'ok' : error.status === 429 ? 'too_many' : error.status && error.status < 500 ? 'wrong' : 'unavailable';
+      } else {
+        const r = await callRecovery({ action: 'verify', username: id, code });
+        if (r.ok && r.body.access_token && r.body.refresh_token) {
+          const { error } = await client.auth.setSession({ access_token: r.body.access_token, refresh_token: r.body.refresh_token });
+          result = error ? 'unavailable' : 'ok';
+        } else {
+          result = r.status === 429 ? 'too_many' : r.body.error === 'invalid_code' ? 'wrong' : 'unavailable';
+        }
+      }
+      if (result !== 'ok') {
+        recovering = false;
+        return result;
+      }
+      const { data } = await client.auth.getSession();
+      await apply(data.session);
+      return 'ok';
+    },
+
+    /**
+     * Nuova password dopo il recupero (D32): prima il controllo delle ultime 3,
+     * poi il cambio; "Esci da tutti gli altri dispositivi" se scelto.
+     * Se va bene il recupero finisce e si entra nel gioco.
+     */
+    async setNewPassword(password: string, signOutOthers: boolean): Promise<NewPasswordResult> {
+      if (!client) return 'unavailable';
+      const check = await client.rpc('password_recently_used', { p_password: password });
+      const status = (check.data as { status?: string } | null)?.status;
+      if (check.error) return 'unavailable';
+      if (status === 'current' || status === 'used') return 'recent';
+      if (status === 'too_many') return 'too_many';
+      const { error } = await client.auth.updateUser({ password });
+      if (error) {
+        const code = (error as { code?: string }).code ?? '';
+        if (code === 'same_password') return 'recent';
+        if (code === 'weak_password') return 'weak';
+        if (error.status === 429) return 'too_many';
+        return 'unavailable';
+      }
+      if (signOutOthers) await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
+      recovering = false;
+      const { data } = await client.auth.getSession();
+      await apply(data.session);
+      return 'ok';
     },
 
     /** Esci da questo dispositivo, o da tutti (D38). */

@@ -1,0 +1,1 @@
+{{ if eq (printf "%v" .Data.lang) "en" }}Confirm your email – The Royal Mirage{{ else }}Conferma la tua email – The Royal Mirage{{ end }}

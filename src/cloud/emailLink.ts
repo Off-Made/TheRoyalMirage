@@ -28,6 +28,27 @@ export function parseAuthRedirect(href: string): LinkResult {
   return null;
 }
 
+/**
+ * Da quale email arriva il link (3.5): il sito aggiunge ?link=signup o
+ * ?link=recovery all'indirizzo di ritorno, cosi' anche quando il link non
+ * funziona piu' si sa se era di conferma o di recupero della password.
+ */
+export type LinkFlow = 'signup' | 'recovery' | null;
+
+export function linkFlow(href: string): LinkFlow {
+  try {
+    const v = new URL(href).searchParams.get('link');
+    return v === 'signup' || v === 'recovery' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Indirizzo di ritorno per le email, con il segno del tipo di link. */
+export function linkRedirect(origin: string, flow: Exclude<LinkFlow, null>): string {
+  return `${origin.replace(/\/+$/, '')}/?link=${flow}`;
+}
+
 /** Il codice dell'email: solo cifre, esattamente `length` (8 nel nostro progetto). */
 export function cleanCode(text: string, length = 8): string {
   return text.replace(/\D/g, '').slice(0, length);

@@ -237,3 +237,4 @@
   .go-badge__hour, .go-badge__minute { animation: none; }
 }
 .go-af__left { width: 100%; text-align: left; align-items: stretch; }
+.go-af__foot--center { justify-content: center; }
