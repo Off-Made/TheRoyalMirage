@@ -80,8 +80,9 @@
 }
 .go-start .go-hero { gap: clamp(8px, 1.8vh, 24px); }
 /* sopra resta lo spazio per l'etichetta "Las Vegas", che altrimenti copre il "THE" */
-.go-start .go-sign { padding: clamp(38px, 4.6vh, 46px) clamp(28px, 3.6vw, 52px) clamp(12px, 2.4vh, 30px); }
-.go-start .go-sign__name { font-size: clamp(2.8rem, min(7.4vw, 11.5vh), 7.25rem); }
+/* le lucine occupano circa 31px dal bordo: il testo resta sempre dentro, senza coprirle */
+.go-start .go-sign { padding: clamp(38px, 4.6vh, 46px) clamp(38px, 3.6vw, 52px) 34px; }
+.go-start .go-sign__name { font-size: clamp(2.5rem, min(6.6vw, 10.3vh), 6.5rem); } /* un po' piu' piccola della home */
 .go-start .go-hero__tagline { font-size: clamp(var(--fs-sm), 2.3vh, var(--fs-lg)); max-width: 54ch; } /* piu' larga: arriva piu' a destra */
 .go-start__returning { margin-top: clamp(4px, 1.2vh, 16px); }
 .go-start__legal { margin-top: 0; }
@@ -94,6 +95,7 @@
 }
 @media (max-width: 760px) and (max-height: 700px) {
   .go-start .go-hero__tagline { font-size: var(--fs-sm); }
+  .go-start .go-hero__studio { display: none; }
 }
 
 /* ══════════════════════════════════════════════════════ MODULI DELL'ACCOUNT (Accedi, Registrati…) */
@@ -118,3 +120,13 @@
 .go-af__error:empty { display: none; }
 .go-af__submit { width: 100%; }
 .go-af__switch { margin: 0 auto; font-size: var(--fs-xs); color: var(--text-soft); }
+
+/* ══════════════════════════════════════════════════════ FINESTRE DELL'ACCOUNT COMPATTE (D56)
+ * Da computer tutto deve stare nella card, senza scorrere: spazi e
+ * margini seguono l'altezza della finestra.
+ */
+.go-account-modal { max-height: 96vh; }
+.go-account-modal .go-panel__head { padding-top: clamp(12px, 2.2vh, 24px); padding-bottom: clamp(10px, 1.8vh, 20px); }
+.go-account-modal .go-panel__body { padding-top: clamp(12px, 2.2vh, 24px); padding-bottom: clamp(12px, 2.2vh, 24px); }
+.go-account-modal .go-modal__foot { padding-top: clamp(10px, 1.8vh, 18px); padding-bottom: clamp(10px, 1.8vh, 18px); }
+.go-account-modal .go-af { gap: clamp(10px, 1.8vh, 16px); }

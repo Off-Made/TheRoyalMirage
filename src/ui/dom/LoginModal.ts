@@ -156,5 +156,7 @@ export function openLogin(h: LoginHandlers): void {
   applyTranslations(footer);
   refreshSubmit();
   showModal({ titleKey: 'login.title', body: form, footer, width: 470 });
+  // Finestre dell'account compatte: da computer tutto nella card, senza scorrere (D56).
+  form.closest('.go-modal')?.classList.add('go-account-modal');
   window.setTimeout(() => identifier.focus(), 50);
 }

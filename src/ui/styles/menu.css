@@ -331,7 +331,7 @@
   position: relative;
   display: grid;
   justify-items: center;
-  padding: 46px 52px 30px;
+  padding: 46px 52px 34px;
   border-radius: 22px;
   background:
     radial-gradient(ellipse 80% 70% at 50% 40%, rgba(var(--red-core-rgb), 0.55), transparent 75%),
