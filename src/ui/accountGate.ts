@@ -21,6 +21,8 @@ import { toast } from './dom/Toasts';
 import { openSettings } from './dom/SettingsModal';
 import { StartScreen } from './dom/StartScreen';
 import { openLogin } from './dom/LoginModal';
+import { openRegister } from './dom/RegisterModal';
+import { getLanguage } from '@/i18n';
 import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
 
@@ -53,17 +55,32 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   let booting = true;
 
   const soon = () => toast(t('start.screenSoon'), 'info');
-  const login = () =>
+  const client = async () => {
+    const c = await (await import('@/cloud/supabase')).getSupabase();
+    if (!c) throw new Error('Supabase non collegato');
+    return c;
+  };
+  const register = () =>
+    openRegister({
+      checkUsernames: async (names, first, last) => (await import('@/cloud/register')).checkUsernames(await client(), names, first, last),
+      signUp: async (d) => (await import('@/cloud/register')).signUp(await client(), d, location.origin),
+      resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, location.origin),
+      lang: () => getLanguage(),
+      onLogin: () => login(),
+      onPrivacy: soon, // 4.2
+      onTerms: soon, // 4.2b
+    });
+  const login = (): void =>
     openLogin({
       // La sessione si carica a richiesta (stesso modulo usato dal regista).
       signIn: async (identifier, password, remember) => (await import('@/cloud/session')).cloudSession.signIn(identifier, password, remember),
       rememberDefault: getRemember(),
-      onRegister: soon, // 3.1
+      onRegister: () => register(),
       onForgot: soon, // 3.5
       onGoogle: null, // 3.3a
     });
   const start = new StartScreen({
-    onRegister: soon, // 3.1
+    onRegister: () => register(),
     onLogin: login, // 3.4
     onSettings: () => openSettings(() => start.retranslate()),
     onGoogle: null, // 3.3a: Google non ancora attivo

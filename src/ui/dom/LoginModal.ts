@@ -16,6 +16,7 @@ import { div, el, button, toggle } from './el';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
+import { checkRow } from './checkRow';
 import type { SignInResult } from '@/cloud/session';
 
 export interface LoginHandlers {
@@ -97,9 +98,7 @@ export function openLogin(h: LoginHandlers): void {
     el('label', { class: 'go-af__field' }, el('span', { class: 'go-af__label', i18n: 'login.password' }), div('go-af__wrap', password, eye)),
     div(
       'go-af__row',
-      el(
-        'label',
-        { class: 'go-af__check' },
+      checkRow(
         toggle(remember, (v) => (remember = v)),
         el('span', { class: 'go-af__check-text' }, el('span', { i18n: 'login.remember' }), el('small', { i18n: 'login.rememberHint' }))
       ),
