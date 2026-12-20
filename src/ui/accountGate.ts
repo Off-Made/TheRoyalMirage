@@ -82,6 +82,24 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (!c) throw new Error('Supabase non collegato');
     return c;
   };
+  // "Segnala un errore" (3.7): alla Edge Function report-username, con l'accesso se c'e'.
+  const report = async (d: import('./dom/GuidelinesBanner').ReportData): Promise<import('./dom/GuidelinesBanner').ReportResult> => {
+    const cfg = (await import('@/cloud/supabase')).readCloudConfig();
+    if (!cfg) return 'unavailable';
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', apikey: cfg.key };
+    if (d.source === 'change') {
+      const { data } = await (await client()).auth.getSession();
+      if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+    }
+    try {
+      const res = await fetch(`${cfg.url}/functions/v1/report-username`, { method: 'POST', headers, body: JSON.stringify(d) });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (res.ok && body.ok) return 'ok';
+      return body.error === 'not_offensive' || body.error === 'format' ? body.error : 'unavailable';
+    } catch {
+      return 'unavailable';
+    }
+  };
   const username = async (): Promise<string | null> => {
     const { data } = await (await client()).auth.getUser();
     const u = data.user?.user_metadata?.username;
@@ -102,6 +120,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, linkRedirect(location.origin, 'signup')),
     verifyCode: async (email, code) => (await import('@/cloud/register')).verifyCode(await client(), email, code),
     onConfirmed: () => void confirmed(),
+    report,
     onWrongEmail: async (email, name) => {
       forgetPendingEmail(store);
       await (await import('@/cloud/register')).cancelPendingSignup(await client(), email, name);
@@ -318,6 +337,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
           return 'ok';
         },
         onBackup: () => void import('./dom/SettingsModal').then((m) => m.exportBackup()),
+        report,
         chooseIcon: async (icon) => {
           const c = await client();
           const uid = (await sess()).get().userId;

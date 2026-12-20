@@ -20,6 +20,7 @@ import { toast } from './Toasts';
 import { RULES, field, hint, input, setHint, wrap } from './RegisterModal';
 import { checkRow } from './checkRow';
 import { holdButton, resetHold } from './holdButton';
+import { guidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
 import { paintAvatar, type AvatarView } from '../accountEntry';
 import { AVATAR_ICONS, parseAvatar, type AvatarIcon } from '@/cloud/avatar';
 import { iconUrl, type IconName } from '@/art/images';
@@ -62,6 +63,8 @@ export interface AccountHandlers {
   deleteAccount: (password: string) => Promise<string>;
   /** "Scarica il backup" prima di eliminare. */
   onBackup: () => void;
+  /** "Segnala un errore" dal cambio username (3.7). */
+  report: (d: ReportData) => Promise<ReportResult>;
   /** Avatar (3.6d): un'icona o null = nessun avatar; foto caricata o tolta. "ok" se fatto. */
   chooseIcon: (icon: AvatarIcon | null) => Promise<string>;
   uploadPhoto: (jpeg: Blob) => Promise<string>;
@@ -456,6 +459,7 @@ function editUsername(a: AccountInfo, h: AccountHandlers): void {
   const name = input({ name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: '20' }, a.username);
   const nameH = hint();
   const save = button({ i18n: 'account.save' }, { variant: 'primary', size: 'md' });
+  const guard = guidelinesGuard({ source: 'change', names: () => ({ first: a.firstName, last: a.lastName }), report: (d) => h.report(d) });
   let timer = 0;
   let ok = false;
   const refresh = async () => {
@@ -468,6 +472,7 @@ function editUsername(a: AccountInfo, h: AccountHandlers): void {
     setHint(nameH, 'reg.own.checking');
     const s = await h.checkUsername(v, a.firstName, a.lastName);
     if (name.value.trim() !== v) return;
+    if (s === 'offensive') guard.rejected(v, name); // 3.7, D25
     ok = s === 'ok';
     name.classList.add(ok ? 'is-ok' : 'is-err');
     setHint(nameH, ok ? 'reg.own.ok' : USERNAME_HINTS[s] ?? 'reg.own.bad', ok ? 'ok' : 'err');

@@ -5,6 +5,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // Solo per i test della Edge Function report-username (su Supabase e' il modulo vero).
+      'npm:nodemailer@6.9.16': fileURLToPath(new URL('./tests/stubs/nodemailer.ts', import.meta.url)),
     },
   },
   server: {

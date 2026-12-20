@@ -32,6 +32,7 @@ import {
 } from '@/cloud/registerRules';
 import type { SignUpData, SignUpResult, UsernameStatus, VerifyResult } from '@/cloud/register';
 import { openCodeScreen } from './CodeScreen';
+import { guidelinesGuard, type GuidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
 
 export interface RegisterHandlers {
   checkUsernames: (names: string[], first: string, last: string) => Promise<Record<string, UsernameStatus>>;
@@ -45,12 +46,16 @@ export interface RegisterHandlers {
   onWrongEmail: (email: string, username: string) => Promise<void>;
   lang: () => string;
   onLogin: () => void;
+  /** "Segnala un errore" (3.7): manda la segnalazione al team. */
+  report: (d: ReportData) => Promise<ReportResult>;
   /** Informativa e termini (fase 4): per ora "in arrivo". */
   onPrivacy: () => void;
   onTerms: () => void;
 }
 
 interface State {
+  /** Banner "viola le linee guida" e segnalazione (3.7): uno per registrazione. */
+  guard?: GuidelinesGuard;
   first: string;
   last: string;
   day: string;
@@ -145,7 +150,9 @@ function compact(body: HTMLElement): void {
 }
 
 export function openRegister(h: RegisterHandlers): void {
-  step1(emptyState(), h);
+  const st = emptyState();
+  st.guard = guidelinesGuard({ source: 'signup', names: () => ({ first: st.first || null, last: st.last || null }), report: (d) => h.report(d) });
+  step1(st, h);
 }
 
 /** "Controlla la tua email" da solo, per un'email gia' registrata (link scaduto, 3.2). */
@@ -413,6 +420,8 @@ function step2(st: State, h: RegisterHandlers): void {
       }
       if (asked !== st.own) return; // nel frattempo ha scritto altro
       ownStatus = s;
+      // Parola vietata: banner con "Riprova" e "Segnala un errore" (3.7, D25).
+      if (s === 'offensive') st.guard?.rejected(asked, own);
       const ok = s === 'ok';
       setHint(ownH, ok ? 'reg.own.ok' : s === 'taken' ? 'reg.own.taken' : s === 'format' ? 'reg.own.format' : 'reg.own.bad', ok ? 'ok' : 'err');
       own.classList.toggle('is-ok', ok);

@@ -359,3 +359,13 @@
 .go-crop__zicon { width: 18px; text-align: center; font: 800 var(--fs-lg) var(--font-ui); color: var(--text-soft); }
 .go-crop__range { flex: 1; accent-color: var(--gold-core); }
 @media (max-width: 560px) { .go-avgrid { grid-template-columns: repeat(4, 1fr); } }
+/* Banner «viola le linee guida» e «Segnala un errore» (3.7, bozze 06 e 18): sopra la finestra */
+.go-modal:has(> .go-layer) { position: relative; }
+.go-layer { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--sp-4); border-radius: inherit; background: rgba(var(--plum-abyss-rgb), 0.72); backdrop-filter: blur(3px); }
+.go-layer__card { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid rgba(var(--loss-core-rgb), 0.55); background: var(--plum-lifted); box-shadow: 0 24px 60px rgba(var(--plum-abyss-rgb), 0.75); }
+.go-layer__title { margin: 0; font: 800 var(--fs-xl) var(--font-display); color: var(--text-strong); line-height: 1.15; }
+.go-layer__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); width: 100%; }
+.go-layer__actions--end { justify-content: flex-end; }
+.go-layer__tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.go-layer__tag { padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid rgba(var(--loss-core-rgb), 0.5); background: rgba(var(--loss-core-rgb), 0.08); color: var(--loss-light); font: 700 var(--fs-xs) var(--font-ui); text-decoration: line-through; }
+.go-layer__textarea { min-height: 96px; resize: vertical; padding: var(--sp-3); line-height: 1.5; font: inherit; }
