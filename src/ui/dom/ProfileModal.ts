@@ -8,7 +8,7 @@
  * simulazione e capire la matematica fa parte dell'esperienza.
  */
 
-import { div, el, progressBar } from './el';
+import { button, div, el, progressBar } from './el';
 import { showModal } from './Modal';
 import { getState, wallet, progression, actions } from '@/state/store';
 import { tierFor, tierProgress, nextTier, VIP_TIERS } from '@/state/progression';
@@ -20,6 +20,7 @@ import { PALETTE, css } from '@/art/palette';
 import { ACHIEVEMENTS, ACHIEVEMENT_COUNT } from '@/state/achievements';
 import { GAMES } from '@/games/registry';
 import { challengeSection } from './ChallengeViews';
+import { accountDisplayName, accountOpener } from '../accountEntry';
 
 /** Nome leggibile del gioco di una transazione (lo storico salva l'id). */
 function gameName(id: string): string {
@@ -63,6 +64,17 @@ export function openProfile(handlers: ProfileHandlers = {}): void {
     },
   });
 
+  // Con l'account: il nome visualizzato (si cambia dall'Account) e il pulsante "Account" (3.6a).
+  function nameControl(): HTMLElement[] {
+    const open = accountOpener();
+    const accName = accountDisplayName();
+    if (!open || accName === null) return [nameInput];
+    return [
+      el('span', { class: 'go-profile__name go-profile__name--account', text: accName }),
+      button({ i18n: 'account.open' }, { variant: 'secondary', size: 'sm', class: 'go-profile__account', onClick: open }),
+    ];
+  }
+
   const rankBadge = el('span', { class: 'go-profile__rank', text: t(tier.key as TranslationKey) });
   rankBadge.style.color = css(tier.color);
   rankBadge.style.borderColor = css(tier.color);
@@ -79,7 +91,7 @@ export function openProfile(handlers: ProfileHandlers = {}): void {
     'go-profile__head',
     div(
       'go-profile__identity',
-      div('go-profile__name-row', el('label', { class: 'go-pstat__label', i18n: 'profile.name' }), nameInput),
+      div('go-profile__name-row', el('label', { class: 'go-pstat__label', i18n: 'profile.name' }), ...nameControl()),
       rankBadge
     ),
     div('go-profile__xp-row', xpBar, xpText)

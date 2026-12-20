@@ -1,0 +1,313 @@
+/**
+ * THE ROYAL MIRAGE — Schermata Account (fase 3.6a, bozza 07, D18, D20, D38).
+ *
+ *   tessera: iniziale, nome visualizzato, @username · rango · dal ...
+ *   righe (valori tutti nella stessa colonna, pulsanti a destra):
+ *     Nome visualizzato  -> Modifica (ogni 7 giorni)
+ *     Username           -> Modifica (ogni 30 giorni, il primo dopo 30 giorni)
+ *     Email              -> solo da vedere (niente cambio email, Mirko 20/12)
+ *     Password           -> Cambia (3.6b)
+ *     Auguri di compleanno via email -> interruttore
+ *   Sessione: Esci, Esci da tutti i dispositivi (con "Non sei connesso").
+ *   ELIMINA ACCOUNT: (3.6c)
+ */
+
+import { div, el, button, toggle } from './el';
+import { applyTranslations, t } from '@/i18n';
+import type { TranslationKey } from '@/i18n';
+import { showModal, closeModal } from './Modal';
+import { toast } from './Toasts';
+import { field, hint, input, setHint } from './RegisterModal';
+import { maskEmail, usernameFormatOk } from '@/cloud/registerRules';
+import type { UsernameStatus } from '@/cloud/register';
+
+export interface AccountInfo {
+  username: string;
+  displayName: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  createdAt: number;
+  /** Da quando si potra' cambiare (null = subito). */
+  displayNameNext: number | null;
+  usernameNext: number | null;
+  birthdayEmails: boolean;
+  /** Chiave del rango VIP attuale. */
+  tierKey: TranslationKey;
+}
+
+export type ChangeResult = { status: string; next?: number | null };
+
+export interface AccountHandlers {
+  load: () => Promise<AccountInfo | null>;
+  changeDisplayName: (name: string) => Promise<ChangeResult>;
+  checkUsername: (name: string, first: string, last: string) => Promise<UsernameStatus>;
+  changeUsername: (name: string) => Promise<ChangeResult>;
+  setBirthdayEmails: (on: boolean) => Promise<boolean>;
+  /** "Esci" / "Esci da tutti": risultato di director.leave. */
+  leave: (everywhere: boolean, force: boolean) => Promise<string>;
+  onChangePassword: () => void;
+  onDelete: () => void;
+}
+
+const day = (ms: number) => {
+  const d = new Date(ms);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+const fullDay = (ms: number) => `${day(ms)}/${new Date(ms).getFullYear()}`;
+const canChange = (next: number | null) => next === null || next <= Date.now();
+
+function row(labelKey: TranslationKey, noteKey: TranslationKey | null, value: Node | null, action: Node | null): HTMLElement {
+  return div(
+    'go-acc__row',
+    el('span', { class: 'go-acc__label' }, el('span', { i18n: labelKey }), noteKey ? el('small', { i18n: noteKey }) : null),
+    el('span', { class: 'go-acc__value' }, value),
+    el('span', { class: 'go-acc__action' }, action)
+  );
+}
+
+export function openAccount(h: AccountHandlers): void {
+  const body = div('go-af go-acc', el('p', { class: 'go-af__lead', i18n: 'account.loading' }));
+  applyTranslations(body);
+  showModal({ titleKey: 'account.title', body, footer: div('go-af__nofoot'), width: 640 });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+  void h.load().then((info) => {
+    if (!info) {
+      body.replaceChildren(el('p', { class: 'go-af__error', text: t('reg.err.unavailable') }));
+      return;
+    }
+    render(body, info, h);
+  });
+}
+
+function render(body: HTMLElement, a: AccountInfo, h: AccountHandlers): void {
+  const changeBtn = (next: number | null, onClick: () => void) => {
+    const ok = canChange(next);
+    const b = button(ok ? { i18n: 'account.edit' } : t('account.from', { date: day(next!) }), { variant: 'secondary', size: 'sm', onClick });
+    b.disabled = !ok;
+    return b;
+  };
+  const birthday = toggle(a.birthdayEmails, async (on) => {
+    if (!(await h.setBirthdayEmails(on))) {
+      toast(t('reg.err.unavailable'), 'warn');
+      (birthday.querySelector('input') as HTMLInputElement).checked = !on;
+    }
+  });
+
+  const exit = button({ i18n: 'account.leave' }, { variant: 'secondary', size: 'md' });
+  const exitAll = button({ i18n: 'account.leaveAll' }, { variant: 'ghost', size: 'md' });
+  const doLeave = async (everywhere: boolean, force = false) => {
+    exit.disabled = exitAll.disabled = true;
+    const r = await h.leave(everywhere, force);
+    exit.disabled = exitAll.disabled = false;
+    if (r === 'ok') {
+      closeModal();
+      toast(t(everywhere ? 'account.leftAll' : 'account.left'), 'info');
+      return;
+    }
+    if (everywhere) return toast(t('account.leaveAllNeedsNet'), 'warn');
+    leaveOffline(h);
+  };
+  exit.addEventListener('click', () => void doLeave(false));
+  exitAll.addEventListener('click', () => void doLeave(true));
+
+  body.replaceChildren(
+    div(
+      'go-acc__id',
+      el('span', { class: 'go-profile-btn__avatar go-acc__avatar', text: (a.displayName[0] ?? '?').toUpperCase() }),
+      div(
+        'go-acc__idtext',
+        el('span', { class: 'go-acc__name', text: a.displayName }),
+        // Una riga sola: se non ci sta si accorcia il nome del livello (Mirko, 20/12).
+        el(
+          'span',
+          { class: 'go-acc__user' },
+          el('span', { text: `@${a.username}` }),
+          el('span', { class: 'go-acc__sep', text: '·' }),
+          el('span', { class: 'go-acc__tier', text: t(a.tierKey) }),
+          el('span', { class: 'go-acc__sep', text: '·' }),
+          el('span', { text: t('account.since', { date: fullDay(a.createdAt) }) })
+        )
+      )
+    ),
+    div(
+      'go-acc__rows',
+      row('account.displayName', 'account.displayNameNote', el('span', { text: a.displayName }), changeBtn(a.displayNameNext, () => editDisplayName(a, h))),
+      row('account.username', 'account.usernameNote', el('span', { text: a.username }), changeBtn(a.usernameNext, () => editUsername(a, h))),
+      row('account.email', null, el('span', { text: maskEmail(a.email) }), null),
+      row('account.password', null, el('span', { text: '••••••••' }), button({ i18n: 'account.change' }, { variant: 'secondary', size: 'sm', onClick: h.onChangePassword })),
+      row('account.birthday', 'account.birthdayNote', null, birthday)
+    ),
+    el('h3', { class: 'go-acc__section', i18n: 'account.session' }),
+    div('go-acc__btnrow', exit, exitAll),
+    el('h3', { class: 'go-acc__section go-acc__section--danger', i18n: 'account.deleteTitle' }),
+    div(
+      'go-acc__danger',
+      el('span', { i18n: 'account.deleteText' }),
+      button({ i18n: 'account.delete' }, { variant: 'danger', size: 'md', onClick: h.onDelete })
+    )
+  );
+  applyTranslations(body);
+}
+
+// ── Modifica del nome visualizzato (D20) ─────────────────────────────────────
+
+const NAME_ERRORS: Record<string, TranslationKey> = {
+  format: 'account.err.nameFormat',
+  same: 'account.err.same',
+  too_soon: 'account.err.tooSoon',
+};
+
+function editDisplayName(a: AccountInfo, h: AccountHandlers): void {
+  const name = input({ name: 'nickname', autocomplete: 'nickname', maxlength: '24' }, a.displayName);
+  const nameH = hint();
+  const save = button({ i18n: 'account.save' }, { variant: 'primary', size: 'md' });
+  const clean = () => name.value.replace(/\s+/g, ' ').trim();
+  const refresh = () => {
+    const v = clean();
+    const ok = v.length >= 2 && v.length <= 24;
+    save.disabled = !ok || v === a.displayName;
+    setHint(nameH, v && !ok ? 'account.err.nameFormat' : 'account.nameRule', v && !ok ? 'err' : '');
+  };
+  name.addEventListener('input', refresh);
+  name.addEventListener('keydown', (e) => e.key === 'Enter' && !save.disabled && save.click());
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    const r = await h.changeDisplayName(clean());
+    if (r.status === 'ok') {
+      toast(t('account.nameChanged'), 'win');
+      return openAccount(h);
+    }
+    setHint(nameH, NAME_ERRORS[r.status] ?? 'reg.err.unavailable', 'err');
+    if (r.status === 'too_soon' && r.next) nameH.textContent = t('account.err.tooSoonDate', { date: day(r.next) });
+  });
+  const body = div('go-af', el('p', { class: 'go-af__lead', i18n: 'account.displayNameLead' }), field('account.displayName', name, nameH));
+  const footer = div('go-af__foot', button({ i18n: 'reg.back' }, { variant: 'ghost', size: 'md', onClick: () => openAccount(h) }), save);
+  applyTranslations(body);
+  applyTranslations(footer);
+  refresh();
+  showModal({ titleKey: 'account.displayNameTitle', body, footer, width: 480 });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+  name.focus();
+}
+
+// ── Modifica dello username (D18, D21) ───────────────────────────────────────
+
+const USERNAME_HINTS: Record<string, TranslationKey> = {
+  taken: 'reg.own.taken',
+  username_taken: 'reg.own.taken',
+  format: 'reg.own.format',
+  username_format: 'reg.own.format',
+  reserved: 'reg.own.bad',
+  username_reserved: 'reg.own.bad',
+  offensive: 'reg.own.bad',
+  username_offensive: 'reg.own.bad',
+  same: 'account.err.same',
+  too_soon: 'account.err.tooSoon',
+};
+
+function editUsername(a: AccountInfo, h: AccountHandlers): void {
+  const name = input({ name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: '20' }, a.username);
+  const nameH = hint();
+  const save = button({ i18n: 'account.save' }, { variant: 'primary', size: 'md' });
+  let timer = 0;
+  let ok = false;
+  const refresh = async () => {
+    const v = name.value.trim();
+    ok = false;
+    save.disabled = true;
+    name.classList.remove('is-ok', 'is-err');
+    if (v === a.username) return setHint(nameH, 'account.usernameRule');
+    if (!usernameFormatOk(v)) return setHint(nameH, 'reg.own.format', 'err');
+    setHint(nameH, 'reg.own.checking');
+    const s = await h.checkUsername(v, a.firstName, a.lastName);
+    if (name.value.trim() !== v) return;
+    ok = s === 'ok';
+    name.classList.add(ok ? 'is-ok' : 'is-err');
+    setHint(nameH, ok ? 'reg.own.ok' : USERNAME_HINTS[s] ?? 'reg.own.bad', ok ? 'ok' : 'err');
+    save.disabled = !ok;
+  };
+  name.addEventListener('input', () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void refresh(), 400);
+  });
+  name.addEventListener('keydown', (e) => e.key === 'Enter' && ok && save.click());
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    const r = await h.changeUsername(name.value.trim());
+    if (r.status === 'ok') {
+      toast(t('account.usernameChanged', { name: name.value.trim() }), 'win');
+      return openAccount(h);
+    }
+    setHint(nameH, USERNAME_HINTS[r.status] ?? 'reg.err.unavailable', 'err');
+    if (r.status === 'too_soon' && r.next) nameH.textContent = t('account.err.tooSoonDate', { date: day(r.next) });
+  });
+  const body = div(
+    'go-af',
+    el('p', { class: 'go-af__lead', i18n: 'account.usernameLead' }),
+    field('account.username', div('go-af__wrap', name, el('span', { class: 'go-af__tick', text: '✓', attrs: { 'aria-hidden': true } })), nameH)
+  );
+  const footer = div('go-af__foot', button({ i18n: 'reg.back' }, { variant: 'ghost', size: 'md', onClick: () => openAccount(h) }), save);
+  applyTranslations(body);
+  applyTranslations(footer);
+  setHint(nameH, 'account.usernameRule');
+  save.disabled = true;
+  showModal({ titleKey: 'account.usernameTitle', body, footer, width: 480 });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+  name.focus();
+}
+
+// ── "Non sei connesso" (bozza 22, D40) ───────────────────────────────────────
+
+function leaveOffline(h: AccountHandlers): void {
+  const anyway = button({ i18n: 'account.offline.anyway' }, { variant: 'ghost', size: 'md' });
+  const wait = button({ i18n: 'account.offline.wait' }, { variant: 'primary', size: 'md' });
+  const waitLabel = wait.querySelector<HTMLElement>('.go-btn__label')!;
+  let waiting = false;
+  // "Aspetta la rete": appena torna, le ultime giocate partono e si esce da soli.
+  const onOnline = async () => {
+    if (!waiting) return;
+    const r = await h.leave(false, false);
+    if (r === 'ok') {
+      waiting = false;
+      window.removeEventListener('online', onOnline);
+      closeModal();
+      toast(t('account.left'), 'info');
+    }
+  };
+  wait.addEventListener('click', () => {
+    waiting = true;
+    wait.disabled = true;
+    waitLabel.textContent = t('account.offline.waiting');
+    window.addEventListener('online', onOnline);
+    if (navigator.onLine) void onOnline();
+  });
+  anyway.addEventListener('click', async () => {
+    waiting = false;
+    window.removeEventListener('online', onOnline);
+    anyway.disabled = wait.disabled = true;
+    const r = await h.leave(false, true);
+    closeModal();
+    if (r === 'ok') toast(t('account.left'), 'info');
+  });
+  const body = div(
+    'go-af go-af--center',
+    el('div', { class: 'go-acc__alert', text: '!', attrs: { 'aria-hidden': true } }),
+    el('p', { class: 'go-af__lead' }, el('span', { i18n: 'account.offline.pre' }), ' ', el('b', { class: 'go-af__strong', i18n: 'account.offline.bold' }), el('span', { i18n: 'account.offline.post' })),
+    el('p', { class: 'go-af__small go-af__mute', i18n: 'account.offline.tip' })
+  );
+  const footer = div('go-af__foot go-af__foot--end', anyway, wait);
+  applyTranslations(body);
+  applyTranslations(footer);
+  showModal({
+    titleKey: 'account.offline.title',
+    body,
+    footer,
+    width: 480,
+    onClose: () => {
+      waiting = false;
+      window.removeEventListener('online', onOnline);
+    },
+  });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+}

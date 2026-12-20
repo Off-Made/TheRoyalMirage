@@ -30,6 +30,10 @@ import { maskEmail } from '@/cloud/registerRules';
 import { getLanguage } from '@/i18n';
 import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
+import { setAccountEntry } from './accountEntry';
+import { tierFor } from '@/state/progression';
+import { progression } from '@/state/store';
+import type { TranslationKey } from '@/i18n';
 
 /** Scelta "Quale salvataggio tengo?" (3.11): la finestra si carica a richiesta. */
 let chooseSave: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'> = async (local, other) =>
@@ -188,6 +192,76 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       })
     , 0);
   };
+  // ── Account (3.6a) ────────────────────────────────────────────────────────
+  type ProfileRow = {
+    username: string;
+    display_name: string;
+    first_name: string;
+    last_name: string;
+    created_at: string;
+    username_changed_at: string | null;
+    display_name_changed_at: string | null;
+  };
+  const DAY = 86_400_000;
+  const nextOf = (v: unknown) => (v ? Date.parse(String(v)) || null : null);
+  const syncName = async () => {
+    const sx = await sess();
+    await sx.refresh();
+    const name = sx.get().profile?.displayName ?? null;
+    setAccountEntry(name, name ? openAccountWindow : null);
+    shell.refreshViews();
+  };
+  const openAccountWindow = (): void =>
+    void import('./dom/AccountModal').then(({ openAccount }) =>
+      openAccount({
+        load: async () => {
+          const c = await client();
+          const { data: u } = await c.auth.getUser();
+          if (!u.user) return null;
+          const { data } = await c
+            .from('profiles')
+            .select('username, display_name, first_name, last_name, created_at, username_changed_at, display_name_changed_at')
+            .eq('id', u.user.id)
+            .maybeSingle();
+          const p = data as ProfileRow | null;
+          if (!p) return null;
+          const created = Date.parse(p.created_at);
+          const dn = p.display_name_changed_at ? Date.parse(p.display_name_changed_at) + 7 * DAY : null;
+          const un = (p.username_changed_at ? Date.parse(p.username_changed_at) : created) + 30 * DAY;
+          return {
+            username: p.username,
+            displayName: p.display_name,
+            firstName: p.first_name,
+            lastName: p.last_name,
+            email: u.user.email ?? '',
+            createdAt: created,
+            displayNameNext: dn,
+            usernameNext: un,
+            birthdayEmails: u.user.user_metadata?.birthday_emails === true,
+            tierKey: tierFor(progression().xp).key as TranslationKey,
+          };
+        },
+        changeDisplayName: async (name) => {
+          const { data, error } = await (await client()).rpc('change_display_name', { p_display_name: name });
+          const r = (data ?? {}) as { status?: string; next_change_at?: string };
+          if (!error && r.status === 'ok') await syncName();
+          return { status: error ? 'unavailable' : r.status ?? 'unavailable', next: nextOf(r.next_change_at) };
+        },
+        checkUsername: async (name, first, last) =>
+          (await (await import('@/cloud/register')).checkUsernames(await client(), [name], first, last))[name] ?? 'taken',
+        changeUsername: async (name) => {
+          const { data, error } = await (await client()).rpc('change_username', { p_username: name });
+          const r = (data ?? {}) as { status?: string; next_change_at?: string };
+          if (!error && r.status === 'ok') await syncName();
+          return { status: error ? 'unavailable' : r.status ?? 'unavailable', next: nextOf(r.next_change_at) };
+        },
+        setBirthdayEmails: async (on) => !(await (await client()).auth.updateUser({ data: { birthday_emails: on } })).error,
+        leave: async (everywhere, force) => (director ? director.leave({ everywhere, force }) : 'ok'),
+        onChangePassword: () => toast(t('account.soon'), 'info'), // 3.6b
+        onDelete: () => toast(t('account.soon'), 'info'), // 3.6c
+      })
+    );
+
   const start = new StartScreen({
     onRegister: () => register(),
     onLogin: login, // 3.4
@@ -209,6 +283,11 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         if (!booting) veil.classList.remove('is-hidden');
         break;
       case 'signed-out':
+        setAccountEntry(null, null);
+        shell.refreshViews();
+        veil.classList.add('is-hidden');
+        start.show();
+        break;
       case 'needs-profile': // 3.3: "Completa la registrazione"
         veil.classList.add('is-hidden');
         start.show();
@@ -224,6 +303,11 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       case 'problem':
         veil.classList.add('is-hidden');
         start.hide();
+        if (s.kind !== 'disabled') void sess().then((sx) => {
+          const name = sx.get().profile?.displayName ?? null;
+          setAccountEntry(name, name ? openAccountWindow : null);
+          shell.refreshViews();
+        });
         // Il primo accesso puo' aver scaricato il salvataggio: home e sala lo mostrano.
         if (last === 'syncing' || last === 'choosing') shell.refreshViews();
         break;
