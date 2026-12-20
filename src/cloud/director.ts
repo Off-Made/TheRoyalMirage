@@ -18,7 +18,7 @@
  */
 import type { AutoSync, AutoSyncState } from './autoSync';
 import type { FirstSyncResult, SaveSummary } from './firstSync';
-import { leave, signedOutElsewhere, type LeaveDeps } from './leave';
+import { forgetDeletedAccount, leave, signedOutElsewhere, type LeaveDeps } from './leave';
 import type { SessionState } from './session';
 
 export type DirectorState =
@@ -77,6 +77,8 @@ export interface Director {
   leave(opts?: { everywhere?: boolean; force?: boolean }): Promise<string>;
   /** Riprova il primo accesso (es. dopo "waiting-network" o "problem"). */
   retry(): Promise<void>;
+  /** Dopo "Elimina account" (3.6c, D47): via dal browser tutto quello dell'account, poi senza accesso. */
+  afterDeleted(): void;
 }
 
 export function createDirector(deps: DirectorDeps): Director {
@@ -212,6 +214,16 @@ export function createDirector(deps: DirectorDeps): Director {
     },
     async retry() {
       if (user && (state.kind === 'waiting-network' || state.kind === 'problem')) await begin(user);
+    },
+    afterDeleted() {
+      if (!user) return;
+      leaving = true;
+      try {
+        forgetDeletedAccount(deps.leaveDeps(user, auto));
+        toSignedOut();
+      } finally {
+        leaving = false;
+      }
     },
   };
 }

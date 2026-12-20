@@ -34,8 +34,8 @@ function when(at: number): string {
   return new Date(at).toLocaleString(getLanguage(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-/** Scarica il backup del salvataggio come file .json. */
-function exportBackup(): void {
+/** Scarica il backup del salvataggio come file .json (anche da "Elimina account", 3.6c). */
+export function exportBackup(): void {
   actions.flushSave();
   const b = createBackup();
   if (!b) {

@@ -259,7 +259,17 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         leave: async (everywhere, force) => (director ? director.leave({ everywhere, force }) : 'ok'),
         changePassword: async (current, pw, others) => (await sess()).changePassword(current, pw, others),
         onForgot: (username) => forgot(username),
-        onDelete: () => toast(t('account.soon'), 'info'), // 3.6c
+        deleteAccount: async (password) => {
+          const c = await client();
+          const { data, error } = await c.rpc('delete_my_account', { p_password: password });
+          const status = error ? 'unavailable' : ((data ?? {}) as { status?: string }).status ?? 'unavailable';
+          if (status !== 'ok') return status;
+          // Online non c'e' piu' niente: via dal browser tutto quello dell'account (D47), poi senza accesso.
+          director?.afterDeleted();
+          await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
+          return 'ok';
+        },
+        onBackup: () => void import('./dom/SettingsModal').then((m) => m.exportBackup()),
       })
     );
 

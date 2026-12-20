@@ -19,6 +19,7 @@ import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { RULES, field, hint, input, setHint, wrap } from './RegisterModal';
 import { checkRow } from './checkRow';
+import { holdButton, resetHold } from './holdButton';
 import { maskEmail, passwordChecks, passwordOk, usernameFormatOk } from '@/cloud/registerRules';
 import type { UsernameStatus } from '@/cloud/register';
 
@@ -51,7 +52,10 @@ export interface AccountHandlers {
   changePassword: (current: string, password: string, signOutOthers: boolean) => Promise<string>;
   /** "Non la ricordi?": apre "Password dimenticata" con lo username. */
   onForgot: (username: string) => void;
-  onDelete: () => void;
+  /** Elimina account (3.6c): con la password attuale; "ok" se fatto. */
+  deleteAccount: (password: string) => Promise<string>;
+  /** "Scarica il backup" prima di eliminare. */
+  onBackup: () => void;
 }
 
 const day = (ms: number) => {
@@ -148,7 +152,7 @@ function render(body: HTMLElement, a: AccountInfo, h: AccountHandlers): void {
     div(
       'go-acc__danger',
       el('span', { i18n: 'account.deleteText' }),
-      button({ i18n: 'account.delete' }, { variant: 'danger', size: 'md', onClick: h.onDelete })
+      button({ i18n: 'account.delete' }, { variant: 'danger', size: 'md', onClick: () => deleteStep1(a, h) })
     )
   );
   applyTranslations(body);
@@ -371,6 +375,97 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
   showModal({ titleKey: 'account.pw.title', body: form, footer, width: 520 });
   form.closest('.go-modal')?.classList.add('go-account-modal');
   cur.focus();
+}
+
+// ── Elimina account (3.6c, ex 4.3; bozze 08 e 09; D35, D38) ───────────────────
+
+/** 1. "Tieni premuto per eliminare". */
+function deleteStep1(a: AccountInfo, h: AccountHandlers): void {
+  const hold = holdButton(t('account.del.hold'), () => deleteStep2(a, h));
+  const body = div(
+    'go-af go-af--center go-acc__del',
+    el('div', { class: 'go-acc__alert', text: '!', attrs: { 'aria-hidden': true } }),
+    el(
+      'p',
+      { class: 'go-af__lead' },
+      el('span', { i18n: 'account.del.pre' }),
+      ' ',
+      el('b', { class: 'go-af__strong', i18n: 'account.del.forever' }),
+      ' ',
+      el('span', { i18n: 'account.del.mid' }),
+      ' ',
+      el('b', { class: 'go-af__strong', text: `@${a.username}` }),
+      el('span', { i18n: 'account.del.post' })
+    ),
+    hold,
+    el('p', { class: 'go-af__small go-af__mute', i18n: 'account.del.holdHint' }),
+    // Proposta A: una copia prima di eliminare (Mirko, 20/12).
+    el(
+      'p',
+      { class: 'go-af__small' },
+      el('span', { i18n: 'account.del.backupPre' }),
+      ' ',
+      el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: 'account.del.backup', on: { click: () => h.onBackup() } })
+    )
+  );
+  const footer = div('go-af__foot', button({ i18n: 'reg.back' }, { variant: 'ghost', size: 'md', onClick: () => openAccount(h) }));
+  applyTranslations(body);
+  applyTranslations(footer);
+  showModal({ titleKey: 'account.del.title', body, footer, width: 520 });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+}
+
+const DELETE_ERRORS: Record<string, TranslationKey> = {
+  wrong_password: 'account.del.wrong',
+  too_many: 'account.del.tooMany',
+};
+
+/** 2. "Sei sicuro?": password attuale, poi "Elimina per sempre". */
+function deleteStep2(a: AccountInfo, h: AccountHandlers): void {
+  const pw = input({ type: 'password', name: 'current-password', autocomplete: 'current-password' }, '');
+  const pwH = hint();
+  // Anche "Elimina per sempre" si tiene premuto e si riempie di rosso (Mirko, 20/12).
+  const go: HTMLButtonElement = holdButton(t('account.del.confirm'), () => void doDelete());
+  go.classList.add('go-hold--sm');
+  const goLabel = go.querySelector<HTMLElement>('.go-hold__label')!;
+  go.disabled = true;
+  pw.addEventListener('input', () => {
+    go.disabled = pw.value === '';
+    pw.classList.remove('is-err');
+    setHint(pwH, null);
+  });
+  async function doDelete(): Promise<void> {
+    goLabel.textContent = t('account.del.deleting');
+    const r = await h.deleteAccount(pw.value);
+    if (r === 'ok') {
+      closeModal();
+      toast(t('account.del.done'), 'info');
+      return;
+    }
+    goLabel.textContent = t('account.del.confirm');
+    resetHold(go);
+    pw.classList.add('is-err');
+    setHint(pwH, DELETE_ERRORS[r] ?? 'reg.err.unavailable', 'err');
+    pw.value = '';
+    go.disabled = true;
+    pw.focus();
+  }
+  const body = div(
+    'go-af',
+    div(
+      'go-af go-af--center go-acc__del',
+      el('div', { class: 'go-acc__alert', text: '!', attrs: { 'aria-hidden': true } }),
+      el('p', { class: 'go-af__lead' }, el('span', { i18n: 'account.del.lastPre' }), ' ', el('b', { class: 'go-af__strong', text: `@${a.username}` }), '.')
+    ),
+    field('account.pw.current', wrap(pw, true), pwH),
+    el('p', { class: 'go-af__small go-af__mute', i18n: 'account.del.after' })
+  );
+  const footer = div('go-af__foot go-af__foot--end', button({ i18n: 'account.del.cancel' }, { variant: 'ghost', size: 'md', onClick: () => openAccount(h) }), go);
+  applyTranslations(body);
+  applyTranslations(footer);
+  showModal({ titleKey: 'account.del.sure', body, footer, width: 520, dismissable: false });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+  pw.focus();
 }
 
 // ── "Non sei connesso" (bozza 22, D40) ───────────────────────────────────────
