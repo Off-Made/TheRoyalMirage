@@ -301,6 +301,16 @@ export function createSession(deps: SessionDeps) {
       const status = (check.data as { status?: string } | null)?.status;
       if (status === 'current' || status === 'used') return 'recent';
       if (status === 'too_many') return 'too_many';
+      // La password attuale la controlla il sito: Supabase la salta se si e'
+      // entrati senza password (es. con il codice dell'email). Trovato da Mirko, 20/12.
+      const { data: who } = await client.auth.getUser();
+      const email = who.user?.email;
+      if (!email) return 'unavailable';
+      const verify = await client.auth.signInWithPassword({ email, password: current });
+      if (verify.error) {
+        if (verify.error.status === 429) return 'too_many';
+        return verify.error.status && verify.error.status < 500 ? 'wrong_current' : 'unavailable';
+      }
       const { error } = await client.auth.updateUser({ password, current_password: current });
       if (error) {
         const code = (error as { code?: string }).code ?? '';

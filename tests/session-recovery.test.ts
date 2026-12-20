@@ -31,6 +31,12 @@ function setup(opts: { recentStatus?: string; updateError?: { status: number; co
         emit('SIGNED_IN');
         return { data: { session }, error: null };
       },
+      getUser: async () => ({ data: { user: session ? { id: 'u1', email: 'mirko@esempio.it' } : null }, error: null }),
+      // Controllo della password attuale (3.6b): la password "vera" del finto Supabase.
+      signInWithPassword: async ({ password }: { email: string; password: string }) => {
+        calls.push('verify-current');
+        return password === 'Vecchia.2026' ? { data: { session }, error: null } : { data: {}, error: { status: 400, code: 'invalid_credentials' } };
+      },
       setSession: async ({ access_token }: { access_token: string }) => {
         calls.push(`setSession:${access_token}`);
         session = { user: { id: 'u1' } };
@@ -166,9 +172,11 @@ describe('cambia password dall Account (3.6b)', () => {
     x.calls.length = 0;
     return x;
   }
-  it('password attuale sbagliata', async () => {
-    const { s } = await signedIn();
+  it('password attuale sbagliata: la controlla il sito, e la password non cambia', async () => {
+    const { s, calls } = await signedIn();
     expect(await s.changePassword('Sbagliata.1', 'Nuova.2026', false)).toBe('wrong_current');
+    expect(calls).toContain('verify-current');
+    expect(calls.some((c) => c.startsWith('update:'))).toBe(false);
   });
   it('nuova uguale a una recente: rifiutata prima del cambio', async () => {
     const { s, calls } = await signedIn({ recentStatus: 'used' });
