@@ -17,6 +17,7 @@ import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { checkRow } from './checkRow';
+import { noSpaces } from './noSpaces';
 import type { SignInResult } from '@/cloud/session';
 
 export interface LoginHandlers {
@@ -53,6 +54,7 @@ export function openLogin(h: LoginHandlers): void {
     class: 'go-input go-af__input',
     attrs: { type: 'password', name: 'password', autocomplete: 'current-password', required: true },
   });
+  noSpaces(password);
   const eye = el('button', {
     class: 'go-af__eye',
     attrs: { type: 'button', 'aria-label': t('login.showPassword'), 'aria-pressed': 'false' },

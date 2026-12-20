@@ -28,6 +28,9 @@ describe('password (D11)', () => {
   it('va bene solo se li passa tutti', () => {
     expect(passwordOk('Abcdefg1!')).toBe(true);
     expect(passwordOk('Abcdefg12')).toBe(false);
+    // Niente spazi: lo spazio non vale come simbolo e la password non va bene
+    expect(passwordChecks('Abc defg1').symbol).toBe(false);
+    expect(passwordOk('Abc defg1!')).toBe(false);
   });
 });
 

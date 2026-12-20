@@ -112,7 +112,7 @@
 .go-af__eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--text-mute); cursor: pointer; font-size: var(--fs-sm); }
 .go-af__eye[aria-pressed='true'] { color: var(--text-gold); }
 .go-af__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
-.go-af__check { display: flex; align-items: flex-start; gap: var(--sp-3); cursor: pointer; }
+.go-af__check { display: flex; align-items: center; gap: var(--sp-3); cursor: pointer; }
 .go-af__check-text { display: grid; font-size: var(--fs-xs); color: var(--text-soft); line-height: 1.4; }
 .go-af__check-text small { color: var(--text-mute); }
 .go-af__link { font: inherit; font-size: var(--fs-xs); font-weight: 700; padding: 0; background: none; border: 0; cursor: pointer; }

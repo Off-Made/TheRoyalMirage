@@ -41,12 +41,13 @@ export function passwordChecks(p: string): PasswordChecks {
     upper: /[A-Z]/.test(p),
     lower: /[a-z]/.test(p),
     digit: /[0-9]/.test(p),
-    symbol: /[^A-Za-z0-9]/.test(p),
+    symbol: /[^A-Za-z0-9\s]/.test(p),
   };
 }
 
 export function passwordOk(p: string): boolean {
-  return Object.values(passwordChecks(p)).every(Boolean);
+  // Niente spazi (Mirko, 20/12): nei campi non si possono nemmeno scrivere.
+  return !/\s/.test(p) && Object.values(passwordChecks(p)).every(Boolean);
 }
 
 export function emailOk(e: string): boolean {

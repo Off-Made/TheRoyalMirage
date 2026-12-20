@@ -17,6 +17,7 @@ import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { checkRow } from './checkRow';
+import { noSpaces } from './noSpaces';
 import {
   birthDate,
   cleanName,
@@ -95,6 +96,8 @@ function stepper(n: 1 | 2): HTMLElement {
 export function input(attrs: Record<string, string | boolean>, value: string): HTMLInputElement {
   const i = el('input', { class: 'go-input go-af__input', attrs: { type: 'text', ...attrs } });
   i.value = value;
+  // Campi password: niente spazi (registrazione, nuova password, cambio, elimina).
+  if (attrs.type === 'password') noSpaces(i);
   return i;
 }
 
