@@ -257,7 +257,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         },
         setBirthdayEmails: async (on) => !(await (await client()).auth.updateUser({ data: { birthday_emails: on } })).error,
         leave: async (everywhere, force) => (director ? director.leave({ everywhere, force }) : 'ok'),
-        onChangePassword: () => toast(t('account.soon'), 'info'), // 3.6b
+        changePassword: async (current, pw, others) => (await sess()).changePassword(current, pw, others),
+        onForgot: (username) => forgot(username),
         onDelete: () => toast(t('account.soon'), 'info'), // 3.6c
       })
     );

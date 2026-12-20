@@ -37,8 +37,11 @@ function setup(opts: { recentStatus?: string; updateError?: { status: number; co
         emit('SIGNED_IN');
         return { data: { session }, error: null };
       },
-      updateUser: async ({ password }: { password: string }) => {
+      updateUser: async ({ password, current_password }: { password: string; current_password?: string }) => {
         calls.push(`update:${password}`);
+        if (current_password !== undefined && current_password !== 'Vecchia.2026') {
+          return { data: {}, error: { status: 400, code: 'current_password_mismatch', message: 'Current password required' } };
+        }
         if (opts.updateError) return { data: {}, error: opts.updateError };
         emit('USER_UPDATED');
         return { data: {}, error: null };
@@ -151,5 +154,33 @@ describe('nuova password', () => {
     await s.recoverWithCode('mirko@esempio.it', GOOD);
     await s.setNewPassword('Nuova.2026', false);
     expect(calls.some((c) => c.startsWith('signOut'))).toBe(false);
+  });
+});
+
+describe('cambia password dall Account (3.6b)', () => {
+  async function signedIn(o: Parameters<typeof setup>[0] = {}) {
+    const x = setup(o);
+    await x.s.start();
+    await x.s.recoverWithCode('mirko@esempio.it', GOOD); // un modo per avere una sessione nel finto Supabase
+    await x.s.setNewPassword('Prima.2026', false);
+    x.calls.length = 0;
+    return x;
+  }
+  it('password attuale sbagliata', async () => {
+    const { s } = await signedIn();
+    expect(await s.changePassword('Sbagliata.1', 'Nuova.2026', false)).toBe('wrong_current');
+  });
+  it('nuova uguale a una recente: rifiutata prima del cambio', async () => {
+    const { s, calls } = await signedIn({ recentStatus: 'used' });
+    expect(await s.changePassword('Vecchia.2026', 'Nuova.2026', false)).toBe('recent');
+    expect(calls.some((c) => c.startsWith('update:'))).toBe(false);
+  });
+  it('va bene; esce dagli altri solo se chiesto', async () => {
+    const a = await signedIn();
+    expect(await a.s.changePassword('Vecchia.2026', 'Nuova.2026', false)).toBe('ok');
+    expect(a.calls.some((c) => c.startsWith('signOut'))).toBe(false);
+    const b = await signedIn();
+    expect(await b.s.changePassword('Vecchia.2026', 'Nuova.2026', true)).toBe('ok');
+    expect(b.calls).toContain('signOut:others');
   });
 });

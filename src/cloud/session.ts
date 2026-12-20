@@ -41,6 +41,8 @@ export type SignInResult = 'ok' | 'invalid_credentials' | 'email_not_confirmed' 
 export type RecoveryCodeResult = 'ok' | 'wrong' | 'too_many' | 'unavailable';
 /** Nuova password (3.5, D32): "recent" = uguale all'attuale o a una delle ultime 3. */
 export type NewPasswordResult = 'ok' | 'recent' | 'weak' | 'too_many' | 'unavailable';
+/** Cambio password dall'Account (3.6b, D12): in piu' la password attuale sbagliata. */
+export type ChangePasswordResult = NewPasswordResult | 'wrong_current';
 
 /** Il minimo di Supabase che serve alla sessione (cosi' i test possono usarne uno finto). */
 export type SessionClient = Pick<SupabaseClient, 'auth' | 'from' | 'rpc'>;
@@ -285,6 +287,31 @@ export function createSession(deps: SessionDeps) {
       recovering = false;
       const { data } = await client.auth.getSession();
       await apply(data.session);
+      return 'ok';
+    },
+
+    /**
+     * "Cambia password" dall'Account (3.6b, D12, D32): serve la password
+     * attuale; prima il controllo delle ultime 3, poi il cambio.
+     */
+    async changePassword(current: string, password: string, signOutOthers: boolean): Promise<ChangePasswordResult> {
+      if (!client) return 'unavailable';
+      const check = await client.rpc('password_recently_used', { p_password: password });
+      if (check.error) return 'unavailable';
+      const status = (check.data as { status?: string } | null)?.status;
+      if (status === 'current' || status === 'used') return 'recent';
+      if (status === 'too_many') return 'too_many';
+      const { error } = await client.auth.updateUser({ password, current_password: current });
+      if (error) {
+        const code = (error as { code?: string }).code ?? '';
+        const msg = error.message.toLowerCase();
+        if (code === 'current_password_mismatch' || code === 'current_password_required' || code === 'invalid_credentials' || msg.includes('current password')) return 'wrong_current';
+        if (code === 'same_password') return 'recent';
+        if (code === 'weak_password') return 'weak';
+        if (error.status === 429) return 'too_many';
+        return 'unavailable';
+      }
+      if (signOutOthers) await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
       return 'ok';
     },
 

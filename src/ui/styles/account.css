@@ -302,4 +302,8 @@
   .go-acc__section { margin: 0; font-size: var(--fs-sm); }
   .go-acc__danger { padding: 8px 12px; }
 }
-
+/* Cambia password (3.6b): username nascosto per il portachiavi, «Non la ricordi?» */
+.go-acc__hidden-user { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.go-acc__curline { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); min-height: 1.6em; line-height: 1.6; }
+.go-acc__curline .go-af__hint { margin: 0; line-height: 1.6; }
+.go-acc__curline .go-af__link { flex: none; margin-left: auto; }

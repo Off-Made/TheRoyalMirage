@@ -17,8 +17,9 @@ import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
-import { field, hint, input, setHint } from './RegisterModal';
-import { maskEmail, usernameFormatOk } from '@/cloud/registerRules';
+import { RULES, field, hint, input, setHint, wrap } from './RegisterModal';
+import { checkRow } from './checkRow';
+import { maskEmail, passwordChecks, passwordOk, usernameFormatOk } from '@/cloud/registerRules';
 import type { UsernameStatus } from '@/cloud/register';
 
 export interface AccountInfo {
@@ -46,7 +47,10 @@ export interface AccountHandlers {
   setBirthdayEmails: (on: boolean) => Promise<boolean>;
   /** "Esci" / "Esci da tutti": risultato di director.leave. */
   leave: (everywhere: boolean, force: boolean) => Promise<string>;
-  onChangePassword: () => void;
+  /** Cambio password (3.6b): password attuale, nuova, "Esci dagli altri". */
+  changePassword: (current: string, password: string, signOutOthers: boolean) => Promise<string>;
+  /** "Non la ricordi?": apre "Password dimenticata" con lo username. */
+  onForgot: (username: string) => void;
   onDelete: () => void;
 }
 
@@ -135,7 +139,7 @@ function render(body: HTMLElement, a: AccountInfo, h: AccountHandlers): void {
       row('account.displayName', 'account.displayNameNote', el('span', { text: a.displayName }), changeBtn(a.displayNameNext, () => editDisplayName(a, h))),
       row('account.username', 'account.usernameNote', el('span', { text: a.username }), changeBtn(a.usernameNext, () => editUsername(a, h))),
       row('account.email', null, el('span', { text: maskEmail(a.email) }), null),
-      row('account.password', null, el('span', { text: '••••••••' }), button({ i18n: 'account.change' }, { variant: 'secondary', size: 'sm', onClick: h.onChangePassword })),
+      row('account.password', null, el('span', { text: '••••••••' }), button({ i18n: 'account.change' }, { variant: 'secondary', size: 'sm', onClick: () => changePassword(a, h) })),
       row('account.birthday', 'account.birthdayNote', null, birthday)
     ),
     el('h3', { class: 'go-acc__section', i18n: 'account.session' }),
@@ -255,6 +259,118 @@ function editUsername(a: AccountInfo, h: AccountHandlers): void {
   showModal({ titleKey: 'account.usernameTitle', body, footer, width: 480 });
   body.closest('.go-modal')?.classList.add('go-account-modal');
   name.focus();
+}
+
+// ── Cambia password (3.6b, D12, D27, D32) ────────────────────────────────────
+
+const PASSWORD_ERRORS: Record<string, TranslationKey> = {
+  weak: 'reg.err.weak',
+  too_many: 'reg.err.tooMany',
+  unavailable: 'reg.err.unavailable',
+};
+
+function changePassword(a: AccountInfo, h: AccountHandlers): void {
+  let others = false; // spento all'inizio (Mirko, 20/12)
+  // Username nascosto: cosi' il portachiavi aggiorna la password di questo account (D27).
+  const user = el('input', {
+    class: 'go-acc__hidden-user',
+    attrs: { type: 'text', name: 'username', autocomplete: 'username', value: a.username, readonly: true, tabindex: '-1', 'aria-hidden': true },
+  });
+  const cur = input({ type: 'password', name: 'current-password', autocomplete: 'current-password' }, '');
+  const pw = input({ type: 'password', name: 'new-password', autocomplete: 'new-password' }, '');
+  const pw2 = input({ type: 'password', name: 'new-password-2', autocomplete: 'new-password' }, '');
+  const curH = hint();
+  const pwH = hint();
+  const pw2H = hint();
+  const rules = el('ul', { class: 'go-af__rules' }, ...RULES.map(([k, key]) => el('li', { attrs: { 'data-rule': k }, i18n: key })));
+  const save = button({ i18n: 'newpw.save' }, { variant: 'primary', size: 'md', attrs: { type: 'submit' } });
+  const saveLabel = save.querySelector<HTMLElement>('.go-btn__label')!;
+  const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
+  const forgot = el('button', {
+    class: 'go-link go-af__link',
+    attrs: { type: 'button' },
+    i18n: 'account.pw.forgot',
+    on: { click: () => (closeModal(), h.onForgot(a.username)) },
+  });
+
+  const refresh = () => {
+    const checks = passwordChecks(pw.value);
+    for (const li of rules.querySelectorAll<HTMLElement>('li')) li.classList.toggle('is-ok', checks[li.dataset.rule as keyof typeof checks]);
+    const ok = passwordOk(pw.value);
+    pw.classList.toggle('is-ok', ok && !pw.classList.contains('is-err'));
+    const match = pw2.value !== '' && pw.value === pw2.value;
+    pw2.classList.toggle('is-ok', match && ok);
+    if (pw2.value === '') setHint(pw2H, null);
+    else setHint(pw2H, match ? 'reg.ok.match' : 'reg.err.match', match ? 'ok' : 'err');
+    save.disabled = !(cur.value !== '' && ok && match);
+  };
+  cur.addEventListener('input', () => {
+    cur.classList.remove('is-err');
+    setHint(curH, null);
+    refresh();
+  });
+  pw.addEventListener('input', () => {
+    pw.classList.remove('is-err');
+    setHint(pwH, null);
+    error.textContent = '';
+    refresh();
+  });
+  pw2.addEventListener('input', refresh);
+
+  const form = el(
+    'form',
+    { class: 'go-af', attrs: { autocomplete: 'on', novalidate: true } },
+    user,
+    el('p', { class: 'go-af__lead', i18n: 'account.pw.lead' }),
+    // Errore a sinistra e "Non la ricordi?" a destra sulla stessa riga, sempre alta uguale:
+    // quando compare l'errore non si sposta niente (Mirko, 20/12).
+    field('account.pw.current', wrap(cur, true), div('go-acc__curline', curH, forgot)),
+    field('newpw.password', wrap(pw, true), pwH),
+    rules,
+    field('reg.password2', wrap(pw2, true), pw2H),
+    checkRow(
+      toggle(others, (v) => (others = v)),
+      el('span', { class: 'go-af__check-text' }, el('span', { i18n: 'newpw.others' }), el('small', { i18n: 'newpw.othersHint' }))
+    ),
+    error
+  ) as HTMLFormElement;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (save.disabled) return;
+    save.disabled = true;
+    saveLabel.textContent = t('newpw.saving');
+    const r = await h.changePassword(cur.value, pw.value, others);
+    saveLabel.textContent = t('newpw.save');
+    if (r === 'ok') {
+      toast(t('newpw.done'), 'win');
+      return openAccount(h);
+    }
+    if (r === 'wrong_current') {
+      cur.classList.add('is-err');
+      setHint(curH, 'account.pw.wrong', 'err');
+      cur.value = '';
+      cur.focus();
+    } else if (r === 'recent') {
+      pw.classList.add('is-err');
+      pw.classList.remove('is-ok');
+      setHint(pwH, 'newpw.err.recent', 'err');
+      pw.focus();
+    } else {
+      error.textContent = t(PASSWORD_ERRORS[r] ?? 'reg.err.unavailable');
+    }
+    refresh();
+  });
+  save.addEventListener('click', (e) => {
+    e.preventDefault();
+    form.requestSubmit();
+  });
+  const footer = div('go-af__foot', button({ i18n: 'reg.back' }, { variant: 'ghost', size: 'md', onClick: () => openAccount(h) }), save);
+  applyTranslations(form);
+  applyTranslations(footer);
+  refresh();
+  showModal({ titleKey: 'account.pw.title', body: form, footer, width: 520 });
+  form.closest('.go-modal')?.classList.add('go-account-modal');
+  cur.focus();
 }
 
 // ── "Non sei connesso" (bozza 22, D40) ───────────────────────────────────────
