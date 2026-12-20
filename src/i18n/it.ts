@@ -335,7 +335,7 @@ export const it = {
   'settings.showSlotRtpHint': 'In alto nella slot: quanto ti è tornato di quello che hai puntato da quando sei entrato, aggiornato a ogni giro.',
   'settings.demoHint': 'Solo in modalità Libera, per le dimostrazioni: un giro su tre viene pilotato verso l’evento scelto. Se ne accendi più di uno, il giro pilotato ne sceglie uno a caso.',
   'settings.language': 'Lingua',
-  'settings.volumeMaster': 'Volume generale',
+  'settings.volumeMaster': 'Generale',
   'settings.volumeMusic': 'Musica',
   'settings.volumeSfx': 'Effetti',
   'settings.mute': 'Silenzia tutto',

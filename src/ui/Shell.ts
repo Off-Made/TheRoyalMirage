@@ -23,11 +23,11 @@ import { showModal, closeModal, isModalOpen, dismissModal } from './dom/Modal';
 import { installToasts, toast } from './dom/Toasts';
 import { isTutorialOpen, closeTutorial } from './dom/Tutorial';
 import { coverPage, revealPage } from './dom/PageVeil';
-import { div, el, button } from './dom/el';
+import { div, el, button, setReducedMotionCheck } from './dom/el';
 import { applyTranslations, t, num, onLanguageChange } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { bus } from '@/state/events';
-import { actions, getState, progression, modeDef, wallet, isChallengeLost } from '@/state/store';
+import { actions, getState, progression, modeDef, wallet, isChallengeLost, settings } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { showBrokeModal } from './dom/BrokeModal';
 import { tierFor, VIP_TIERS } from '@/state/progression';
@@ -690,5 +690,8 @@ class ShellImpl {
     };
   }
 }
+
+// La pillola dei pulsanti a piu' opzioni segue "Riduci il movimento" (R.2).
+setReducedMotionCheck(() => settings().reducedMotion);
 
 export const shell = new ShellImpl();

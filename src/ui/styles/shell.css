@@ -397,6 +397,25 @@
   color: var(--text-on-gold);
 }
 
+/* Pillola oro che scivola sotto l'opzione scelta (R.2) */
+.go-segmented { position: relative; }
+.go-seg { position: relative; z-index: 1; transition: color 200ms var(--ease-out); }
+.go-segmented__glider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: 0;
+  border-radius: var(--r-pill);
+  background: var(--grad-gold);
+  pointer-events: none;
+  opacity: 0;
+}
+.go-segmented.has-glider .go-segmented__glider { opacity: 1; }
+.go-segmented__glider.is-animated { transition: transform 260ms var(--ease-out), width 260ms var(--ease-out); }
+/* Con la pillola pronta, il fondo oro lo dà lei (prima resta quello del pulsante) */
+.go-segmented.has-glider .go-seg.is-active { background: transparent; }
+
 /* ── Campo di testo */
 .go-input {
   min-height: 44px;

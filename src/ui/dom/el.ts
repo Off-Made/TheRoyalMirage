@@ -11,6 +11,16 @@
  * non per sanificazione.
  */
 
+/**
+ * "Riduci il movimento": la imposta il gioco (Shell), cosi' questo file resta
+ * senza dipendenze. Di base segue la scelta del dispositivo.
+ */
+let reducedMotion: () => boolean = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function setReducedMotionCheck(fn: () => boolean): void {
+  reducedMotion = fn;
+}
+
 type Child = Node | string | number | null | undefined | false;
 
 export interface ElProps {
@@ -170,6 +180,18 @@ export function segmented<T extends string>(
 ): HTMLDivElement {
   const wrap = div('go-segmented');
   wrap.setAttribute('role', 'radiogroup');
+  // La pillola oro che scivola da un'opzione all'altra (R.2, Mirko 20/12).
+  const glider = el('span', { class: 'go-segmented__glider', attrs: { 'aria-hidden': true } });
+  wrap.append(glider);
+  const place = (animate: boolean) => {
+    const active = wrap.querySelector<HTMLElement>('.go-seg.is-active');
+    if (!active || active.offsetWidth === 0) return;
+    const reduced = reducedMotion();
+    glider.classList.toggle('is-animated', animate && !reduced);
+    glider.style.width = `${active.offsetWidth}px`;
+    glider.style.transform = `translateX(${active.offsetLeft}px)`;
+    wrap.classList.add('has-glider');
+  };
   for (const o of options) {
     const b = el('button', {
       class: `go-seg${o.value === current ? ' is-active' : ''}`,
@@ -178,17 +200,21 @@ export function segmented<T extends string>(
       i18n: o.labelKey,
       on: {
         click: () => {
-          for (const child of wrap.children) {
+          for (const child of wrap.querySelectorAll('.go-seg')) {
             const active = child.getAttribute('data-value') === o.value;
             child.classList.toggle('is-active', active);
             child.setAttribute('aria-checked', String(active));
           }
+          place(true);
           onChange(o.value);
         },
       },
     });
     wrap.append(b);
   }
+  // Prima posizione (e dopo un cambio di lingua o di misura) senza scivolare.
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => place(false)).observe(wrap);
+  requestAnimationFrame(() => place(false));
   return wrap;
 }
 

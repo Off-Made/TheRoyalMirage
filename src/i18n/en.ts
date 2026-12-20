@@ -337,7 +337,7 @@ export const en: Record<keyof typeof it, string> = {
   'settings.showSlotRtpHint': 'At the top of the slot: how much of what you bet came back since you sat down, updated every spin.',
   'settings.demoHint': 'Free play only, for live demos: one spin in three is steered towards the chosen event. With more than one switched on, each steered spin picks one at random.',
   'settings.language': 'Language',
-  'settings.volumeMaster': 'Master volume',
+  'settings.volumeMaster': 'Master',
   'settings.volumeMusic': 'Music',
   'settings.volumeSfx': 'Effects',
   'settings.mute': 'Mute everything',
