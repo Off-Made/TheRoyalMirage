@@ -25,6 +25,8 @@ export type SessionStatus = 'disabled' | 'loading' | 'signed-out' | 'needs-profi
 export interface SessionProfile {
   username: string;
   displayName: string;
+  /** Avatar (3.6d): null = iniziale, 'icon:<nome>', 'photo:<numero>'. */
+  avatar?: string | null;
 }
 
 export interface SessionState {
@@ -128,11 +130,11 @@ export function createSession(deps: SessionDeps) {
       set({ status: 'recovery', userId, profile: state.profile, offline: false });
       return;
     }
-    const { data, error } = await client.from('profiles').select('username, display_name').eq('id', userId).maybeSingle();
+    const { data, error } = await client.from('profiles').select('username, display_name, avatar').eq('id', userId).maybeSingle();
     if (error) {
       // Rete assente o Supabase irraggiungibile: si usa l'ultimo profilo conosciuto.
       const cached = readCache();
-      const profile = cached && cached.userId === userId ? { username: cached.username, displayName: cached.displayName } : null;
+      const profile = cached && cached.userId === userId ? { username: cached.username, displayName: cached.displayName, avatar: cached.avatar ?? null } : null;
       set({ status: 'ready', userId, profile, offline: true });
       return;
     }
@@ -140,8 +142,8 @@ export function createSession(deps: SessionDeps) {
       set({ status: 'needs-profile', userId, profile: null, offline: false });
       return;
     }
-    const row = data as { username: string; display_name: string };
-    const profile = { username: row.username, displayName: row.display_name };
+    const row = data as { username: string; display_name: string; avatar?: string | null };
+    const profile = { username: row.username, displayName: row.display_name, avatar: row.avatar ?? null };
     writeCache({ userId, ...profile });
     set({ status: 'ready', userId, profile, offline: false });
   }

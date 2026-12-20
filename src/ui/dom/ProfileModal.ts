@@ -20,7 +20,7 @@ import { PALETTE, css } from '@/art/palette';
 import { ACHIEVEMENTS, ACHIEVEMENT_COUNT } from '@/state/achievements';
 import { GAMES } from '@/games/registry';
 import { challengeSection } from './ChallengeViews';
-import { accountDisplayName, accountOpener } from '../accountEntry';
+import { accountDisplayName, accountOpener, paintAvatar } from '../accountEntry';
 
 /** Nome leggibile del gioco di una transazione (lo storico salva l'id). */
 function gameName(id: string): string {
@@ -69,7 +69,10 @@ export function openProfile(handlers: ProfileHandlers = {}): void {
     const open = accountOpener();
     const accName = accountDisplayName();
     if (!open || accName === null) return [nameInput];
+    const circle = el('span', { class: 'go-profile-btn__avatar go-profile__avatar', attrs: { 'aria-hidden': true } });
+    paintAvatar(circle, accName);
     return [
+      circle,
       el('span', { class: 'go-profile__name go-profile__name--account', text: accName }),
       button({ i18n: 'account.open' }, { variant: 'secondary', size: 'sm', class: 'go-profile__account', onClick: open }),
     ];

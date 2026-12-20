@@ -30,7 +30,8 @@ import { maskEmail } from '@/cloud/registerRules';
 import { getLanguage } from '@/i18n';
 import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
-import { setAccountEntry } from './accountEntry';
+import { setAccountEntry, type AvatarView } from './accountEntry';
+import { iconUrl, type IconName } from '@/art/images';
 import { tierFor } from '@/state/progression';
 import { progression } from '@/state/store';
 import type { TranslationKey } from '@/i18n';
@@ -204,12 +205,45 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   };
   const DAY = 86_400_000;
   const nextOf = (v: unknown) => (v ? Date.parse(String(v)) || null : null);
-  const syncName = async () => {
+  // Avatar o foto dell'account (3.6d): l'icona subito, la foto dal browser e poi aggiornata.
+  const avatarView = async (avatar: string | null | undefined, userId: string | null): Promise<AvatarView> => {
+    const av = await import('@/cloud/avatar');
+    const p = av.parseAvatar(avatar);
+    if (p.kind === 'icon') return { src: iconUrl(p.name as IconName), photo: false };
+    if (p.kind === 'photo' && userId) {
+      const cached = av.cachedPhoto(userId, store);
+      const fresh = av.photoUrl(await client(), userId, p.version, store);
+      if (cached) {
+        void fresh.then((src) => {
+          if (src && src !== cached) {
+            const sxP = sess();
+            void sxP.then((sx) => {
+              const n = sx.get().profile?.displayName ?? null;
+              if (n) {
+                setAccountEntry(n, openAccountWindow, { src, photo: true });
+                shell.refreshViews();
+              }
+            });
+          }
+        });
+        return { src: cached, photo: true };
+      }
+      const src = await fresh;
+      return { src, photo: !!src };
+    }
+    return { src: null, photo: false };
+  };
+  const refreshEntry = async () => {
     const sx = await sess();
-    await sx.refresh();
-    const name = sx.get().profile?.displayName ?? null;
-    setAccountEntry(name, name ? openAccountWindow : null);
+    const st = sx.get();
+    const name = st.profile?.displayName ?? null;
+    const view = name ? await avatarView(st.profile?.avatar, st.userId) : { src: null, photo: false };
+    setAccountEntry(name, name ? openAccountWindow : null, view);
     shell.refreshViews();
+  };
+  const syncName = async () => {
+    await (await sess()).refresh();
+    await refreshEntry();
   };
   const openAccountWindow = (): void =>
     void import('./dom/AccountModal').then(({ openAccount }) =>
@@ -220,7 +254,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
           if (!u.user) return null;
           const { data } = await c
             .from('profiles')
-            .select('username, display_name, first_name, last_name, created_at, username_changed_at, display_name_changed_at')
+            .select('username, display_name, first_name, last_name, created_at, username_changed_at, display_name_changed_at, avatar')
             .eq('id', u.user.id)
             .maybeSingle();
           const p = data as ProfileRow | null;
@@ -239,6 +273,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
             usernameNext: un,
             birthdayEmails: u.user.user_metadata?.birthday_emails === true,
             tierKey: tierFor(progression().xp).key as TranslationKey,
+            avatar: (p as ProfileRow & { avatar?: string | null }).avatar ?? null,
+            avatarView: await avatarView((p as ProfileRow & { avatar?: string | null }).avatar, u.user.id),
           };
         },
         changeDisplayName: async (name) => {
@@ -261,6 +297,18 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         onForgot: (username) => forgot(username),
         deleteAccount: async (password) => {
           const c = await client();
+          // La foto (3.6d) Supabase non la cancella da sola: si toglie prima il file,
+          // ma solo dopo aver controllato la password (con quella sbagliata non si perde niente).
+          const sx = await sess();
+          const uid = sx.get().userId;
+          const av = await import('@/cloud/avatar');
+          if (uid && av.parseAvatar(sx.get().profile?.avatar).kind === 'photo') {
+            const { data: who } = await c.auth.getUser();
+            const email = who.user?.email;
+            const check = email ? await c.auth.signInWithPassword({ email, password }) : null;
+            if (!check || check.error) return check?.error?.status === 429 ? 'too_many' : 'wrong_password';
+            await av.deletePhotoFile(c, uid, store);
+          }
           const { data, error } = await c.rpc('delete_my_account', { p_password: password });
           const status = error ? 'unavailable' : ((data ?? {}) as { status?: string }).status ?? 'unavailable';
           if (status !== 'ok') return status;
@@ -270,6 +318,30 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
           return 'ok';
         },
         onBackup: () => void import('./dom/SettingsModal').then((m) => m.exportBackup()),
+        chooseIcon: async (icon) => {
+          const c = await client();
+          const uid = (await sess()).get().userId;
+          if (!uid) return 'unavailable';
+          const av = await import('@/cloud/avatar');
+          const had = av.parseAvatar((await sess()).get().profile?.avatar).kind === 'photo';
+          const r = await av.chooseIcon(c, uid, icon, had, store);
+          if (r.status === 'ok') await syncName();
+          return r.status;
+        },
+        uploadPhoto: async (jpeg) => {
+          const uid = (await sess()).get().userId;
+          if (!uid) return 'unavailable';
+          const r = await (await import('@/cloud/avatar')).uploadPhoto(await client(), uid, jpeg, store);
+          if (r.status === 'ok') await syncName();
+          return r.status;
+        },
+        removePhoto: async () => {
+          const uid = (await sess()).get().userId;
+          if (!uid) return 'unavailable';
+          const r = await (await import('@/cloud/avatar')).removePhoto(await client(), uid, store);
+          if (r.status === 'ok') await syncName();
+          return r.status;
+        },
       })
     );
 
@@ -314,11 +386,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       case 'problem':
         veil.classList.add('is-hidden');
         start.hide();
-        if (s.kind !== 'disabled') void sess().then((sx) => {
-          const name = sx.get().profile?.displayName ?? null;
-          setAccountEntry(name, name ? openAccountWindow : null);
-          shell.refreshViews();
-        });
+        if (s.kind !== 'disabled') void refreshEntry();
         // Il primo accesso puo' aver scaricato il salvataggio: home e sala lo mostrano.
         if (last === 'syncing' || last === 'choosing') shell.refreshViews();
         break;

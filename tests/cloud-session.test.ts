@@ -139,7 +139,7 @@ describe('sessione: stati all apertura', () => {
   it('accesso gia fatto ("ricordami") e profilo completo: ready', async () => {
     const { session, storage } = setup({ session: { user: { id: 'u1' } }, profiles: { u1: MIRKO } });
     await session.start();
-    expect(session.get()).toEqual({ status: 'ready', userId: 'u1', profile: { username: 'mendooooo', displayName: 'Mendo' }, offline: false });
+    expect(session.get()).toEqual({ status: 'ready', userId: 'u1', profile: { username: 'mendooooo', displayName: 'Mendo', avatar: null }, offline: false });
     // l'ultimo profilo conosciuto resta nel browser
     expect(JSON.parse(storage.getItem(PROFILE_CACHE_KEY)!)).toMatchObject({ userId: 'u1', username: 'mendooooo' });
   });
@@ -162,7 +162,7 @@ describe('sessione: connessione che salta all apertura', () => {
     const { session, storage } = setup({ session: { user: { id: 'u1' } }, offline: true });
     storage.setItem(PROFILE_CACHE_KEY, JSON.stringify({ userId: 'u1', username: 'mendooooo', displayName: 'Mendo' }));
     await session.start();
-    expect(session.get()).toEqual({ status: 'ready', userId: 'u1', profile: { username: 'mendooooo', displayName: 'Mendo' }, offline: true });
+    expect(session.get()).toEqual({ status: 'ready', userId: 'u1', profile: { username: 'mendooooo', displayName: 'Mendo', avatar: null }, offline: true });
   });
 
   it('il profilo conosciuto di un altro account non si usa', async () => {

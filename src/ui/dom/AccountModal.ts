@@ -20,6 +20,9 @@ import { toast } from './Toasts';
 import { RULES, field, hint, input, setHint, wrap } from './RegisterModal';
 import { checkRow } from './checkRow';
 import { holdButton, resetHold } from './holdButton';
+import { paintAvatar, type AvatarView } from '../accountEntry';
+import { AVATAR_ICONS, parseAvatar, type AvatarIcon } from '@/cloud/avatar';
+import { iconUrl, type IconName } from '@/art/images';
 import { maskEmail, passwordChecks, passwordOk, usernameFormatOk } from '@/cloud/registerRules';
 import type { UsernameStatus } from '@/cloud/register';
 
@@ -36,6 +39,9 @@ export interface AccountInfo {
   birthdayEmails: boolean;
   /** Chiave del rango VIP attuale. */
   tierKey: TranslationKey;
+  /** Avatar salvato (3.6d) e cosa mostrare nel cerchio. */
+  avatar: string | null;
+  avatarView: AvatarView;
 }
 
 export type ChangeResult = { status: string; next?: number | null };
@@ -56,6 +62,10 @@ export interface AccountHandlers {
   deleteAccount: (password: string) => Promise<string>;
   /** "Scarica il backup" prima di eliminare. */
   onBackup: () => void;
+  /** Avatar (3.6d): un'icona o null = nessun avatar; foto caricata o tolta. "ok" se fatto. */
+  chooseIcon: (icon: AvatarIcon | null) => Promise<string>;
+  uploadPhoto: (jpeg: Blob) => Promise<string>;
+  removePhoto: () => Promise<string>;
 }
 
 const day = (ms: number) => {
@@ -122,7 +132,7 @@ function render(body: HTMLElement, a: AccountInfo, h: AccountHandlers): void {
   body.replaceChildren(
     div(
       'go-acc__id',
-      el('span', { class: 'go-profile-btn__avatar go-acc__avatar', text: (a.displayName[0] ?? '?').toUpperCase() }),
+      avatarButton(a, h),
       div(
         'go-acc__idtext',
         el('span', { class: 'go-acc__name', text: a.displayName }),
@@ -156,6 +166,234 @@ function render(body: HTMLElement, a: AccountInfo, h: AccountHandlers): void {
     )
   );
   applyTranslations(body);
+}
+
+// ── Foto profilo e avatar (3.6d, bozze 29-31) ────────────────────────────────
+
+/** Il cerchio dell'account con la matita; toccandolo si apre il menu. */
+function avatarButton(a: AccountInfo, h: AccountHandlers): HTMLElement {
+  const circle = el('span', { class: 'go-profile-btn__avatar go-acc__avatar' });
+  paintAvatar(circle, a.displayName, a.avatarView);
+  const hasPhoto = parseAvatar(a.avatar).kind === 'photo';
+  const file = el('input', { class: 'go-acc__file', attrs: { type: 'file', accept: 'image/*', tabindex: '-1', 'aria-hidden': true } }) as HTMLInputElement;
+  file.addEventListener('change', () => {
+    const f = file.files?.[0];
+    file.value = '';
+    if (f) openCrop(f, a, h);
+  });
+  const item = (key: TranslationKey, iconName: IconName | null, onClick: () => void, danger = false) =>
+    el(
+      'button',
+      { class: `go-acc__menuitem${danger ? ' is-danger' : ''}`, attrs: { type: 'button', role: 'menuitem' }, on: { click: () => (close(), onClick()) } },
+      iconName ? el('img', { class: 'go-acc__menuicon', attrs: { src: iconUrl(iconName), alt: '', 'aria-hidden': true } }) : el('span', { class: 'go-acc__menux', text: '✕' }),
+      el('span', { i18n: key })
+    );
+  const menu = div(
+    'go-acc__menu',
+    item('avatar.choose', 'sparkles', () => openAvatarGrid(a, h)),
+    item(hasPhoto ? 'avatar.changePhoto' : 'avatar.uploadPhoto', 'movie-camera', () => file.click()),
+    // "Togli foto" solo se c'e' una foto (Mirko, 20/12).
+    hasPhoto
+      ? item('avatar.removePhoto', null, async () => {
+          if ((await h.removePhoto()) === 'ok') {
+            toast(t('avatar.removed'), 'info');
+            openAccount(h);
+          } else toast(t('reg.err.unavailable'), 'warn');
+        }, true)
+      : null
+  );
+  menu.setAttribute('role', 'menu');
+  menu.hidden = true;
+  const onDoc = (e: Event) => {
+    if (!wrap.contains(e.target as Node)) close();
+  };
+  function close(): void {
+    menu.hidden = true;
+    document.removeEventListener('pointerdown', onDoc, true);
+  }
+  const btn = el(
+    'button',
+    { class: 'go-acc__avbtn', attrs: { type: 'button', 'aria-haspopup': 'menu', 'aria-label': t('avatar.change') } },
+    circle,
+    el('span', { class: 'go-acc__pencil', text: '✎', attrs: { 'aria-hidden': true } })
+  );
+  btn.addEventListener('click', () => {
+    menu.hidden = !menu.hidden;
+    if (!menu.hidden) document.addEventListener('pointerdown', onDoc, true);
+  });
+  const wrap = div('go-acc__avwrap', btn, menu, file);
+  applyTranslations(wrap);
+  return wrap;
+}
+
+/** "Scegli un avatar": tocchi e si salva subito (Mirko, 20/12). */
+function openAvatarGrid(a: AccountInfo, h: AccountHandlers): void {
+  let current = parseAvatar(a.avatar);
+  const opts: HTMLButtonElement[] = [];
+  const mark = () => {
+    for (const o of opts) {
+      const v = o.dataset.icon ?? '';
+      const sel = v === '' ? current.kind === 'none' : current.kind === 'icon' && current.name === v;
+      o.classList.toggle('is-sel', sel);
+      o.setAttribute('aria-pressed', String(sel));
+    }
+  };
+  const pick = async (icon: AvatarIcon | null, o: HTMLButtonElement) => {
+    if (o.disabled) return;
+    for (const x of opts) x.disabled = true;
+    const r = await h.chooseIcon(icon);
+    for (const x of opts) x.disabled = false;
+    if (r !== 'ok') return toast(t('reg.err.unavailable'), 'warn');
+    current = icon ? { kind: 'icon', name: icon } : { kind: 'none' };
+    a.avatar = icon ? `icon:${icon}` : null;
+    mark();
+  };
+  const none = el('button', { class: 'go-avopt go-avopt--none', attrs: { type: 'button', 'data-icon': '' } }, el('small', { i18n: 'avatar.none' })) as HTMLButtonElement;
+  none.addEventListener('click', () => void pick(null, none));
+  opts.push(none);
+  for (const name of AVATAR_ICONS) {
+    const o = el(
+      'button',
+      { class: 'go-avopt', attrs: { type: 'button', 'data-icon': name, 'aria-label': name } },
+      el('img', { class: 'go-avopt__icon', attrs: { src: iconUrl(name as IconName), alt: '', 'aria-hidden': true } }),
+      el('span', { class: 'go-avopt__check', text: '✓', attrs: { 'aria-hidden': true } })
+    ) as HTMLButtonElement;
+    o.addEventListener('click', () => void pick(name, o));
+    opts.push(o);
+  }
+  const body = div('go-af', el('p', { class: 'go-af__lead', i18n: 'avatar.gridLead' }), div('go-avgrid', ...opts));
+  const footer = div('go-af__foot go-af__foot--end', button({ i18n: 'avatar.back' }, { variant: 'ghost', size: 'md', onClick: () => openAccount(h) }));
+  applyTranslations(body);
+  applyTranslations(footer);
+  mark();
+  showModal({ titleKey: 'avatar.choose', body, footer, width: 640, onClose: () => undefined });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+}
+
+/** "Sistema la foto": trascinare per spostare, barra per ingrandire (regolabile, Mirko 20/12). */
+function openCrop(file: File, a: AccountInfo, h: AccountHandlers): void {
+  const url = URL.createObjectURL(file);
+  const img = el('img', { class: 'go-crop__img', attrs: { alt: '', draggable: 'false' } }) as HTMLImageElement;
+  const stage = div('go-crop', img, el('span', { class: 'go-crop__mask', attrs: { 'aria-hidden': true } }), el('span', { class: 'go-crop__ring', attrs: { 'aria-hidden': true } }));
+  const range = el('input', { class: 'go-crop__range', attrs: { type: 'range', min: '1', max: '4', step: '0.01', value: '1', 'aria-label': t('avatar.zoom') } }) as HTMLInputElement;
+  const use = button({ i18n: 'avatar.usePhoto' }, { variant: 'primary', size: 'md' });
+  const useLabel = use.querySelector<HTMLElement>('.go-btn__label')!;
+  use.disabled = true;
+  let W = 300; // lato del riquadro
+  let R = 130; // raggio del cerchio
+  let base = 1; // scala minima: la foto copre il cerchio
+  let zoom = 1;
+  let x = 0; // spostamento del centro della foto
+  let y = 0;
+  const scale = () => base * zoom;
+  const clamp = () => {
+    const s = scale();
+    const mx = Math.max(0, (img.naturalWidth * s) / 2 - R);
+    const my = Math.max(0, (img.naturalHeight * s) / 2 - R);
+    x = Math.min(mx, Math.max(-mx, x));
+    y = Math.min(my, Math.max(-my, y));
+  };
+  const draw = () => {
+    clamp();
+    const s = scale();
+    img.style.width = `${img.naturalWidth * s}px`;
+    img.style.height = `${img.naturalHeight * s}px`;
+    img.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+  };
+  const measure = () => {
+    W = stage.clientWidth || 300;
+    R = W * (130 / 300);
+    base = (2 * R) / Math.min(img.naturalWidth, img.naturalHeight);
+    draw();
+  };
+  img.addEventListener('load', () => {
+    measure();
+    use.disabled = false;
+  });
+  img.addEventListener('error', () => {
+    toast(t('avatar.badFile'), 'warn');
+    openAccount(h);
+  });
+  img.src = url;
+  range.addEventListener('input', () => {
+    zoom = Number(range.value);
+    draw();
+  });
+  stage.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      zoom = Math.min(4, Math.max(1, zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
+      range.value = String(zoom);
+      draw();
+    },
+    { passive: false }
+  );
+  let drag: { px: number; py: number; x: number; y: number } | null = null;
+  stage.addEventListener('pointerdown', (e) => {
+    stage.setPointerCapture(e.pointerId);
+    drag = { px: e.clientX, py: e.clientY, x, y };
+    stage.classList.add('is-dragging');
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    x = drag.x + (e.clientX - drag.px);
+    y = drag.y + (e.clientY - drag.py);
+    draw();
+  });
+  const end = () => {
+    drag = null;
+    stage.classList.remove('is-dragging');
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+
+  use.addEventListener('click', async () => {
+    if (use.disabled) return;
+    use.disabled = true;
+    useLabel.textContent = t('avatar.saving');
+    // Quello che c'e' nel cerchio, 256x256, JPEG leggero.
+    const s = scale();
+    const left = W / 2 - (img.naturalWidth * s) / 2 + x;
+    const top = W / 2 - (img.naturalHeight * s) / 2 + y;
+    const sx = (W / 2 - R - left) / s;
+    const sy = (W / 2 - R - top) / s;
+    const sw = (2 * R) / s;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    canvas.getContext('2d')!.drawImage(img, sx, sy, sw, sw, 0, 0, 256, 256);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+    const res = blob ? await h.uploadPhoto(blob) : 'unavailable';
+    if (res === 'ok') {
+      URL.revokeObjectURL(url);
+      toast(t('avatar.photoSaved'), 'win');
+      return openAccount(h);
+    }
+    useLabel.textContent = t('avatar.usePhoto');
+    use.disabled = false;
+    toast(t('reg.err.unavailable'), 'warn');
+  });
+  const other = el('input', { class: 'go-acc__file', attrs: { type: 'file', accept: 'image/*', tabindex: '-1', 'aria-hidden': true } }) as HTMLInputElement;
+  other.addEventListener('change', () => {
+    const f = other.files?.[0];
+    if (f) {
+      URL.revokeObjectURL(url);
+      openCrop(f, a, h);
+    }
+  });
+  const body = div(
+    'go-af',
+    el('p', { class: 'go-af__lead', i18n: 'avatar.cropLead' }),
+    stage,
+    div('go-crop__zoom', el('span', { class: 'go-crop__zicon', text: '−', attrs: { 'aria-hidden': true } }), range, el('span', { class: 'go-crop__zicon', text: '+', attrs: { 'aria-hidden': true } })),
+    other
+  );
+  const footer = div('go-af__foot go-af__foot--end', button({ i18n: 'avatar.other' }, { variant: 'ghost', size: 'md', onClick: () => other.click() }), use);
+  applyTranslations(body);
+  applyTranslations(footer);
+  showModal({ titleKey: 'avatar.cropTitle', body, footer, width: 480, onClose: () => URL.revokeObjectURL(url) });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => img.naturalWidth && measure()).observe(stage);
 }
 
 // ── Modifica del nome visualizzato (D20) ─────────────────────────────────────

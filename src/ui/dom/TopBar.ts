@@ -7,7 +7,7 @@
  * tasca e' la decisione piu' facile da sbagliare.
  */
 
-import { accountDisplayName } from '../accountEntry';
+import { accountDisplayName, paintAvatar } from '../accountEntry';
 import { div, el } from './el';
 import { t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
@@ -95,7 +95,7 @@ export class TopBar {
     const tier = tierFor(progression().xp);
     this.balance.textContent = formatMoney(wallet().balance);
     const name = (accountDisplayName() ?? getState().profile.name).trim();
-    this.avatar.textContent = (name[0] ?? 'M').toUpperCase();
+    paintAvatar(this.avatar, name); // avatar o foto dell'account (3.6d), altrimenti l'iniziale
     this.rank.textContent = t(tier.key as TranslationKey);
     this.rank.style.color = css(tier.color);
   }
