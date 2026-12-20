@@ -4,7 +4,7 @@
  * dispositivo. Browser, gioco e database sono finti.
  */
 import { describe, expect, it } from 'vitest';
-import { DEVICE_EXTRA_KEY, PARKED_KEY, decide, deviceLabel, hasParked, runFirstSync, summarize, type CloudRow, type FirstSyncDeps, type LocalCopy, type SaveSummary } from '../src/cloud/firstSync';
+import { DEVICE_EXTRA_KEY, PARKED_KEY, decide, deviceLabel, deviceLabelIn, hasParked, runFirstSync, summarize, type CloudRow, type FirstSyncDeps, type LocalCopy, type SaveSummary } from '../src/cloud/firstSync';
 import { SYNC_KEY, markDirty, markSynced, readSyncMeta } from '../src/cloud/syncMeta';
 
 const SAVE_KEY = 'golden-oasis:save';
@@ -319,15 +319,29 @@ describe('casi particolari', () => {
 
 describe('nome del dispositivo (D39)', () => {
   it.each([
-    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Chrome su Windows'],
-    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0', 'Edge su Windows'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Chrome su computer Windows'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0', 'Edge su computer Windows'],
     ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', 'Safari su iPhone'],
     ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1', 'Chrome su iPhone'],
-    ['Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0 Mobile Safari/537.36', 'Samsung Internet su Android'],
+    ['Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0 Mobile Safari/537.36', 'Samsung Internet su telefono Android'],
     ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 'Safari su Mac'],
-    ['Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0', 'Firefox su Linux'],
+    ['Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0', 'Firefox su computer Linux'],
+    ['Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Chrome su tablet Android'],
     ['qualcosa di strano', 'Altro dispositivo'],
   ])('%s -> %s', (ua, label) => {
     expect(deviceLabel(ua)).toBe(label);
   });
+});
+
+describe('nome del dispositivo in inglese', () => {
+  it.each([
+    ['Chrome su computer Windows', 'Chrome on Windows computer'],
+    ['Safari su iPhone', 'Safari on iPhone'],
+    ['Chrome su telefono Android', 'Chrome on Android phone'],
+    ['Altro dispositivo', 'Other device'],
+  ])('%s -> %s', (it, en) => {
+    expect(deviceLabelIn(it, 'en')).toBe(en);
+    expect(deviceLabelIn(it, 'it')).toBe(it);
+  });
+  it('senza nome resta senza nome', () => expect(deviceLabelIn(null, 'en')).toBeNull());
 });

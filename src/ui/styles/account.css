@@ -238,3 +238,16 @@
 }
 .go-af__left { width: 100%; text-align: left; align-items: stretch; }
 .go-af__foot--center { justify-content: center; }
+/* Quale salvataggio tengo? (3.11, bozza 19) */
+.go-savecards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.go-savecard { display: grid; gap: 6px; padding: var(--sp-4); border-radius: var(--r-md); border: 1px solid var(--border-soft); background: var(--grad-surface); color: var(--text-strong); text-align: left; cursor: pointer; font-family: var(--font-ui); transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+.go-savecard:hover { border-color: var(--border-gold); }
+.go-savecard.is-sel { border-color: var(--border-gold-strong); box-shadow: var(--sheen-top), 0 0 0 1px var(--border-gold); }
+.go-savecard.is-sel .go-af__radio { border-color: var(--gold-core); background: radial-gradient(circle, var(--gold-light) 0 45%, transparent 50%); }
+.go-savecard__head { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); flex-wrap: wrap; }
+.go-savecard__head small { width: 100%; padding-left: 26px; color: var(--text-mute); font-size: var(--fs-xs); }
+.go-savecard__balance { font: 900 var(--fs-2xl) var(--font-display); color: var(--text-gold); }
+.go-savecard__meta { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--text-soft); }
+.go-savecard__icon { width: 18px; height: 18px; object-fit: contain; }
+@media (max-width: 560px) { .go-savecards { grid-template-columns: 1fr; } }
+

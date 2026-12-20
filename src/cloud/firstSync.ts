@@ -294,20 +294,27 @@ export function applyCloud(deps: Pick<FirstSyncDeps, 'userId' | 'storage' | 'rea
 
 // --- Nome del dispositivo (D39) ------------------------------------------------------------------
 
-/** "Chrome su Windows", "Safari su iPhone"... dal riconoscimento del browser. */
+/**
+ * "Chrome su computer Windows", "Safari su iPhone", "Chrome su telefono
+ * Android"... dal riconoscimento del browser (D39, 3.11). Il modello esatto
+ * (es. "iPhone 13") i browser non lo danno: si dice il tipo di dispositivo.
+ * Il nome si salva in italiano; deviceLabelIn() lo traduce per l'inglese.
+ */
 export function deviceLabel(ua: string): string {
   const os = /iPhone/.test(ua)
     ? 'iPhone'
     : /iPad/.test(ua)
       ? 'iPad'
       : /Android/.test(ua)
-        ? 'Android'
+        ? /Mobile/.test(ua)
+          ? 'telefono Android'
+          : 'tablet Android'
         : /Windows/.test(ua)
-          ? 'Windows'
+          ? 'computer Windows'
           : /Mac OS X|Macintosh/.test(ua)
             ? 'Mac'
             : /Linux/.test(ua)
-              ? 'Linux'
+              ? 'computer Linux'
               : '';
   const browser = /Edg\//.test(ua)
     ? 'Edge'
@@ -324,4 +331,11 @@ export function deviceLabel(ua: string): string {
               : '';
   if (browser && os) return `${browser} su ${os}`;
   return browser || os || 'Altro dispositivo';
+}
+
+/** Il nome del dispositivo nella lingua del sito (si salva sempre in italiano). */
+export function deviceLabelIn(label: string | null, lang: string): string | null {
+  if (!label || lang !== 'en') return label;
+  if (label === 'Altro dispositivo') return 'Other device';
+  return label.replace(' su ', ' on ').replace('telefono Android', 'Android phone').replace('tablet Android', 'Android tablet').replace(/computer (Windows|Linux)/, '$1 computer');
 }

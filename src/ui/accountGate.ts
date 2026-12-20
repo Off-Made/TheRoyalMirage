@@ -31,8 +31,9 @@ import { getLanguage } from '@/i18n';
 import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
 
-/** Scelta "Quale salvataggio tengo?": la schermata vera arriva con il punto 3.11. */
-let chooseSave: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'> = async () => 'cloud';
+/** Scelta "Quale salvataggio tengo?" (3.11): la finestra si carica a richiesta. */
+let chooseSave: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'> = async (local, other) =>
+  (await import('./dom/SaveChooser')).openSaveChooser(local, other);
 
 export function setSaveChooser(fn: typeof chooseSave): void {
   chooseSave = fn;
