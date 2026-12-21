@@ -8,6 +8,7 @@
  */
 #overlay > .go-start { z-index: 2; }
 .go-start .go-topbar__right { gap: var(--sp-3); }
+.go-start .go-start__top-login-phone { display: none; }
 .go-start__actions { flex-wrap: wrap; }
 .go-start__google { gap: var(--sp-3); }
 .go-start__g { width: 22px; height: 22px; flex: none; }
@@ -32,7 +33,7 @@
 .go-start__returning-link { font: inherit; font-weight: 700; padding: 0; background: none; border: 0; cursor: pointer; }
 .go-start__legal {
   margin: var(--sp-2) 0 0;
-  max-width: 560px;
+  max-width: none; /* su una riga finche' c'e' spazio (Mirko, 22/12) */
   font-size: var(--fs-xs);
   color: var(--text-mute);
 }
@@ -47,6 +48,9 @@
 @media (max-width: 760px) {
   .go-start__actions .go-btn { width: 100%; }
   .go-start .go-start__top-login { display: none; }
+  /* In alto "Accedi" dorato al posto di "Registrati" (Mirko, 22/12). */
+  .go-start .go-start__top-register { display: none; }
+  .go-start .go-start__top-login-phone { display: inline-flex; }
   /* Da telefono niente riquadro a lato: solo una riga sotto i pulsanti. */
   .go-start__why { display: none; }
   .go-start__why-line { display: block; }

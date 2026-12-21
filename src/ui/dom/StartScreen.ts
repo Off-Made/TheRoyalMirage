@@ -66,7 +66,9 @@ export class StartScreen {
       div(
         'go-topbar__right',
         button({ i18n: 'start.login' }, { variant: 'ghost', size: 'sm', class: 'go-start__top-login', onClick: this.handlers.onLogin }),
-        button({ i18n: 'start.register' }, { variant: 'primary', size: 'sm', onClick: this.handlers.onRegister }),
+        button({ i18n: 'start.register' }, { variant: 'primary', size: 'sm', class: 'go-start__top-register', onClick: this.handlers.onRegister }),
+        // Da telefono c'e' spazio per un solo pulsante: "Accedi", dorato ("Registrati" e' gia' grande sotto). Mirko, 22/12.
+        button({ i18n: 'start.login' }, { variant: 'primary', size: 'sm', class: 'go-start__top-login-phone', onClick: this.handlers.onLogin }),
         settings
       )
     );
