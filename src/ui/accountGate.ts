@@ -152,6 +152,38 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     onPrivacy: soon, // 4.2
     onTerms: soon, // 4.2b
   };
+  // "Continua con Google" (3.3, D24): si va da Google e si torna qui con ?link=google.
+  const googleStart = async (remember = true) => {
+    const r = await (await sess()).signInWithGoogle(linkRedirect(location.origin, 'google'), remember);
+    if (r !== 'ok') toast(t('google.unavailable'), 'warn');
+  };
+  registerHandlers.onGoogleStart = () => void googleStart(true);
+  // "Completa la registrazione" (3.3, bozza 14): chi e' entrato con Google senza profilo.
+  let googleOpen = false;
+  const completeGoogle = async () => {
+    if (googleOpen) return;
+    googleOpen = true;
+    const s = await sess();
+    const info = (await s.googleInfo()) ?? { first: '', last: '', name: '', email: '' };
+    const { openGoogleComplete } = await import('./dom/RegisterModal');
+    const { openGoogleWelcome, openUnderage } = await import('./dom/EmailCards');
+    openGoogleComplete(info, {
+      ...registerHandlers,
+      completeGoogle: (d) => s.completeGoogle(d),
+      onGoogleCancel: () => {
+        googleOpen = false;
+        void s.cancelGoogle().then(() => toast(t('reg.g.cancelled'), 'info'));
+      },
+      onGoogleDone: (name) => {
+        googleOpen = false;
+        openGoogleWelcome(name, () => undefined);
+      },
+      onUnderage: () => {
+        googleOpen = false;
+        openUnderage(() => undefined);
+      },
+    });
+  };
   const register = () => openRegister(registerHandlers);
   // Link dell'email che non vale piu' (scaduto o gia' usato: Supabase non li distingue).
   const linkNotValid = () => {
@@ -205,7 +237,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       onRegister: () => register(),
       onForgot: (id) => forgot(id),
       onUnconfirmed: (email) => void unconfirmed(email),
-      onGoogle: null, // 3.3a
+      onGoogle: (remember) => void googleStart(remember), // 3.3
     });
   // "Scegli una nuova password" quando si arriva dal link o dal codice di recupero.
   let newPasswordOpen = false;
@@ -305,7 +337,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     setSettingsAccount(name && st.userId && st.profile ? settingsHooks(st.userId, st.profile.username) : null);
     if (name && st.userId) void syncEmailLang();
     const view = name ? await avatarView(st.profile?.avatar, st.userId) : { src: null, photo: false };
-    setAccountEntry(name, name ? openAccountWindow : null, view);
+    setAccountEntry(name, name ? openAccountWindow : null, view, st.profile?.username ?? null);
     shell.refreshViews();
   };
   const syncName = async () => {
@@ -417,7 +449,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     onRegister: () => register(),
     onLogin: login, // 3.4
     onSettings: () => openSettings(() => start.retranslate()),
-    onGoogle: null, // 3.3a: Google non ancora attivo
+    onGoogle: () => void googleStart(true), // 3.3: con Google "Ricordami" e' acceso (D26)
   });
   document.getElementById(hostId)?.append(start.root);
   onLanguageChange(() => {
@@ -443,6 +475,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       case 'needs-profile': // 3.3: "Completa la registrazione"
         veil.classList.add('is-hidden');
         start.show();
+        if (!booting) void completeGoogle();
         break;
       case 'recovery': // 3.5: "Scegli una nuova password"
         veil.classList.add('is-hidden');
@@ -542,11 +575,17 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     });
     booting = false;
     if (director.get().kind === 'recovery') newPassword();
+    if (director.get().kind === 'needs-profile') void completeGoogle();
+    // Ritorno da Google (3.3): annullato nella pagina di Google, oppure fatto.
+    if (flow === 'google') {
+      history.replaceState(null, '', location.pathname);
+      if (linkResult === 'expired') toast(t('google.cancelled'), 'info');
+    }
     if (linkResult === 'confirmed') {
       history.replaceState(null, '', location.pathname);
       void confirmed();
     }
-    else if (linkResult === 'expired') linkNotValid();
+    else if (linkResult === 'expired' && flow !== 'google') linkNotValid();
   } catch (err) {
     // Supabase irraggiungibile all'avvio: meglio il gioco come prima che una pagina ferma.
     console.warn('[account] avvio non riuscito', err);

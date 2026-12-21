@@ -17,6 +17,7 @@ export interface AvatarView {
 let name: string | null = null;
 let opener: (() => void) | null = null;
 let avatar: AvatarView = { src: null, photo: false };
+let username: string | null = null;
 
 /** Nome visualizzato dell'account, o null senza accesso. */
 export function accountDisplayName(): string | null {
@@ -28,12 +29,19 @@ export function accountOpener(): (() => void) | null {
   return opener;
 }
 
+/** Username dell'account (Profilo, bozza 32), o null senza accesso. */
+export function accountUsername(): string | null {
+  return username;
+}
+
 export function accountAvatar(): AvatarView {
   return avatar;
 }
 
-export function setAccountEntry(displayName: string | null, open: (() => void) | null, view: AvatarView = { src: null, photo: false }): void {
+export function setAccountEntry(displayName: string | null, open: (() => void) | null, view: AvatarView = { src: null, photo: false }, user?: string | null): void {
   name = displayName;
+  if (!displayName) username = null;
+  else if (user !== undefined) username = user;
   opener = open;
   avatar = displayName ? view : { src: null, photo: false };
 }

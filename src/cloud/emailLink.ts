@@ -33,12 +33,12 @@ export function parseAuthRedirect(href: string): LinkResult {
  * ?link=recovery all'indirizzo di ritorno, cosi' anche quando il link non
  * funziona piu' si sa se era di conferma o di recupero della password.
  */
-export type LinkFlow = 'signup' | 'recovery' | null;
+export type LinkFlow = 'signup' | 'recovery' | 'google' | null;
 
 export function linkFlow(href: string): LinkFlow {
   try {
     const v = new URL(href).searchParams.get('link');
-    return v === 'signup' || v === 'recovery' ? v : null;
+    return v === 'signup' || v === 'recovery' || v === 'google' ? v : null;
   } catch {
     return null;
   }

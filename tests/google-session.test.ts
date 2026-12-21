@@ -1,0 +1,150 @@
+/**
+ * "Continua con Google" nella sessione (src/cloud/session.ts), fase 3.3,
+ * decisioni D24, D26, D30, D51, D71. Supabase finto.
+ */
+import { describe, expect, it } from 'vitest';
+import { createSession, type SessionClient } from '../src/cloud/session';
+
+interface Opts {
+  /** Risposta di complete_profile. */
+  complete?: string[];
+  /** Errore di updateUser (es. 'same_password'). */
+  updateError?: string[];
+  meta?: Record<string, unknown>;
+}
+
+function setup(o: Opts = {}) {
+  const calls: string[] = [];
+  let session: { user: { id: string } } | null = { user: { id: 'g1' } };
+  let profile: { username: string; display_name: string } | null = null;
+  const complete = [...(o.complete ?? ['ok'])];
+  const updateError = [...(o.updateError ?? [])];
+  const client = {
+    auth: {
+      getSession: async () => ({ data: { session }, error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      getUser: async () => ({ data: { user: session ? { id: 'g1', email: 'mirko.prova@gmail.com', user_metadata: o.meta ?? { full_name: 'Mirko Menditto', given_name: 'Mirko', family_name: 'Menditto' } } : null } }),
+      signInWithOAuth: async ({ provider, options }: { provider: string; options: { redirectTo: string } }) => {
+        calls.push(`oauth:${provider}:${options.redirectTo}`);
+        return { error: null };
+      },
+      updateUser: async (u: { password?: string; data?: Record<string, unknown> }) => {
+        calls.push(`updateUser:${u.password ? 'password' : ''}:${JSON.stringify(u.data)}`);
+        const e = updateError.shift();
+        return { error: e ? { code: e, status: 422, message: e } : null };
+      },
+      signOut: async ({ scope }: { scope: string }) => {
+        calls.push(`signOut:${scope}`);
+        session = null;
+        return { error: null };
+      },
+    },
+    rpc: async (fn: string, args?: Record<string, unknown>) => {
+      calls.push(`rpc:${fn}${args ? ':' + String(args.p_username ?? '') : ''}`);
+      if (fn === 'complete_profile') {
+        const r = complete.shift() ?? 'ok';
+        if (r === 'ok') profile = { username: String(args?.p_username), display_name: 'Mirko' };
+        if (r === 'underage') session = null; // il database cancella l'account
+        return { data: r, error: null };
+      }
+      return { data: true, error: null };
+    },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: profile, error: null }) }) }) }),
+  };
+  const remembered: boolean[] = [];
+  const s = createSession({
+    getClient: async () => client as unknown as SessionClient,
+    config: { url: 'https://p.supabase.co', key: 'k' },
+    fetch: async () => new Response('{}'),
+    storage: null,
+    setRemember: (on) => remembered.push(on),
+  });
+  return { s, calls, remembered };
+}
+
+const data = { first: 'Mirko', last: 'Menditto', birthDate: '1990-03-14', username: 'mirko.m', password: 'Giusta.1x', lang: 'it', birthdayEmails: true };
+
+describe('Continua con Google', () => {
+  it('va da Google con l indirizzo di ritorno e «Ricordami» acceso di base', async () => {
+    const { s, calls, remembered } = setup();
+    await s.start();
+    expect(await s.signInWithGoogle('http://localhost:5273/?link=google')).toBe('ok');
+    expect(calls).toContain('oauth:google:http://localhost:5273/?link=google');
+    expect(remembered).toEqual([true]);
+  });
+
+  it('da «Accedi» con l interruttore spento: «Ricordami» spento', async () => {
+    const { s, remembered } = setup();
+    await s.start();
+    await s.signInWithGoogle('x', false);
+    expect(remembered).toEqual([false]);
+  });
+
+  it('senza profilo si arriva a «Completa la registrazione» (needs-profile)', async () => {
+    const { s } = setup();
+    await s.start();
+    expect(s.get().status).toBe('needs-profile');
+  });
+
+  it('nome, cognome ed email da Google', async () => {
+    const { s } = setup();
+    await s.start();
+    expect(await s.googleInfo()).toEqual({ first: 'Mirko', last: 'Menditto', name: 'Mirko Menditto', email: 'mirko.prova@gmail.com' });
+  });
+
+  it('se Google manda solo il nome intero, si divide in nome e cognome', async () => {
+    const { s } = setup({ meta: { name: 'Anna Maria Rossi' } });
+    await s.start();
+    expect(await s.googleInfo()).toMatchObject({ first: 'Anna', last: 'Maria Rossi' });
+  });
+});
+
+describe('Completa la registrazione', () => {
+  it('prima la password (con lingua e consenso), poi il profilo: si entra', async () => {
+    const { s, calls } = setup();
+    await s.start();
+    expect(await s.completeGoogle(data)).toBe('ok');
+    const iUpdate = calls.findIndex((c) => c.startsWith('updateUser:password'));
+    const iRpc = calls.findIndex((c) => c.startsWith('rpc:complete_profile'));
+    expect(iUpdate).toBeGreaterThanOrEqual(0);
+    expect(iUpdate).toBeLessThan(iRpc);
+    expect(calls[iUpdate]).toContain('"lang":"it"');
+    expect(calls[iUpdate]).toContain('"birthday_emails":true');
+    expect(s.get().status).toBe('ready');
+    expect(s.get().profile?.username).toBe('mirko.m');
+  });
+
+  it('minorenne: l account e cancellato dal database e si esce anche qui', async () => {
+    const { s, calls } = setup({ complete: ['underage'] });
+    await s.start();
+    expect(await s.completeGoogle(data)).toBe('underage');
+    expect(calls).toContain('signOut:local');
+    expect(s.get().status).toBe('signed-out');
+  });
+
+  it('username preso nel frattempo: si sceglie un altro e la seconda volta va (password gia impostata)', async () => {
+    const { s } = setup({ complete: ['username_taken', 'ok'], updateError: ['', 'same_password'] });
+    await s.start();
+    expect(await s.completeGoogle(data)).toBe('username_taken');
+    expect(s.get().status).toBe('needs-profile');
+    expect(await s.completeGoogle({ ...data, username: 'mirko.m2' })).toBe('ok');
+    expect(s.get().profile?.username).toBe('mirko.m2');
+  });
+
+  it('password troppo debole per Supabase: non si crea niente', async () => {
+    const { s, calls } = setup({ updateError: ['weak_password'] });
+    await s.start();
+    expect(await s.completeGoogle(data)).toBe('weak');
+    expect(calls.some((c) => c.startsWith('rpc:complete_profile'))).toBe(false);
+  });
+});
+
+describe('Annulla o la X', () => {
+  it('cancella l account a metà, poi fuori', async () => {
+    const { s, calls } = setup();
+    await s.start();
+    await s.cancelGoogle();
+    expect(calls.indexOf('rpc:cancel_google_signup')).toBeLessThan(calls.indexOf('signOut:local'));
+    expect(s.get().status).toBe('signed-out');
+  });
+});

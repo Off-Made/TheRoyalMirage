@@ -273,7 +273,7 @@
 .go-acc__danger { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-md); border: 1px solid rgba(var(--loss-core-rgb), 0.45); background: rgba(var(--loss-core-rgb), 0.06); font-size: var(--fs-xs); color: var(--text-soft); }
 /* Cerchio rosso con «!» come nelle bozze 08, 09 e 22 */
 .go-acc__alert { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--grad-red); color: var(--text-strong); font: 900 var(--fs-xl) var(--font-display); box-shadow: 0 0 24px rgba(var(--red-core-rgb), 0.5); }
-.go-profile__name--account { font: 800 var(--fs-lg) var(--font-ui); color: var(--text-strong); }
+/* (nome nel Profilo con l'account: vedi bozza 32 in fondo al file) */
 @media (max-width: 560px) {
   .go-acc__rows { grid-template-columns: minmax(0, 1fr) auto; }
   .go-acc__value { grid-column: 1; grid-row: 2; }
@@ -323,7 +323,7 @@
 .go-profile-btn__avatar.has-photo, .go-acc__avatar.has-photo { padding: 0; overflow: hidden; }
 .go-avatar__photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .go-avatar__icon { width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(var(--plum-abyss-rgb), 0.5)); display: block; }
-.go-profile__avatar { width: 40px; height: 40px; flex: none; font-size: var(--fs-md); }
+.go-profile__avatar { width: 72px; height: 72px; flex: none; font-size: 30px; box-shadow: 0 0 0 2px var(--border-gold), 0 0 18px rgba(var(--gold-core-rgb), 0.25); }
 /* Cerchio con la matita e menu (bozza 29) */
 .go-acc__avwrap { position: relative; flex: none; }
 .go-acc__avbtn { position: relative; display: block; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
@@ -423,4 +423,53 @@
 @media (max-width: 760px) {
   .go-start .go-hero { min-width: 0; }
   .go-start__google { padding-inline: var(--sp-4); }
+}
+/* Completa la registrazione con Google (3.3, bozze 14 e 15) */
+.go-af__gbanner { display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-4); border-radius: var(--r-md); border: 1px solid var(--border-faint); background: rgba(var(--plum-abyss-rgb), 0.35); font-size: var(--fs-xs); color: var(--text-soft); }
+.go-af__gbanner b { color: var(--text-strong, inherit); }
+.go-badge--age { margin: 0 auto; }
+.go-badge--age span { font-family: var(--font-display, inherit); font-size: 26px; line-height: 1; }
+/* Da telefono le password sono una sotto l'altra: i loro avvisi occupano il loro
+   spazio, invece di finire sopra i requisiti (3.3) */
+@media (max-width: 760px) {
+  .go-af__pwgrid .go-af__hint { position: static; white-space: normal; margin-top: 4px; }
+  .go-af__pwgrid + .go-af__rules { margin-top: 0; }
+}
+/* "?" accanto a "Password" con Google (3.3): card al passaggio del mouse o al tocco */
+.go-af__label:has(.go-why) { display: inline-flex; align-items: center; gap: 6px; }
+.go-why { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1.5px solid var(--text-mute); background: none; color: var(--text-soft); font: 800 10px/1 var(--font-ui); cursor: pointer; }
+.go-why:hover, .go-why:focus-visible, .go-why.is-open { border-color: var(--gold-core); color: var(--gold-light); }
+.go-why__tip { position: absolute; bottom: calc(100% + 8px); left: -10px; z-index: 40; display: none; width: 260px; gap: 4px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border-soft); background: var(--plum-lifted); box-shadow: 0 12px 30px rgba(var(--plum-abyss-rgb), 0.6); text-align: left; font: 500 var(--fs-xs)/1.4 var(--font-ui); color: var(--text-soft); white-space: normal; cursor: default; }
+.go-why__tip b { color: var(--text-strong); font-weight: 800; }
+.go-why.is-open .go-why__tip { display: grid; }
+@media (hover: hover) { .go-why:hover .go-why__tip { display: grid; } }
+/* Dati suggeriti dal browser (email, password salvate): niente sfondo azzurro
+   di Chrome, la casella resta come le altre (Mirko, 22/12) */
+.go-af__input:-webkit-autofill,
+.go-af__input:-webkit-autofill:hover,
+.go-af__input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-strong);
+  caret-color: var(--text-strong);
+  -webkit-box-shadow: 0 0 0 1000px var(--plum-base) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+/* Profilo con l'account (bozza 32, Mirko 22/12): foto grande, nome e username
+   a meta' della foto; a destra livello VIP e "Account", alti uguali. Da telefono:
+   foto e nome su una riga, sotto livello e "Account", poi la barra degli XP. */
+.go-profile__identity--account { flex-wrap: nowrap; align-items: center; }
+.go-profile__who { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; }
+.go-profile__who-text { display: grid; gap: 4px; min-width: 0; }
+.go-profile__name--account { font: 800 clamp(26px, 3vw, 34px)/1.05 var(--font-display); letter-spacing: 0.02em; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.go-profile__username { font: 600 var(--fs-sm) var(--font-ui); color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.go-profile__side { display: flex; align-items: stretch; gap: 10px; flex: none; }
+.go-profile__side > * { box-sizing: border-box; height: 48px; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
+.go-profile__side .go-profile__account { padding-inline: 22px; border-radius: var(--r-pill); }
+@media (max-width: 760px) {
+  .go-profile__identity--account { flex-direction: column; align-items: stretch; gap: 14px; }
+  .go-profile__who { gap: 12px; }
+  .go-profile__identity--account .go-profile__avatar { width: 56px; height: 56px; font-size: 24px; }
+  .go-profile__name--account { font-size: 26px; }
+  .go-profile__side > * { height: 42px; }
+  .go-profile__side .go-profile__rank { flex: 1 1 auto; font-size: var(--fs-md); }
+  .go-profile__xp-row { grid-template-columns: 1fr; gap: 6px; }
 }

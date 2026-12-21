@@ -43,6 +43,28 @@ export type SignInResult = 'ok' | 'invalid_credentials' | 'email_not_confirmed' 
 export type RecoveryCodeResult = 'ok' | 'wrong' | 'too_many' | 'unavailable';
 /** Nuova password (3.5, D32): "recent" = uguale all'attuale o a una delle ultime 3. */
 export type NewPasswordResult = 'ok' | 'recent' | 'weak' | 'too_many' | 'unavailable';
+/** "Completa la registrazione" con Google (3.3, D24, D30, D51). */
+export type CompleteGoogleResult =
+  | 'ok'
+  | 'underage'
+  | 'username_taken'
+  | 'username_reserved'
+  | 'username_offensive'
+  | 'username_format'
+  | 'name_format'
+  | 'birth_date_format'
+  | 'weak'
+  | 'unavailable';
+
+/** Cosa arriva da Google per "Completa la registrazione". */
+export interface GoogleInfo {
+  first: string;
+  last: string;
+  /** Nome intero come lo mostra Google (es. "Mirko Menditto"). */
+  name: string;
+  email: string;
+}
+
 /** Cambio password dall'Account (3.6b, D12): in piu' la password attuale sbagliata. */
 export type ChangePasswordResult = NewPasswordResult | 'wrong_current';
 
@@ -325,6 +347,80 @@ export function createSession(deps: SessionDeps) {
       }
       if (signOutOthers) await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
       return 'ok';
+    },
+
+    /**
+     * "Continua con Google" (3.3): si va alla pagina di Google e si torna a
+     * `redirectTo`. "Ricordami" (D26) va scelto prima: con Google e' acceso,
+     * tranne se si parte da "Accedi" con l'interruttore spento.
+     */
+    async signInWithGoogle(redirectTo: string, remember = true): Promise<'ok' | 'unavailable' | 'disabled'> {
+      if (!client) return 'disabled';
+      deps.setRemember(remember);
+      const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+      return error ? 'unavailable' : 'ok';
+    },
+
+    /** Nome, cognome ed email arrivati da Google, per "Completa la registrazione". */
+    async googleInfo(): Promise<GoogleInfo | null> {
+      if (!client) return null;
+      const { data } = await client.auth.getUser();
+      const u = data.user;
+      if (!u) return null;
+      const m = (u.user_metadata ?? {}) as Record<string, unknown>;
+      const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+      const name = str(m.full_name) || str(m.name);
+      const parts = name.split(/\s+/).filter(Boolean);
+      const first = str(m.given_name) || parts[0] || '';
+      const last = str(m.family_name) || parts.slice(1).join(' ');
+      return { first, last, name: name || `${first} ${last}`.trim(), email: u.email ?? '' };
+    },
+
+    /**
+     * Fine di "Completa la registrazione" (D24): prima la password con il
+     * sistema di Supabase (piu' lingua e consenso alle email di compleanno),
+     * poi complete_profile crea il profilo. Minorenne: l'account e' gia'
+     * cancellato dal database (D30) e si esce anche qui.
+     */
+    async completeGoogle(d: { first: string; last: string; birthDate: string; username: string; password: string; lang: string; birthdayEmails: boolean }): Promise<CompleteGoogleResult> {
+      if (!client) return 'unavailable';
+      const { error } = await client.auth.updateUser({ password: d.password, data: { lang: d.lang, birthday_emails: d.birthdayEmails } });
+      if (error) {
+        const code = (error as { code?: string }).code ?? '';
+        // Seconda prova (es. username preso al primo giro): la password e' gia' quella.
+        if (code !== 'same_password') return code === 'weak_password' ? 'weak' : 'unavailable';
+      }
+      const { data, error: rpcError } = await client.rpc('complete_profile', {
+        p_first_name: d.first,
+        p_last_name: d.last,
+        p_birth_date: d.birthDate,
+        p_username: d.username,
+      });
+      if (rpcError) return 'unavailable';
+      const r = String(data);
+      if (r === 'underage') {
+        await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        await apply(null);
+        return 'underage';
+      }
+      if (r === 'ok' || r === 'already_completed') {
+        const { data: sd } = await client.auth.getSession();
+        await apply(sd.session);
+        return 'ok';
+      }
+      const known: CompleteGoogleResult[] = ['username_taken', 'username_reserved', 'username_offensive', 'username_format', 'name_format', 'birth_date_format'];
+      return (known as string[]).includes(r) ? (r as CompleteGoogleResult) : 'unavailable';
+    },
+
+    /** "Annulla" o la X in "Completa la registrazione": via l'account Google a meta' (D71), poi fuori. */
+    async cancelGoogle(): Promise<void> {
+      if (!client) return;
+      await client.rpc('cancel_google_signup').then(
+        () => undefined,
+        () => undefined,
+      );
+      await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      await apply(null);
     },
 
     /** Esci da questo dispositivo, o da tutti (D38). */

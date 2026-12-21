@@ -20,7 +20,7 @@ import { PALETTE, css } from '@/art/palette';
 import { ACHIEVEMENTS, ACHIEVEMENT_COUNT } from '@/state/achievements';
 import { GAMES } from '@/games/registry';
 import { challengeSection } from './ChallengeViews';
-import { accountDisplayName, accountOpener, paintAvatar } from '../accountEntry';
+import { accountDisplayName, accountOpener, accountUsername, paintAvatar } from '../accountEntry';
 
 /** Nome leggibile del gioco di una transazione (lo storico salva l'id). */
 function gameName(id: string): string {
@@ -64,19 +64,9 @@ export function openProfile(handlers: ProfileHandlers = {}): void {
     },
   });
 
-  // Con l'account: il nome visualizzato (si cambia dall'Account) e il pulsante "Account" (3.6a).
-  function nameControl(): HTMLElement[] {
-    const open = accountOpener();
-    const accName = accountDisplayName();
-    if (!open || accName === null) return [nameInput];
-    const circle = el('span', { class: 'go-profile-btn__avatar go-profile__avatar', attrs: { 'aria-hidden': true } });
-    paintAvatar(circle, accName);
-    return [
-      circle,
-      el('span', { class: 'go-profile__name go-profile__name--account', text: accName }),
-      button({ i18n: 'account.open' }, { variant: 'secondary', size: 'sm', class: 'go-profile__account', onClick: open }),
-    ];
-  }
+  const open = accountOpener();
+  const accName = accountDisplayName();
+  const withAccount = !!open && accName !== null;
 
   const rankBadge = el('span', { class: 'go-profile__rank', text: t(tier.key as TranslationKey) });
   rankBadge.style.color = css(tier.color);
@@ -90,13 +80,34 @@ export function openProfile(handlers: ProfileHandlers = {}): void {
       : `${num(p.xp)} ${t('common.xp')} · ${t('vip.maxed')}`,
   });
 
+  // Con l'account (bozza 32, Mirko 22/12): foto grande, nome e username a meta'
+  // della foto; a destra il livello VIP e "Account", alti uguali. Il nome si
+  // cambia dall'Account (3.6a). Senza account: il nome scritto qui, come prima.
+  let identity: HTMLElement;
+  if (withAccount) {
+    const circle = el('span', { class: 'go-profile-btn__avatar go-profile__avatar', attrs: { 'aria-hidden': true } });
+    paintAvatar(circle, accName!);
+    const user = accountUsername();
+    identity = div(
+      'go-profile__identity go-profile__identity--account',
+      div(
+        'go-profile__who',
+        circle,
+        div(
+          'go-profile__who-text',
+          el('span', { class: 'go-profile__name--account', text: accName! }),
+          user ? el('span', { class: 'go-profile__username', text: `@${user}` }) : null
+        )
+      ),
+      div('go-profile__side', rankBadge, button({ i18n: 'account.open' }, { variant: 'secondary', size: 'sm', class: 'go-profile__account', onClick: open! }))
+    );
+  } else {
+    identity = div('go-profile__identity', div('go-profile__name-row', el('label', { class: 'go-pstat__label', i18n: 'profile.name' }), nameInput), rankBadge);
+  }
+
   const header = div(
     'go-profile__head',
-    div(
-      'go-profile__identity',
-      div('go-profile__name-row', el('label', { class: 'go-pstat__label', i18n: 'profile.name' }), ...nameControl()),
-      rankBadge
-    ),
+    identity,
     div('go-profile__xp-row', xpBar, xpText)
     // Niente piu' "puntata massima" del rango: la puntata e' libera fino al saldo.
   );

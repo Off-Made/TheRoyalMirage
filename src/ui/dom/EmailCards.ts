@@ -16,9 +16,11 @@ import { emailOk } from '@/cloud/registerRules';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 
-type BadgeKind = 'ok' | 'clock' | 'used';
+type BadgeKind = 'ok' | 'clock' | 'used' | 'age';
 
 function badge(kind: BadgeKind): HTMLElement {
+  // Minorenne (bozza 15): il numero 18 nel cerchio rosso.
+  if (kind === 'age') return div('go-acc__alert go-badge--age', el('span', { text: '18', attrs: { 'aria-hidden': true } }));
   const ring = '<circle class="go-badge__ring" cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="3"/>';
   let inner: string;
   if (kind === 'clock') {
@@ -88,6 +90,27 @@ export function openEmailConfirmed(username: string | null, onPlay: () => void):
     ],
     action: { key: 'conf.play', onClick: () => (closeModal(), onPlay()) },
     note: el('p', { class: 'go-af__small go-af__mute', i18n: 'conf.ok.otherDevice' }),
+  });
+}
+
+/** "Registrazione completata!" dopo "Completa la registrazione" con Google (3.3). */
+export function openGoogleWelcome(username: string, onPlay: () => void): void {
+  card({
+    badge: 'ok',
+    titleKey: 'reg.g.doneTitle',
+    lines: [span('conf.ok.lead'), el('span', {}, span('conf.ok.welcome'), ' ', el('b', { class: 'go-af__strong', text: `@${username}` }), '!')],
+    action: { key: 'conf.play', onClick: () => (closeModal(), onPlay()) },
+  });
+}
+
+/** Minorenne con Google (bozza 15, D30): l'account e' gia' cancellato. */
+export function openUnderage(onHome: () => void): void {
+  card({
+    badge: 'age',
+    titleKey: 'age.title',
+    lines: [span('age.text')],
+    action: { key: 'age.home', onClick: () => (closeModal(), onHome()) },
+    note: el('p', { class: 'go-af__small go-af__mute', i18n: 'age.note' }),
   });
 }
 

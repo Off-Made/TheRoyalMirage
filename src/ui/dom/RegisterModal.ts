@@ -10,12 +10,17 @@
  *   3. Controlla la tua email: link oppure codice di 8 cifre (3.2, D52).
  *
  * I dati restano finche' la finestra e' aperta: "Indietro" non perde niente.
+ *
+ * Con Google (3.3, D24, D51, D71) gli stessi due passaggi si chiamano
+ * "Completa la registrazione": in alto "Accesso con Google come ...", niente
+ * email, conferma della data di nascita prima di "Avanti" (un minorenne viene
+ * cancellato subito, D30); "Annulla" o la X cancellano l'account a meta'.
  */
 
 import { div, el, button, toggle } from './el';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
-import { showModal, closeModal } from './Modal';
+import { showModal, closeModal, confirmModal } from './Modal';
 import { checkRow } from './checkRow';
 import { noSpaces } from './noSpaces';
 import {
@@ -31,6 +36,7 @@ import {
   usernameFormatOk,
 } from '@/cloud/registerRules';
 import type { SignUpData, SignUpResult, UsernameStatus, VerifyResult } from '@/cloud/register';
+import type { CompleteGoogleResult, GoogleInfo } from '@/cloud/session';
 import { openCodeScreen } from './CodeScreen';
 import { guidelinesGuard, type GuidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
 
@@ -51,6 +57,16 @@ export interface RegisterHandlers {
   /** Informativa e termini (fase 4): per ora "in arrivo". */
   onPrivacy: () => void;
   onTerms: () => void;
+  /** Con Google (3.3): fine di "Completa la registrazione". */
+  completeGoogle?: (d: { first: string; last: string; birthDate: string; username: string; password: string; lang: string; birthdayEmails: boolean }) => Promise<CompleteGoogleResult>;
+  /** "Annulla" o la X: via l'account Google a meta' (D71). */
+  onGoogleCancel?: () => void;
+  /** Profilo creato: card "Benvenuto". */
+  onGoogleDone?: (username: string) => void;
+  /** "Registrati con Google" (3.3): va alla pagina di Google. */
+  onGoogleStart?: () => void;
+  /** Minorenne: account gia' cancellato, card della bozza 15. */
+  onUnderage?: () => void;
 }
 
 interface State {
@@ -72,7 +88,22 @@ interface State {
   /** Quale gruppo di 3 suggerimenti si vede (0, 1, 2). */
   page: number;
   own: string;
+  /** Con Google: chi e' entrato (3.3). */
+  google?: GoogleInfo;
+  /** Si passa a un'altra finestra della registrazione: la X della vecchia non annulla. */
+  moving?: boolean;
 }
+
+const GOOGLE_ERRORS: Record<Exclude<CompleteGoogleResult, 'ok' | 'underage'>, TranslationKey> = {
+  username_taken: 'reg.own.taken',
+  username_reserved: 'reg.own.taken',
+  username_offensive: 'reg.own.bad',
+  username_format: 'reg.own.format',
+  name_format: 'reg.err.name',
+  birth_date_format: 'reg.err.birth',
+  weak: 'reg.err.weak',
+  unavailable: 'reg.err.unavailable',
+};
 
 const SIGNUP_ERRORS: Record<Exclude<SignUpResult, 'ok'>, TranslationKey> = {
   weak_password: 'reg.err.weak',
@@ -110,13 +141,54 @@ export function field(labelKey: TranslationKey, control: Node, hint?: HTMLElemen
   return el('label', { class: 'go-af__field' }, el('span', { class: 'go-af__label', i18n: labelKey }), control, hint ?? null);
 }
 
+/**
+ * Con Google (3.3): il "?" accanto a "Password". Passandoci sopra (computer) o
+ * premendolo compare una piccola card: perche' serve una password.
+ */
+function withWhy(f: HTMLElement): HTMLElement {
+  const tip = el('span', { class: 'go-why__tip', attrs: { role: 'tooltip' } }, el('b', { i18n: 'reg.g.whyTitle' }), el('span', { i18n: 'reg.g.pwHint' }));
+  const btn = el('button', { class: 'go-why', attrs: { type: 'button', 'aria-label': t('reg.g.whyTitle'), 'aria-expanded': 'false' } }, el('span', { text: '?', attrs: { 'aria-hidden': true } }), tip);
+  btn.addEventListener('click', (e) => {
+    // Dentro l'etichetta del campo: il clic non deve finire nella casella.
+    e.preventDefault();
+    e.stopPropagation();
+    const open = btn.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', String(open));
+  });
+  btn.addEventListener('blur', () => {
+    btn.classList.remove('is-open');
+    btn.setAttribute('aria-expanded', 'false');
+  });
+  // La traduzione riscrive il testo dell'etichetta: il testo va in un pezzo a parte.
+  const label = f.querySelector<HTMLElement>('.go-af__label');
+  if (label) {
+    const key = label.dataset.i18n;
+    const text = el('span', { text: label.textContent ?? '' });
+    if (key) {
+      text.dataset.i18n = key;
+      delete label.dataset.i18n;
+    }
+    label.replaceChildren(text, btn);
+  }
+  // Il campo non e' piu' un <label>: dentro un <label> il "?" si "accenderebbe"
+  // passando sopra tutta la casella (e un clic sull'etichetta aprirebbe la card).
+  const box = div('go-af__field');
+  box.append(...f.childNodes);
+  const input = box.querySelector('input');
+  if (input && key(label)) input.setAttribute('aria-label', t(key(label)!));
+  return box;
+}
+
+const key = (label: HTMLElement | null) => (label?.querySelector<HTMLElement>('[data-i18n]')?.dataset.i18n ?? null) as TranslationKey | null;
+
 /** Campo con la spunta verde dentro (e, per le password, l'occhio per mostrarla). */
 export function wrap(i: HTMLInputElement, eye = false): HTMLElement {
   const w = div('go-af__wrap', i);
   if (eye) {
     const b = el('button', {
       class: 'go-af__eye',
-      attrs: { type: 'button', 'aria-label': t('login.showPassword'), 'aria-pressed': 'false' },
+      // Tab passa dalla password alla casella dopo, non all'occhio (Mirko, 22/12).
+      attrs: { type: 'button', tabindex: '-1', 'aria-label': t('login.showPassword'), 'aria-pressed': 'false' },
       text: '👁',
       on: {
         click: () => {
@@ -156,6 +228,34 @@ export function openRegister(h: RegisterHandlers): void {
 }
 
 /** "Controlla la tua email" da solo, per un'email gia' registrata (link scaduto, 3.2). */
+/** "Completa la registrazione" con Google (3.3, bozza 14). */
+export function openGoogleComplete(info: GoogleInfo, h: RegisterHandlers): void {
+  const st = emptyState();
+  st.google = info;
+  st.first = info.first;
+  st.last = info.last;
+  st.email = info.email;
+  st.guard = guidelinesGuard({ source: 'signup', names: () => ({ first: st.first || null, last: st.last || null }), report: (d) => h.report(d) });
+  step1(st, h);
+}
+
+/** Con Google: la X (o la chiusura) di una finestra della registrazione annulla tutto. */
+function onClose(st: State, h: RegisterHandlers): (() => void) | undefined {
+  if (!st.google) return undefined;
+  return () => {
+    if (st.moving) {
+      st.moving = false;
+      return;
+    }
+    h.onGoogleCancel?.();
+  };
+}
+
+/** Si cambia finestra (passaggio, conferma della data, fine): la X non deve annullare. */
+function move(st: State): void {
+  if (st.google) st.moving = true;
+}
+
 export function openCheckEmail(email: string, h: RegisterHandlers): void {
   step3({ ...emptyState(), email }, h);
 }
@@ -190,7 +290,8 @@ function step1(st: State, h: RegisterHandlers): void {
   const month = input({ inputmode: 'numeric', maxlength: '2', placeholder: t('reg.month'), autocomplete: 'bday-month', 'aria-label': t('reg.month') }, st.month);
   const year = input({ inputmode: 'numeric', maxlength: '4', placeholder: t('reg.year'), autocomplete: 'bday-year', 'aria-label': t('reg.year') }, st.year);
   const birthH = hint();
-  setHint(birthH, 'reg.birthHint');
+  const birthHintKey: TranslationKey = st.google ? 'reg.g.birthHint' : 'reg.birthHint';
+  setHint(birthH, birthHintKey);
   const email = input({ type: 'email', name: 'email', autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false' }, st.email);
   const emailH = hint();
   const pw = input({ type: 'password', name: 'new-password', autocomplete: 'new-password' }, st.password);
@@ -235,9 +336,9 @@ function step1(st: State, h: RegisterHandlers): void {
     const birthTouched = st.year.length === 4;
     if (birthTouched && !iso) setHint(birthH, 'reg.err.birth', 'err');
     else if (birthTouched && iso && !adult) setHint(birthH, 'reg.err.underage', 'err');
-    else setHint(birthH, 'reg.birthHint');
+    else setHint(birthH, birthHintKey);
 
-    const eOk = emailOk(st.email);
+    const eOk = st.google ? true : emailOk(st.email);
     setHint(emailH, touched.has(email) && st.email.trim() && !eOk ? 'reg.err.email' : null, 'err');
     email.classList.toggle('is-ok', eOk);
 
@@ -257,23 +358,58 @@ function step1(st: State, h: RegisterHandlers): void {
   // Data: dopo 2 cifre si passa da solo alla casella successiva.
   day.addEventListener('input', () => day.value.length === 2 && month.focus());
   month.addEventListener('input', () => month.value.length === 2 && year.focus());
+  // Data: solo numeri; con "Cancella" su una casella vuota si torna a quella prima (Mirko, 22/12).
+  for (const [box, prev] of [[day, null], [month, day], [year, month]] as const) {
+    box.addEventListener('beforeinput', (e) => {
+      if (e.data && /\D/.test(e.data)) e.preventDefault();
+    });
+    box.addEventListener('input', () => {
+      const digits = box.value.replace(/\D/g, '');
+      if (digits !== box.value) box.value = digits;
+    });
+    if (prev) {
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && box.value === '') {
+          e.preventDefault();
+          prev.focus();
+          prev.setSelectionRange(prev.value.length, prev.value.length);
+        }
+      });
+    }
+  }
 
   // Come la bozza 03: Google in alto (spento finche' non e' attivo, 3.3a), poi i campi.
   const google = button({ i18n: 'reg.google' }, { variant: 'secondary', size: 'lg', class: 'go-start__google go-af__google' });
   google.prepend(el('img', { class: 'go-start__g', attrs: { src: '/assets/brand/google-g.svg', alt: '', 'aria-hidden': true, width: 22, height: 22 } }));
-  google.disabled = true;
-  google.append(el('span', { class: 'go-start__soon', i18n: 'start.googleSoon' }));
+  if (h.onGoogleStart) {
+    google.addEventListener('click', () => h.onGoogleStart!());
+  } else {
+    google.disabled = true;
+    google.append(el('span', { class: 'go-start__soon', i18n: 'start.googleSoon' }));
+  }
 
+  // Con Google (bozza 14): chi e' entrato al posto del pulsante, niente email.
+  const g = st.google;
+  const top: Node[] = g
+    ? [
+        div(
+          'go-af__gbanner',
+          el('img', { class: 'go-start__g', attrs: { src: '/assets/brand/google-g.svg', alt: '', 'aria-hidden': true, width: 18, height: 18 } }),
+          el('span', {}, el('span', { i18n: 'reg.g.as' }), ' ', el('b', { text: g.name || g.email }), ...(g.name && g.email ? [el('span', { class: 'go-af__mute', text: ` · ${maskEmail(g.email)}` })] : []))
+        ),
+        el('p', { class: 'go-af__lead go-af__small', i18n: 'reg.g.lead' }),
+      ]
+    : [google, div('go-af__or', el('span', { i18n: 'reg.or' }))];
   const form = el(
     'form',
     { class: 'go-af', attrs: { novalidate: true } },
     stepper(1),
-    google,
-    div('go-af__or', el('span', { i18n: 'reg.or' })),
+    ...top,
     div('go-af__grid2', field('reg.first', wrap(first), firstH), field('reg.last', wrap(last), lastH)),
     el('div', { class: 'go-af__field' }, el('span', { class: 'go-af__label', i18n: 'reg.birth' }), div('go-af__date', day, month, year), birthH),
-    field('reg.email', wrap(email), emailH),
-    div('go-af__grid2 go-af__pwgrid', field('reg.password', wrap(pw, true)), field('reg.password2', wrap(pw2, true), pw2H)),
+    g ? null : field('reg.email', wrap(email), emailH),
+    // Con Google, sotto la password: a cosa serve (bozza 14).
+    div('go-af__grid2 go-af__pwgrid', g ? withWhy(field('reg.password', wrap(pw, true))) : field('reg.password', wrap(pw, true)), field('reg.password2', wrap(pw2, true), pw2H)),
     rules,
     div('go-af__consents', consent, bday)
   );
@@ -283,18 +419,28 @@ function step1(st: State, h: RegisterHandlers): void {
     if (next.disabled) return;
     st.first = cleanName(st.first);
     st.last = cleanName(st.last);
-    step2(st, h);
+    if (!g) return step2(st, h);
+    // Con Google la data si conferma: un minorenne viene cancellato subito (D30).
+    move(st);
+    void confirmModal({
+      titleKey: 'reg.g.dateTitle',
+      messageKey: 'reg.g.dateText',
+      message: t('reg.g.dateText', { date: `${st.day.padStart(2, '0')}/${st.month.padStart(2, '0')}/${st.year}` }),
+      confirmKey: 'reg.g.dateYes',
+    }).then((yes) => (yes ? step2(st, h) : step1(st, h)));
   });
 
   const footer = div(
     'go-af__foot',
-    el(
-      'span',
-      { class: 'go-af__foot-note' },
-      el('span', { i18n: 'reg.haveAccount' }),
-      ' ',
-      el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: 'reg.login', on: { click: () => (closeModal(), h.onLogin()) } })
-    ),
+    g
+      ? button({ i18n: 'menu.cancel' }, { variant: 'ghost', size: 'md', onClick: () => closeModal() })
+      : el(
+          'span',
+          { class: 'go-af__foot-note' },
+          el('span', { i18n: 'reg.haveAccount' }),
+          ' ',
+          el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: 'reg.login', on: { click: () => (closeModal(), h.onLogin()) } })
+        ),
     next
   );
   // Il pulsante sta in fondo alla finestra ma invia il modulo.
@@ -306,7 +452,7 @@ function step1(st: State, h: RegisterHandlers): void {
   applyTranslations(form);
   applyTranslations(footer);
   refresh();
-  showModal({ titleKey: 'reg.title', body: form, footer, width: 640, dismissable: false });
+  showModal({ titleKey: g ? 'reg.g.title' : 'reg.title', body: form, footer, width: 640, dismissable: false, onClose: onClose(st, h) });
   compact(form);
   window.setTimeout(() => first.focus(), 50);
 }
@@ -435,6 +581,32 @@ function step2(st: State, h: RegisterHandlers): void {
     create.disabled = true;
     createLabel.textContent = t('reg.creating');
     error.textContent = '';
+    if (st.google && h.completeGoogle) {
+      const g = await h.completeGoogle({
+        first: st.first,
+        last: st.last,
+        birthDate: birthDate(st.day, st.month, st.year)!,
+        username: st.username,
+        password: st.password,
+        lang: h.lang(),
+        birthdayEmails: st.birthdayEmails,
+      });
+      if (g === 'ok') {
+        move(st);
+        closeModal();
+        return h.onGoogleDone?.(st.username);
+      }
+      if (g === 'underage') {
+        move(st);
+        closeModal();
+        return h.onUnderage?.();
+      }
+      createLabel.textContent = t('reg.create');
+      error.textContent = t(GOOGLE_ERRORS[g]);
+      if (g === 'username_offensive') st.guard?.rejected(st.username, own);
+      refreshCreate();
+      return;
+    }
     const r = await h.signUp({
       first: st.first,
       last: st.last,
@@ -470,14 +642,14 @@ function step2(st: State, h: RegisterHandlers): void {
   );
   const footer = div(
     'go-af__foot',
-    button({ i18n: 'reg.back' }, { variant: 'ghost', size: 'md', onClick: () => step1(st, h) }),
+    button({ i18n: 'reg.back' }, { variant: 'ghost', size: 'md', onClick: () => (move(st), step1(st, h)) }),
     create
   );
   applyTranslations(body);
   applyTranslations(footer);
   renderList();
   refreshCreate();
-  showModal({ titleKey: 'reg.titleUsername', body, footer, width: 640, dismissable: false });
+  showModal({ titleKey: 'reg.titleUsername', body, footer, width: 640, dismissable: false, onClose: onClose(st, h) });
   compact(body);
   void loadSuggestions();
 }

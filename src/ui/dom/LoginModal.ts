@@ -30,7 +30,8 @@ export interface LoginHandlers {
   /** Email giusta ma non ancora confermata (3.5, proposta A): si apre "Conferma la tua email". */
   onUnconfirmed: (email: string) => void;
   /** null finche' Google non e' attivo. */
-  onGoogle: (() => void) | null;
+  /** "Continua con Google" (3.3): con la scelta di "Ricordami" fatta qui. */
+  onGoogle: ((remember: boolean) => void) | null;
 }
 
 const GOOGLE_LOGO = '/assets/brand/google-g.svg';
@@ -57,7 +58,8 @@ export function openLogin(h: LoginHandlers): void {
   noSpaces(password);
   const eye = el('button', {
     class: 'go-af__eye',
-    attrs: { type: 'button', 'aria-label': t('login.showPassword'), 'aria-pressed': 'false' },
+    // Tab passa dalla password alla casella dopo, non all'occhio (Mirko, 22/12).
+    attrs: { type: 'button', tabindex: '-1', 'aria-label': t('login.showPassword'), 'aria-pressed': 'false' },
     text: '👁',
     on: {
       click: () => {
@@ -75,7 +77,7 @@ export function openLogin(h: LoginHandlers): void {
 
   const google = button({ i18n: 'start.google' }, { variant: 'secondary', size: 'lg', class: 'go-start__google go-af__google' });
   google.prepend(el('img', { class: 'go-start__g', attrs: { src: GOOGLE_LOGO, alt: '', 'aria-hidden': true, width: 22, height: 22 } }));
-  if (h.onGoogle) google.addEventListener('click', h.onGoogle);
+  if (h.onGoogle) google.addEventListener('click', () => h.onGoogle!(remember));
   else {
     google.disabled = true;
     google.append(el('span', { class: 'go-start__soon', i18n: 'start.googleSoon' }));
