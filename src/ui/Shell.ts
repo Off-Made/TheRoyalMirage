@@ -24,7 +24,7 @@ import { installToasts, toast } from './dom/Toasts';
 import { isTutorialOpen, closeTutorial } from './dom/Tutorial';
 import { coverPage, revealPage } from './dom/PageVeil';
 import { div, el, button, setReducedMotionCheck } from './dom/el';
-import { applyTranslations, t, num, onLanguageChange } from '@/i18n';
+import { applyTranslations, t, num, onLanguageChange, getLanguage } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { bus } from '@/state/events';
 import { actions, getState, progression, modeDef, wallet, isChallengeLost, settings } from '@/state/store';
@@ -366,7 +366,7 @@ class ShellImpl {
   }
 
   private retranslate(): void {
-    document.documentElement.lang = getState().settings.language;
+    document.documentElement.lang = getLanguage();
     this.menu.retranslate();
     this.lobby.retranslate();
     applyTranslations(document);

@@ -98,3 +98,27 @@ export function duration(ms: number): string {
   const s = total % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
+
+/**
+ * Lingua scelta su questo dispositivo (3.16), in un posto a parte del browser:
+ * resta anche quando il salvataggio del gioco e' fermo (schermata iniziale
+ * senza accesso, scheda in pausa) e vince su quella di un salvataggio scaricato.
+ */
+const LANG_KEY = 'royal-mirage:lang';
+
+export function rememberLanguage(lang: Language): void {
+  try {
+    localStorage.setItem(LANG_KEY, lang);
+  } catch {
+    /* senza localStorage vale la lingua del salvataggio */
+  }
+}
+
+export function rememberedLanguage(): Language | null {
+  try {
+    const v = localStorage.getItem(LANG_KEY);
+    return v === 'it' || v === 'en' ? v : null;
+  } catch {
+    return null;
+  }
+}

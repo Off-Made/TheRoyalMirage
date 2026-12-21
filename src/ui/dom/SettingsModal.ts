@@ -11,7 +11,7 @@ import { div, el, fieldRow, toggle, slider, segmented, button } from './el';
 import { showModal, confirmModal, closeModal } from './Modal';
 import { settings, actions, store } from '@/state/store';
 import type { Language, Quality } from '@/state/settings';
-import { setLanguage, applyTranslations, getLanguage } from '@/i18n';
+import { setLanguage, applyTranslations, getLanguage, rememberLanguage } from '@/i18n';
 import {
   backupFileName,
   backupPlayerName,
@@ -88,10 +88,11 @@ export function openSettings(onLanguageChanged?: () => void): void {
             { value: 'it', label: 'Italiano' },
             { value: 'en', label: 'English' },
           ],
-          s.language,
+          getLanguage(),
           (lang) => {
             actions.updateSettings({ language: lang });
             setLanguage(lang);
+            rememberLanguage(lang);
             // Ri-etichetta sia la modale aperta sia il resto dell'interfaccia.
             applyTranslations(document);
             onLanguageChanged?.();

@@ -1,7 +1,8 @@
 /**
  * THE ROYAL MIRAGE — Una scheda alla volta con il gioco vero (2.6b, 3.15, D46).
  * Modulo leggero (niente Supabase): vale anche senza account.
- * In attesa della risposta e in pausa il gioco non scrive il salvataggio nel browser.
+ * In attesa della risposta e in pausa il gioco non scrive il salvataggio nel browser;
+ * quando la scheda gioca, a riaccenderlo e' l'account (o main.ts senza Supabase).
  */
 import { createTabLock, TAB_CHANNEL, type TabChannel, type TabLock } from './tabs';
 import { pauseSaving } from '@/state/save';
@@ -30,7 +31,9 @@ export function gameTabLock(onPaused: () => void, onActive?: () => void): TabLoc
     id,
     takeOver,
     onActive() {
-      pauseSaving(false);
+      // Non si riaccende il salvataggio qui: lo decide l'account (il regista sa
+      // chi gioca) o, senza Supabase, main.ts. Altrimenti un ricaricamento
+      // durante l'avvio scriverebbe un salvataggio vuoto "di questo dispositivo".
       onActive?.();
     },
     onPaused() {

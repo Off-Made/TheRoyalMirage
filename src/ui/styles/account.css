@@ -418,3 +418,9 @@
 .go-othertab__icon span:last-child { right: 4px; bottom: 4px; border-color: var(--gold-core); background: var(--plum-abyss); box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.35); }
 .go-othertab__title { color: var(--text-gold); }
 .go-othertab .go-btn { width: 100%; margin-top: var(--sp-3); }
+/* Schermata iniziale da telefono (3.16): in inglese "Continue with Google" e
+   "COMING SOON" non stavano nella riga e allargavano tutto il blocco */
+@media (max-width: 760px) {
+  .go-start .go-hero { min-width: 0; }
+  .go-start__google { padding-inline: var(--sp-4); }
+}

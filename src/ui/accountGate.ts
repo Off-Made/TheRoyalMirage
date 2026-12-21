@@ -28,6 +28,7 @@ import { openForgot, openNewPassword } from './dom/PasswordModals';
 import { forgetPendingEmail, linkFlow, linkRedirect, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '@/cloud/emailLink';
 import { maskEmail } from '@/cloud/registerRules';
 import { getLanguage } from '@/i18n';
+import { bus } from '@/state/events';
 import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
 import { setAccountEntry, type AvatarView } from './accountEntry';
@@ -86,6 +87,23 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (!c) throw new Error('Supabase non collegato');
     return c;
   };
+  // Lingua delle email (3.16): segue la lingua del sito. Le email le manda
+  // Supabase, che legge la lingua dai dati dell'account (D61).
+  const syncEmailLang = async () => {
+    try {
+      const c = await client();
+      const { data } = await c.auth.getSession();
+      const user = data.session?.user;
+      const lang = getLanguage();
+      if (!user || (user.user_metadata as { lang?: string } | undefined)?.lang === lang) return;
+      await c.auth.updateUser({ data: { lang } });
+    } catch {
+      /* senza rete: ci si riprova al prossimo accesso o cambio di lingua */
+    }
+  };
+  bus.on('settings:changed', (p) => {
+    if (p.language) void syncEmailLang();
+  });
   // "Segnala un errore" (3.7): alla Edge Function report-username, con l'accesso se c'e'.
   const report = async (d: import('./dom/GuidelinesBanner').ReportData): Promise<import('./dom/GuidelinesBanner').ReportResult> => {
     const cfg = (await import('@/cloud/supabase')).readCloudConfig();
@@ -285,6 +303,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     const st = sx.get();
     const name = st.profile?.displayName ?? null;
     setSettingsAccount(name && st.userId && st.profile ? settingsHooks(st.userId, st.profile.username) : null);
+    if (name && st.userId) void syncEmailLang();
     const view = name ? await avatarView(st.profile?.avatar, st.userId) : { src: null, photo: false };
     setAccountEntry(name, name ? openAccountWindow : null, view);
     shell.refreshViews();
@@ -452,6 +471,14 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       return;
     }
     director.subscribe(apply);
+  // Lingua (3.16): dopo il primo accesso (anche con progressi scaricati) resta
+  // quella di questo dispositivo, non quella del salvataggio.
+  director.subscribe((st) => {
+    if (st.kind !== 'playing') return;
+    void import('@/state/store').then(({ getState, actions: a }) => {
+      if (getState().settings.language !== getLanguage()) a.updateSettings({ language: getLanguage() });
+    });
+  });
   // Scheda in pausa (3.15): niente invii da qui.
   onTabPaused(() => director?.stop());
     // ── Pallino del salvataggio (3.12) e avvisi (3.13) ──────────────────────

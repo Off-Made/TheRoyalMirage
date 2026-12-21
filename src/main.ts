@@ -30,8 +30,9 @@ import './ui/styles/rules.css';
 import './ui/styles/account.css';
 import { installAccountGate } from './ui/accountGate';
 import { installTabGuard, tabGuardReady } from './ui/tabGuard';
+import { pauseSaving } from './state/save';
 import { isCloudEnabled } from './cloud/supabase';
-import { setLanguage } from './i18n';
+import { setLanguage, rememberedLanguage } from './i18n';
 import { gsap } from 'gsap';
 import { settings, actions, wallet, getState } from './state/store';
 
@@ -80,8 +81,12 @@ async function boot(): Promise<void> {
     // Lingua e qualita' salvate vanno applicate PRIMA di costruire qualunque
     // cosa: le etichette e le texture nascono con i valori attivi in quel momento.
     const s = settings();
-    setLanguage(s.language);
-    document.documentElement.lang = s.language;
+    // La lingua scelta su questo dispositivo vince (3.16): resta anche senza accesso.
+    const lang = rememberedLanguage() ?? s.language;
+    setLanguage(lang);
+    document.documentElement.lang = lang;
+    // Non si scrive nel salvataggio qui: su un dispositivo nuovo creerebbe un
+    // salvataggio "di questo dispositivo" e al primo accesso chiederebbe quale tenere.
     setBakeResolution(profileFor(s).bakeResolution);
     // I colori del DOM derivano dalla palette TS: vanno installati prima che
     // qualunque schermata calcoli i propri stili.
@@ -125,7 +130,10 @@ async function boot(): Promise<void> {
     // 12 secondi: con Supabase lento si apre comunque).
     if (isCloudEnabled()) status('Caricamento del tuo account');
     // Una scheda in pausa non accende l'account: mostra solo la card.
-    if ((await tab) === 'active') await Promise.race([installAccountGate(), new Promise((r) => setTimeout(r, 12_000))]);
+    const playsHere = (await tab) === 'active';
+    // Senza Supabase nessun account decide: il salvataggio si riaccende qui.
+    if (playsHere && !isCloudEnabled()) pauseSaving(false);
+    if (playsHere) await Promise.race([installAccountGate(), new Promise((r) => setTimeout(r, 12_000))]);
 
     status('Pronto');
     // Un frame di respiro perche' la prima immagine sia gia' sullo schermo
