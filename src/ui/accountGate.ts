@@ -32,6 +32,7 @@ import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
 import { setAccountEntry, type AvatarView } from './accountEntry';
 import { setSaveStatus, type SaveStatus } from './saveStatus';
+import { setSettingsAccount } from './settingsAccount';
 import { notice } from './dom/Toasts';
 import { iconUrl, type IconName } from '@/art/images';
 import { tierFor } from '@/state/progression';
@@ -254,10 +255,35 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     }
     return { src: null, photo: false };
   };
+  // Impostazioni con l'account (3.14): backup online, copie, "Cancella tutto".
+  const settingsHooks = (userId: string, username: string) => ({
+    userId,
+    username,
+    previous: async () => {
+      try {
+        const { data, error } = await (await client()).from('player_saves').select('previous_data, previous_updated_at').eq('user_id', userId).maybeSingle();
+        if (error) return 'offline' as const;
+        const row = data as { previous_data?: { wallets?: { career?: { balance?: number } } } | null; previous_updated_at?: string | null } | null;
+        const bal = row?.previous_data?.wallets?.career?.balance;
+        if (typeof bal !== 'number') return null;
+        return { balance: bal, when: row?.previous_updated_at ? Date.parse(row.previous_updated_at) : null };
+      } catch {
+        return 'offline' as const;
+      }
+    },
+    restorePrevious: async () => (await import('@/cloud/bridge')).gameRestorePrevious(await client(), userId, director?.autoSync() ?? null),
+    wipe: async (mode: 'here' | 'everywhere') => {
+      const [{ gameLeaveDeps }, { wipeEverywhere, wipeHereOnly }] = await Promise.all([import('@/cloud/bridge'), import('@/cloud/leave')]);
+      const deps = gameLeaveDeps(await client(), userId, director?.autoSync() ?? null);
+      return mode === 'here' ? wipeHereOnly(deps) : wipeEverywhere(deps);
+    },
+    describeOwner: async (owner: import('@/cloud/restore').BackupOwner) => (await import('@/cloud/bridge')).gameDescribeBackupOwner(await client(), owner),
+  });
   const refreshEntry = async () => {
     const sx = await sess();
     const st = sx.get();
     const name = st.profile?.displayName ?? null;
+    setSettingsAccount(name && st.userId && st.profile ? settingsHooks(st.userId, st.profile.username) : null);
     const view = name ? await avatarView(st.profile?.avatar, st.userId) : { src: null, photo: false };
     setAccountEntry(name, name ? openAccountWindow : null, view);
     shell.refreshViews();
@@ -389,6 +415,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         break;
       case 'signed-out':
         setAccountEntry(null, null);
+        setSettingsAccount(null);
         shell.refreshViews();
         veil.classList.add('is-hidden');
         start.show();

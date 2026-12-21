@@ -16,8 +16,6 @@ import {
   backupFileName,
   backupPlayerName,
   createBackup,
-  listSnapshots,
-  parseBackup,
   writeExtra,
   type SaveEnvelope,
 } from '@/state/backup';
@@ -25,6 +23,7 @@ import { game } from '@/core/App';
 import { toast } from './Toasts';
 import { t } from '@/i18n';
 import { markRestored } from '@/cloud/syncMeta';
+import { openBackup, openWipe } from './BackupModal';
 
 function group(titleKey: string, ...rows: Node[]): HTMLElement {
   return div('go-group', el('h3', { class: 'go-group__title', i18n: titleKey }), ...rows);
@@ -52,7 +51,7 @@ export function exportBackup(): void {
 }
 
 /** Chiede conferma e sostituisce i dati attuali con quelli di un backup. */
-async function restore(save: SaveEnvelope, extra: Record<string, string>, at: number): Promise<void> {
+export async function restoreBackup(save: SaveEnvelope, extra: Record<string, string>, at: number): Promise<void> {
   const name = backupPlayerName(save);
   const ok = await confirmModal({
     titleKey: 'settings.backupConfirmTitle',
@@ -72,44 +71,6 @@ async function restore(save: SaveEnvelope, extra: Record<string, string>, at: nu
   toast(t('settings.backupDone'), 'win');
   // Come dopo la cancellazione: ricaricare riporta ogni parte del gioco allo stato nuovo.
   setTimeout(() => location.reload(), 650);
-}
-
-/** Sceglie un file .json e lo ripristina. */
-function importBackup(): void {
-  const input = el('input', { attrs: { type: 'file', accept: '.json,application/json' } });
-  input.addEventListener('change', async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    const res = parseBackup(await file.text());
-    if (!res.ok) {
-      toast(t(res.reason === 'newer' ? 'settings.backupNewer' : 'settings.backupBad'), 'warn');
-      return;
-    }
-    await restore(res.backup.save, res.backup.extra, res.backup.exportedAt);
-  });
-  input.click();
-}
-
-/** Elenco delle copie automatiche, ognuna con il suo "Ripristina". */
-function snapshotList(): HTMLElement {
-  const snaps = listSnapshots();
-  if (snaps.length === 0) return el('p', { class: 'go-field__hint go-backup__empty', i18n: 'settings.backupNone' });
-  return el(
-    'ul',
-    { class: 'go-backup__list' },
-    ...snaps.map((s) =>
-      el(
-        'li',
-        { class: 'go-backup__item' },
-        el('span', { class: 'go-backup__date numeric', text: when(s.at) }),
-        button(t('settings.backupRestore'), {
-          variant: 'secondary',
-          size: 'sm',
-          onClick: () => void restore(s.save, s.extra, s.at),
-        })
-      )
-    )
-  );
 }
 
 export function openSettings(onLanguageChanged?: () => void): void {
@@ -246,55 +207,17 @@ export function openSettings(onLanguageChanged?: () => void): void {
     );
   }
 
-  // Sempre per ultimi: il backup dei dati e la loro cancellazione.
+  // Sempre per ultimi: il backup dei dati e la loro cancellazione (3.14: finestre a parte).
   body.append(
     group(
       'settings.backup',
       fieldRow(
-        'settings.backupExport',
-        button(t('settings.backupExportBtn'), { variant: 'secondary', size: 'sm', icon: '⬇', onClick: exportBackup }),
-        'settings.backupExportHint'
-      ),
-      fieldRow(
-        'settings.backupImport',
-        button(t('settings.backupImportBtn'), { variant: 'secondary', size: 'sm', icon: '⬆', onClick: importBackup }),
-        'settings.backupImportHint'
-      ),
-      div(
-        'go-field go-field--stack',
-        div(
-          'go-field__text',
-          el('span', { class: 'go-field__label', i18n: 'settings.backupAuto' }),
-          el('span', { class: 'go-field__hint', i18n: 'settings.backupAutoHint' })
-        ),
-        snapshotList()
+        'settings.backupOpen',
+        button({ i18n: 'settings.backupOpenBtn' }, { variant: 'secondary', size: 'sm', onClick: () => openBackup(() => openSettings(onLanguageChanged)) }),
+        'settings.backupOpenHint'
       )
     ),
-
-    group(
-      'settings.data',
-      fieldRow(
-        'settings.wipe',
-        button({ i18n: 'settings.wipe' }, {
-          variant: 'danger',
-          size: 'sm',
-          onClick: async () => {
-            const ok = await confirmModal({
-              titleKey: 'settings.wipe',
-              messageKey: 'settings.wipeConfirm',
-              confirmKey: 'settings.wipe',
-              danger: true,
-            });
-            if (!ok) return;
-            actions.wipeAll();
-            toast(t('settings.wipeDone'), 'warn');
-            // Ricaricare è il modo più affidabile di riportare OGNI parte
-            // del gioco (scene, cache, listener) allo stato iniziale.
-            setTimeout(() => location.reload(), 650);
-          },
-        })
-      )
-    )
+    group('settings.data', fieldRow('settings.wipe', button({ i18n: 'settings.wipe' }, { variant: 'danger', size: 'sm', onClick: () => openWipe() })))
   );
 
   showModal({ titleKey: 'settings.title', body, width: 760 });

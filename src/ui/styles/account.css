@@ -394,3 +394,18 @@
 .go-toast--notice { display: grid; gap: 2px; max-width: min(380px, calc(100vw - 32px)); text-align: left; }
 .go-toast__title { font-weight: 800; }
 .go-toast__action { justify-self: start; padding: 0; border: 0; background: none; font: 700 var(--fs-xs) var(--font-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* Backup e Cancella tutto (3.14, bozze 24 e 25) */
+.go-backupwin .go-acc__rows { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; }
+.go-backupwin__soon { display: inline-grid; justify-items: center; gap: 0; line-height: 1.1; }
+.go-backupwin__soon small { font-size: 10px; font-weight: 600; color: var(--text-mute); }
+.go-wipeopt { align-items: flex-start; }
+.go-wipeopt__text { display: grid; gap: 2px; }
+.go-wipeopt__text small { font-weight: 500; font-size: var(--fs-xs); color: var(--text-soft); line-height: 1.4; }
+.go-wipeopt .go-af__radio { margin-top: 2px; }
+.go-hold:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Da telefono: Esporta e Importa riempiono la riga, "Scarica i miei dati" sotto, largo come i due */
+@media (max-width: 760px) {
+  .go-backupwin .go-acc__btnrow { display: grid; grid-template-columns: 1fr 1fr; }
+  .go-backupwin .go-acc__btnrow > * { width: 100%; }
+  .go-backupwin .go-backupwin__soon { grid-column: 1 / -1; }
+}
