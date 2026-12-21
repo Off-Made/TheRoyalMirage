@@ -54,6 +54,18 @@ describe('backup su file', () => {
     expect(backupPlayerName(back.backup.save)).toBe('Mattia');
   });
 
+  it('un backup del sito di prima degli account (senza proprietario) si importa ancora', () => {
+    // Come lo esporta oggi il sito online (branch main): niente "owner".
+    const old = { format: BACKUP_FORMAT, version: 1, exportedAt: 1_766_000_000_000, save: env('Mirko', 35_240), extra: {} };
+    const r = parseBackup(JSON.stringify(old));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.backup.owner).toBeUndefined(); // nessun controllo "questo backup non e' tuo"
+    expect(r.backup.save).toEqual(env('Mirko', 35_240));
+    // Anche con una versione vecchia del salvataggio: si aggiorna quando si carica.
+    expect(parseBackup(JSON.stringify({ ...old, save: { ...env('Mirko'), version: 1 } })).ok).toBe(true);
+  });
+
   it('rifiuta file non validi o di una versione piu recente', () => {
     expect(parseBackup('non json')).toEqual({ ok: false, reason: 'json' });
     expect(parseBackup('{"format":"altro"}')).toEqual({ ok: false, reason: 'format' });
