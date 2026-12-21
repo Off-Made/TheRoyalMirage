@@ -8,6 +8,7 @@
  */
 
 import { accountDisplayName, paintAvatar } from '../accountEntry';
+import { createSaveDot } from './SaveDot';
 import { div, el } from './el';
 import { t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
@@ -86,7 +87,8 @@ export class TopBar {
       { class: 'go-topbar' },
       brand,
       el('nav', { class: 'go-topbar__nav' }, link('menu.home', 'home', handlers.onHome), link('menu.lobby', 'lobby', handlers.onLobby)),
-      div('go-topbar__right', balance, profile, settings)
+      // Pallino del salvataggio online accanto al saldo (3.12): solo con l'account.
+      div('go-topbar__right', createSaveDot(), balance, profile, settings)
     );
     this.refresh();
   }

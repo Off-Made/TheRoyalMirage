@@ -31,6 +31,8 @@ import { getLanguage } from '@/i18n';
 import { getRemember } from '@/cloud/supabase';
 import { shell } from './Shell';
 import { setAccountEntry, type AvatarView } from './accountEntry';
+import { setSaveStatus, type SaveStatus } from './saveStatus';
+import { notice } from './dom/Toasts';
 import { iconUrl, type IconName } from '@/art/images';
 import { tierFor } from '@/state/progression';
 import { progression } from '@/state/store';
@@ -422,6 +424,52 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       return;
     }
     director.subscribe(apply);
+    // ── Pallino del salvataggio (3.12) e avvisi (3.13) ──────────────────────
+    const { readSyncMeta } = await import('@/cloud/syncMeta');
+    const { syncEvents } = await import('@/cloud/syncEvents');
+    const saveStatus = (): SaveStatus => {
+      const st = director?.get();
+      if (!st) return 'hidden';
+      switch (st.kind) {
+        case 'playing':
+          if (st.sync === 'offline') return 'offline';
+          if (st.sync === 'paused-rejected') return 'problem-rejected';
+          if (st.sync === 'paused-version') return 'problem-version';
+          if (st.sync === 'stopped') return 'hidden';
+          return readSyncMeta(store).dirty ? 'saving' : 'saved';
+        case 'waiting-network':
+          return 'offline';
+        case 'problem':
+          return 'problem-rejected';
+        case 'syncing':
+        case 'choosing':
+          return 'saving';
+        default:
+          return 'hidden';
+      }
+    };
+    const paintSave = () => setSaveStatus(saveStatus());
+    director.subscribe(paintSave);
+    window.setInterval(paintSave, 1500); // le giocate nuove ("Salvataggio…") si vedono nel browser
+    // Avvisi: una volta sola per tipo di problema; "progressi scaricati" ogni volta.
+    const shown = new Set<string>();
+    const { deviceLabelIn } = await import('@/cloud/firstSync');
+    syncEvents.on((e) => {
+      paintSave();
+      if (e.kind === 'downloaded') {
+        const device = deviceLabelIn(e.device, getLanguage()) || t('save.downloadedOther');
+        notice({ title: t('save.downloadedTitle', { device }), text: t('save.downloadedText'), kind: 'win' });
+        shell.refreshViews();
+        return;
+      }
+      if (shown.has(e.problem)) return;
+      shown.add(e.problem);
+      if (e.problem === 'rejected') {
+        notice({ title: t('save.rejectedTitle'), text: t('save.rejectedShort'), kind: 'warn', action: { label: t('save.whatMeans'), onClick: () => void import('./dom/SaveDot').then((m) => m.openSaveDetails('problem-rejected')) } });
+      } else {
+        notice({ title: t('save.versionTitle'), text: t('save.versionShort'), kind: 'info', action: { label: t('save.reload'), onClick: () => location.reload() } });
+      }
+    });
     await director.start();
     apply(director.get());
     // All'apertura si aspetta anche il primo accesso, se c'e' gia' un account.

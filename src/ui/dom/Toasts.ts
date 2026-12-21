@@ -28,10 +28,27 @@ function ensureHost(): HTMLElement {
 }
 
 export function toast(text: string, kind: Kind = 'info', ms = 3200): void {
+  show(el('div', { class: `go-toast go-toast--${kind}`, text }), ms);
+}
+
+/**
+ * Avviso con titolo in grassetto, testo e (facoltativo) un collegamento,
+ * come nella bozza 21 (avvisi del salvataggio online, 3.13).
+ */
+export function notice(o: { title: string; text: string; kind?: Kind; action?: { label: string; onClick: () => void }; ms?: number }): void {
+  const node = el(
+    'div',
+    { class: `go-toast go-toast--${o.kind ?? 'info'} go-toast--notice` },
+    el('b', { class: 'go-toast__title', text: o.title }),
+    el('span', { class: 'go-toast__text', text: o.text }),
+    o.action ? el('button', { class: 'go-link go-toast__action', attrs: { type: 'button' }, text: o.action.label, on: { click: o.action.onClick } }) : null
+  );
+  show(node, o.ms ?? 7000);
+}
+
+function show(node: HTMLElement, ms: number): void {
   const h = ensureHost();
   while (h.children.length >= MAX_VISIBLE) h.firstElementChild?.remove();
-
-  const node = el('div', { class: `go-toast go-toast--${kind}`, text });
   h.append(node);
 
   let gone = false;

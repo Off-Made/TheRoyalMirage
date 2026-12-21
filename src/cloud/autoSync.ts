@@ -48,6 +48,8 @@ export interface AutoSyncDeps extends FirstSyncDeps {
   onProblem?(problem: AutoSyncProblem, status: string): void;
   /** Ogni cambio di stato, per l'interfaccia (fase 3). */
   onState?(state: AutoSyncState): void;
+  /** Progressi scaricati in silenzio da un altro dispositivo (avviso del 3.13). */
+  onDownloaded?(device: string | null): void;
   /** Ascolta scheda visibile/nascosta; restituisce la funzione per smettere. */
   watchVisibility?(cb: (visible: boolean) => void): () => void;
   /** Il browser dice di essere senza rete? (navigator.onLine) */
@@ -142,6 +144,7 @@ export function createAutoSync(input: AutoSyncDeps): AutoSync {
       r = { action: 'offline', status: 'offline' };
     }
     if (state === 'choosing') set(r.status === 'offline' ? 'offline' : 'running');
+    if (r.status === 'ok' && r.action === 'download') deps.onDownloaded?.(r.device ?? null);
     return r.status === 'ok' ? `resolved:${r.action}` : r.status;
   };
 

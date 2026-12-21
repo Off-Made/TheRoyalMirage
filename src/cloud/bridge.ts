@@ -5,6 +5,7 @@
  * collegheranno le schermate della fase 3, che passeranno anche la finestra di
  * scelta (`choose`).
  */
+import { syncEvents } from './syncEvents';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { actions } from '@/state/store';
 import { createBackup, removeSnapshotsOf, takeSnapshot, writeExtra } from '@/state/backup';
@@ -82,7 +83,7 @@ export function gameAutoSync(
   config: { url: string; key: string },
   userId: string,
   choose: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'>,
-  ui: Pick<AutoSyncDeps, 'onProblem' | 'onState'> = {},
+  ui: Pick<AutoSyncDeps, 'onProblem' | 'onState' | 'onDownloaded'> = {},
 ): AutoSync {
   let token: string | null = null;
   void client.auth.getSession().then(({ data }) => {
@@ -245,7 +246,13 @@ export async function createGameDirector(
     pauseSaving,
     choose,
     firstSync: (userId, ask) => gameFirstSync(client, userId, ask),
-    makeAutoSync: (userId, onState) => gameAutoSync(client, config, userId, choose, { onState }),
+    makeAutoSync: (userId, onState) =>
+      gameAutoSync(client, config, userId, choose, {
+        onState,
+        // Avvisi per l'interfaccia (3.13).
+        onProblem: (problem, status) => syncEvents.emit({ kind: 'problem', problem, status }),
+        onDownloaded: (device) => syncEvents.emit({ kind: 'downloaded', device }),
+      }),
     leaveDeps: (userId, auto) => gameLeaveDeps(client, userId, auto),
     watchNetwork(cb) {
       const on = () => cb(true);

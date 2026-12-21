@@ -91,6 +91,8 @@ export interface FirstSyncResult {
   action: Action | 'offline';
   /** ok | rejected_* | conflict | version_older | error ... */
   status: string;
+  /** Dopo uno scaricamento: il dispositivo da cui arrivano i progressi (3.13). */
+  device?: string | null;
 }
 
 // --- La regola -------------------------------------------------------------------
@@ -231,7 +233,7 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
       return { action, status: 'ok' };
 
     case 'download':
-      return { action, status: download(cloud!) };
+      return { action, status: download(cloud!), device: cloud!.extra?.[DEVICE_EXTRA_KEY] ?? null };
 
     case 'create': {
       if (!deps.readLocal()) deps.resetLocal();

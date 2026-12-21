@@ -369,3 +369,28 @@
 .go-layer__tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .go-layer__tag { padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid rgba(var(--loss-core-rgb), 0.5); background: rgba(var(--loss-core-rgb), 0.08); color: var(--loss-light); font: 700 var(--fs-xs) var(--font-ui); text-decoration: line-through; }
 .go-layer__textarea { min-height: 96px; resize: vertical; padding: var(--sp-3); line-height: 1.5; font: inherit; }
+/* Pallino del salvataggio accanto al saldo (3.12, bozza 20) */
+.go-savedot { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; flex: none; }
+.go-savedot[hidden] { display: none; }
+.go-savedot:focus-visible { outline: 2px solid var(--gold-core); outline-offset: 2px; }
+.go-savedot__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--text-mute); box-shadow: 0 0 0 3px rgba(var(--plum-abyss-rgb), 0.6); }
+.go-savedot__dot.is-saved { background: var(--win-core); box-shadow: 0 0 0 3px rgba(var(--win-core-rgb), 0.18), 0 0 10px rgba(var(--win-core-rgb), 0.6); }
+.go-savedot__dot.is-saving { background: var(--gold-core); box-shadow: 0 0 0 3px rgba(var(--gold-core-rgb), 0.18), 0 0 10px rgba(var(--gold-core-rgb), 0.6); animation: go-savedot-blink 1s ease-in-out infinite; }
+.go-savedot__dot.is-offline { background: var(--text-mute); }
+.go-savedot__dot.is-problem { background: var(--loss-core); box-shadow: 0 0 0 3px rgba(var(--loss-core-rgb), 0.2), 0 0 10px rgba(var(--loss-core-rgb), 0.7); }
+.go-savedot__dot--big { width: 22px; height: 22px; }
+@keyframes go-savedot-blink { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .go-savedot__dot.is-saving { animation: none; } }
+/* Da computer, passandoci sopra: lo stato e «Premi il pallino per i dettagli» */
+.go-savedot__tip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 30; display: none; gap: 2px; min-width: max-content; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--border-soft); background: var(--plum-lifted); box-shadow: 0 12px 30px rgba(var(--plum-abyss-rgb), 0.6); transform: translateX(-50%); text-align: center; pointer-events: none; }
+.go-savedot__tiplabel { font: 800 var(--fs-sm) var(--font-ui); color: var(--text-strong); white-space: nowrap; }
+.go-savedot__tip.is-saved .go-savedot__tiplabel { color: var(--win-light); }
+.go-savedot__tip.is-saving .go-savedot__tiplabel { color: var(--gold-light); }
+.go-savedot__tip.is-problem .go-savedot__tiplabel { color: var(--loss-light); }
+.go-savedot__tip small { font-size: var(--fs-xs); color: var(--text-mute); white-space: nowrap; }
+@media (hover: hover) { .go-savedot:hover .go-savedot__tip, .go-savedot:focus-visible .go-savedot__tip { display: grid; } }
+.go-savecard-info { gap: var(--sp-3); }
+/* Avvisi con titolo e collegamento (3.13, bozza 21) */
+.go-toast--notice { display: grid; gap: 2px; max-width: min(380px, calc(100vw - 32px)); text-align: left; }
+.go-toast__title { font-weight: 800; }
+.go-toast__action { justify-self: start; padding: 0; border: 0; background: none; font: 700 var(--fs-xs) var(--font-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
