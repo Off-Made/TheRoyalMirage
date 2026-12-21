@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PROFILE_CACHE_KEY, createSession, type SessionClient, type SessionDeps, type SessionState } from '../src/cloud/session';
-import { REMEMBER_KEY, getRemember, rememberStorage, setRemember } from '../src/cloud/supabase';
+import { REMEMBER_KEY, SHORT_SESSION_KEY, SHORT_SESSION_MS, getRemember, keepShortSession, rememberStorage, setRemember } from '../src/cloud/supabase';
 
 // --- Archivi finti (localStorage / sessionStorage) -------------------------------------
 
@@ -300,6 +300,77 @@ describe('archivio della sessione: "Ricordami" (D26)', () => {
     // la copia "ricordata" viene tolta: niente sessioni doppie
     expect(local.getItem('sb-session')).toBeNull();
     expect(store.getItem('sb-session')).toBe('B');
+  });
+
+  describe('«Ricordami» spento: rientro breve (3.4b)', () => {
+    const MIN = 60_000;
+    function setup() {
+      const local = memoryStorage();
+      let t = 1_000_000;
+      setRemember(false, local);
+      const tab = () => rememberStorage(local, memoryStorage(), () => t); // ogni scheda ha il suo sessionStorage
+      return { local, tab, at: (ms: number) => (t = ms), now: () => t };
+    }
+
+    it('chiudi la scheda e la riapri dopo 5 minuti: sei ancora dentro', () => {
+      const s = setup();
+      s.tab().setItem('sb-session', 'A');
+      s.at(s.now() + 5 * MIN);
+      expect(s.tab().getItem('sb-session')).toBe('A');
+    });
+
+    it('dopo 15 minuti dalla chiusura: fuori, e la copia si cancella', () => {
+      const s = setup();
+      s.tab().setItem('sb-session', 'A');
+      s.at(s.now() + SHORT_SESSION_MS + 1);
+      expect(s.tab().getItem('sb-session')).toBeNull();
+      expect(s.local.getItem(SHORT_SESSION_KEY)).toBeNull();
+    });
+
+    it('i 15 minuti si contano dalla chiusura: un\'ora di gioco non li consuma', () => {
+      const s = setup();
+      const open = s.tab();
+      open.setItem('sb-session', 'A');
+      for (let i = 1; i <= 60; i++) {
+        s.at(s.now() + MIN);
+        keepShortSession(s.local, s.now()); // il sito e' aperto: si rinnova ogni minuto
+      }
+      s.at(s.now() + 10 * MIN); // chiusa da 10 minuti
+      expect(s.tab().getItem('sb-session')).toBe('A');
+    });
+
+    it('il rinnovo del token aggiorna anche la copia', () => {
+      const s = setup();
+      const open = s.tab();
+      open.setItem('sb-session', 'A');
+      open.setItem('sb-session', 'B');
+      expect(s.tab().getItem('sb-session')).toBe('B');
+    });
+
+    it('«Esci» cancella subito anche la copia', () => {
+      const s = setup();
+      const open = s.tab();
+      open.setItem('sb-session', 'A');
+      open.removeItem('sb-session');
+      expect(s.local.getItem(SHORT_SESSION_KEY)).toBeNull();
+      expect(s.tab().getItem('sb-session')).toBeNull();
+    });
+
+    it('con «Ricordami» acceso la copia a tempo non serve e sparisce', () => {
+      const s = setup();
+      s.tab().setItem('sb-session', 'A');
+      setRemember(true, s.local);
+      s.tab().setItem('sb-session', 'B');
+      expect(s.local.getItem(SHORT_SESSION_KEY)).toBeNull();
+      expect(s.local.getItem('sb-session')).toBe('B');
+    });
+
+    it('copia rovinata: ignorata e cancellata', () => {
+      const s = setup();
+      s.local.setItem(SHORT_SESSION_KEY, '{boh');
+      expect(s.tab().getItem('sb-session')).toBeNull();
+      expect(s.local.getItem(SHORT_SESSION_KEY)).toBeNull();
+    });
   });
 
   it('uscendo si cancella da tutti e due', () => {
