@@ -69,6 +69,14 @@ class AudioManagerImpl {
   }
 
   private lastVolumes = '';
+  private hushed = false;
+
+  /** Scheda in pausa (3.15): silenzio fino al ricaricamento, senza toccare le impostazioni. */
+  hush(): void {
+    this.hushed = true;
+    this.lastVolumes = '';
+    this.syncVolumes();
+  }
 
   private syncVolumes(): void {
     if (!this.started) return;
@@ -77,7 +85,7 @@ class AudioManagerImpl {
     // passano gia' attraverso. Prima i figli portavano `master × proprio` e
     // il master lo moltiplicava di nuovo, quindi ai valori predefiniti la
     // musica suonava a 0,75 × 0,75 invece che a 0,75.
-    const master = s.muted ? 0 : s.volumeMaster;
+    const master = s.muted || this.hushed ? 0 : s.volumeMaster;
     const key = `${master}|${s.volumeMusic}|${s.volumeSfx}`;
     // Lo store notifica a ogni puntata: senza questa guardia ogni giocata
     // cancellerebbe le rampe programmate sui bus (e le dissolvenze musicali).

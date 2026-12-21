@@ -29,6 +29,7 @@ import './ui/styles/hud.css';
 import './ui/styles/rules.css';
 import './ui/styles/account.css';
 import { installAccountGate } from './ui/accountGate';
+import { installTabGuard, tabGuardReady } from './ui/tabGuard';
 import { isCloudEnabled } from './cloud/supabase';
 import { setLanguage } from './i18n';
 import { gsap } from 'gsap';
@@ -74,6 +75,8 @@ function fatal(message: string, detail?: unknown): void {
 
 async function boot(): Promise<void> {
   try {
+    // Una scheda alla volta (3.15): si chiede subito se un'altra scheda gioca gia'.
+    const tab = installTabGuard();
     // Lingua e qualita' salvate vanno applicate PRIMA di costruire qualunque
     // cosa: le etichette e le texture nascono con i valori attivi in quel momento.
     const s = settings();
@@ -121,13 +124,15 @@ async function boot(): Promise<void> {
     // La schermata di avvio aspetta che si sappia cosa mostrare (al massimo
     // 12 secondi: con Supabase lento si apre comunque).
     if (isCloudEnabled()) status('Caricamento del tuo account');
-    await Promise.race([installAccountGate(), new Promise((r) => setTimeout(r, 12_000))]);
+    // Una scheda in pausa non accende l'account: mostra solo la card.
+    if ((await tab) === 'active') await Promise.race([installAccountGate(), new Promise((r) => setTimeout(r, 12_000))]);
 
     status('Pronto');
     // Un frame di respiro perche' la prima immagine sia gia' sullo schermo
     // quando la schermata di boot sfuma: altrimenti si vede un nero.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     bootEl?.classList.add('done');
+    tabGuardReady();
   } catch (err) {
     fatal(
       'Il renderer grafico non e’ disponibile. Serve un browser con WebGL2 (Chrome, Edge o Firefox aggiornati).',

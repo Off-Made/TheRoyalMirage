@@ -33,6 +33,7 @@ import { shell } from './Shell';
 import { setAccountEntry, type AvatarView } from './accountEntry';
 import { setSaveStatus, type SaveStatus } from './saveStatus';
 import { setSettingsAccount } from './settingsAccount';
+import { onTabPaused } from './tabGuard';
 import { notice } from './dom/Toasts';
 import { iconUrl, type IconName } from '@/art/images';
 import { tierFor } from '@/state/progression';
@@ -451,6 +452,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       return;
     }
     director.subscribe(apply);
+  // Scheda in pausa (3.15): niente invii da qui.
+  onTabPaused(() => director?.stop());
     // ── Pallino del salvataggio (3.12) e avvisi (3.13) ──────────────────────
     const { readSyncMeta } = await import('@/cloud/syncMeta');
     const { syncEvents } = await import('@/cloud/syncEvents');

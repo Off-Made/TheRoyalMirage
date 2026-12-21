@@ -38,16 +38,45 @@ function bus() {
   return { channel, deliver };
 }
 
-function tab(b: ReturnType<typeof bus>, id: string, at: number) {
+/** Timer finti: scadono quando lo dice il test (come i 300 ms dell'attesa). */
+function clock() {
+  let timers: (() => void)[] = [];
+  return {
+    setTimer: (cb: () => void) => (timers.push(cb), timers.length),
+    clearTimer: () => {},
+    /** Passa l'attesa: scadono i timer di chi aspetta ancora. */
+    elapse: () => {
+      const t = timers;
+      timers = [];
+      for (const cb of t) cb();
+    },
+  };
+}
+
+function tab(b: ReturnType<typeof bus>, c: ReturnType<typeof clock>, id: string, at: number, takeOver = false) {
   const events: string[] = [];
   const lock = createTabLock({
     channel: b.channel(),
     id,
     now: () => at,
+    setTimer: c.setTimer,
+    clearTimer: c.clearTimer,
+    takeOver,
+    onActive: () => void events.push('active'),
     onPaused: () => void events.push('paused'),
     reload: () => void events.push('reload'),
   });
   return { lock, events };
+}
+
+/** Apre una scheda e lascia passare l'attesa della risposta. */
+function open(b: ReturnType<typeof bus>, c: ReturnType<typeof clock>, id: string, at: number, takeOver = false) {
+  const t = tab(b, c, id, at, takeOver);
+  t.lock.start();
+  b.deliver();
+  c.elapse();
+  b.deliver();
+  return t;
 }
 
 beforeEach(() => {
@@ -55,116 +84,122 @@ beforeEach(() => {
   pauseSaving(false);
 });
 
-describe('una scheda alla volta', () => {
-  it('una scheda sola: gioca come sempre', () => {
+describe('una scheda alla volta (resta a giocare quella già aperta, D46)', () => {
+  it('una scheda sola: nessuno risponde, gioca', () => {
     const b = bus();
-    const a = tab(b, 'a', 1);
+    const c = clock();
+    const a = tab(b, c, 'a', 1);
     a.lock.start();
+    expect(a.lock.get()).toBe('asking');
+    expect(a.lock.isActive()).toBe(false); // mentre chiede non salva
     b.deliver();
+    c.elapse();
     expect(a.lock.get()).toBe('active');
-    expect(a.lock.isActive()).toBe(true);
+    expect(a.events).toEqual(['active']);
   });
 
-  it('apri una seconda scheda: la prima va in pausa, la nuova gioca', () => {
+  it('apri una seconda scheda: la prima continua, la nuova mostra la card', () => {
     const b = bus();
-    const a = tab(b, 'a', 1);
-    a.lock.start();
-    b.deliver();
-    const n = tab(b, 'b', 2);
-    n.lock.start();
+    const c = clock();
+    const a = open(b, c, 'a', 1);
+    const n = open(b, c, 'b', 2);
+    expect(a.lock.get()).toBe('active');
+    expect(a.events).toEqual(['active']);
+    expect(n.lock.get()).toBe('paused');
+    expect(n.events).toEqual(['paused']);
+  });
+
+  it('"Gioca qui" nella nuova: si ricarica, prende il gioco, la vecchia va in pausa', () => {
+    const b = bus();
+    const c = clock();
+    const a = open(b, c, 'a', 1);
+    const n = open(b, c, 'b', 2);
+    n.lock.playHere();
+    expect(n.events).toEqual(['paused', 'reload']);
+    n.lock.stop(); // la pagina si ricarica
+    const ricaricata = tab(b, c, 'b2', 3, true);
+    ricaricata.lock.start();
+    expect(ricaricata.lock.get()).toBe('active'); // non chiede: prende subito
     b.deliver();
     expect(a.lock.get()).toBe('paused');
-    expect(a.events).toEqual(['paused']);
-    expect(n.lock.get()).toBe('active');
-    expect(n.events).toEqual([]);
+    expect(a.events).toEqual(['active', 'paused']);
   });
 
-  it('tre schede: gioca solo l ultima', () => {
+  it('e poi "Gioca qui" nella vecchia: torna lei', () => {
     const b = bus();
-    const tabs = [tab(b, 'a', 1), tab(b, 'b', 2), tab(b, 'c', 3)];
-    for (const t of tabs) {
-      t.lock.start();
-      b.deliver();
-    }
-    expect(tabs.map((t) => t.lock.get())).toEqual(['paused', 'paused', 'active']);
+    const c = clock();
+    const a = open(b, c, 'a', 1);
+    open(b, c, 'b', 2).lock.stop();
+    const b2 = tab(b, c, 'b2', 3, true);
+    b2.lock.start();
+    b.deliver();
+    a.lock.stop();
+    const a2 = tab(b, c, 'a2', 4, true);
+    a2.lock.start();
+    b.deliver();
+    expect(a2.lock.get()).toBe('active');
+    expect(b2.lock.get()).toBe('paused');
+  });
+
+  it('tre schede: gioca la prima, le altre due mostrano la card', () => {
+    const b = bus();
+    const c = clock();
+    const tabs = [open(b, c, 'a', 1), open(b, c, 'b', 2), open(b, c, 'c', 3)];
+    expect(tabs.map((t) => t.lock.get())).toEqual(['active', 'paused', 'paused']);
+  });
+
+  it('la scheda che giocava è stata chiusa: la nuova gioca subito, senza card', () => {
+    const b = bus();
+    const c = clock();
+    const a = open(b, c, 'a', 1);
+    const n = open(b, c, 'b', 2); // in pausa
+    a.lock.stop(); // chiusa
+    const nuova = open(b, c, 'c', 3);
+    expect(nuova.lock.get()).toBe('active'); // la scheda in pausa non risponde
+    expect(n.lock.get()).toBe('paused');
   });
 
   it('due schede aperte nello stesso istante: ne gioca una sola', () => {
     const b = bus();
-    const x = tab(b, 'x', 5);
-    const y = tab(b, 'y', 5);
+    const c = clock();
+    const x = tab(b, c, 'x', 5);
+    const y = tab(b, c, 'y', 5);
     x.lock.start();
-    y.lock.start(); // nessuna delle due ha ancora ricevuto l'altra
+    y.lock.start();
+    b.deliver(); // nessuna gioca ancora: nessuna risponde
+    c.elapse(); // entrambe prendono il gioco
     b.deliver();
     expect([x.lock.get(), y.lock.get()].sort()).toEqual(['active', 'paused']);
     expect(y.lock.get()).toBe('active'); // a parita' di orario vince il codice piu' alto
   });
 
-  it('un reclamo vecchio arrivato in ritardo non ruba il gioco', () => {
+  it('una risposta per un\'altra scheda non mette in pausa chi chiede', () => {
     const b = bus();
-    const vecchia = tab(b, 'a', 1);
-    const nuova = tab(b, 'b', 9);
-    nuova.lock.start();
-    b.deliver();
-    vecchia.lock.start(); // reclamo con orario piu' vecchio
-    b.deliver();
-    expect(nuova.lock.get()).toBe('active');
-    expect(vecchia.lock.get()).toBe('paused');
-  });
-
-  it('"Gioca qui" ricarica la scheda in pausa', () => {
-    const b = bus();
-    const a = tab(b, 'a', 1);
+    const c = clock();
+    const a = tab(b, c, 'a', 1);
     a.lock.start();
-    const n = tab(b, 'b', 2);
-    n.lock.start();
+    b.channel().postMessage({ type: 'busy', id: 'z', to: 'qualcun-altro' });
     b.deliver();
-    a.lock.playHere();
-    expect(a.events).toEqual(['paused', 'reload']);
-  });
-
-  it('dopo "Gioca qui" (scheda ricaricata) e la vecchia scheda nuova che va in pausa', () => {
-    const b = bus();
-    const a = tab(b, 'a', 1);
-    a.lock.start();
-    const n = tab(b, 'b', 2);
-    n.lock.start();
-    b.deliver();
-    a.lock.stop(); // la pagina si ricarica: la vecchia istanza sparisce
-    const ricaricata = tab(b, 'a2', 3);
-    ricaricata.lock.start();
-    b.deliver();
-    expect(ricaricata.lock.get()).toBe('active');
-    expect(n.lock.get()).toBe('paused');
-  });
-
-  it('una scheda in pausa non reclama piu niente', () => {
-    const b = bus();
-    const a = tab(b, 'a', 1);
-    a.lock.start();
-    const n = tab(b, 'b', 2);
-    n.lock.start();
-    b.deliver();
-    const c = tab(b, 'c', 3);
-    c.lock.start();
-    b.deliver();
-    expect([a.lock.get(), n.lock.get(), c.lock.get()]).toEqual(['paused', 'paused', 'active']);
-    expect(a.events).toEqual(['paused']); // non e' stata "rimessa in pausa" due volte
+    c.elapse();
+    expect(a.lock.get()).toBe('active');
   });
 
   it('browser senza canale tra le schede: si gioca come oggi', () => {
-    const lock = createTabLock({ channel: null, id: 'a', reload: () => {} });
+    const events: string[] = [];
+    const lock = createTabLock({ channel: null, id: 'a', reload: () => {}, onActive: () => void events.push('active') });
     lock.start();
     expect(lock.isActive()).toBe(true);
+    expect(events).toEqual(['active']);
   });
 
   it('messaggi strani sul canale: ignorati', () => {
     const b = bus();
-    const a = tab(b, 'a', 1);
-    a.lock.start();
+    const c = clock();
+    const a = open(b, c, 'a', 1);
     const ch = b.channel();
     ch.postMessage({ type: 'boh' } as unknown as TabMessage);
     ch.postMessage({ type: 'claim', id: 7, at: 99 } as unknown as TabMessage);
+    ch.postMessage({ type: 'busy', id: 'z' } as unknown as TabMessage);
     b.deliver();
     expect(a.lock.get()).toBe('active');
   });

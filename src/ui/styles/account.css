@@ -409,3 +409,12 @@
   .go-backupwin .go-acc__btnrow > * { width: 100%; }
   .go-backupwin .go-backupwin__soon { grid-column: 1 / -1; }
 }
+/* Il gioco è aperto in un'altra scheda (3.15, bozza 27) */
+.go-othertab-modal .go-panel__head { display: none; }
+.go-othertab { padding-top: var(--sp-4); }
+.go-othertab__icon { position: relative; width: 96px; height: 76px; margin: 0 auto var(--sp-2); }
+.go-othertab__icon span { position: absolute; width: 62px; height: 44px; border-radius: 8px; border: 2px solid var(--text-mute); }
+.go-othertab__icon span:first-child { left: 4px; top: 4px; opacity: 0.7; }
+.go-othertab__icon span:last-child { right: 4px; bottom: 4px; border-color: var(--gold-core); background: var(--plum-abyss); box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.35); }
+.go-othertab__title { color: var(--text-gold); }
+.go-othertab .go-btn { width: 100%; margin-top: var(--sp-3); }
