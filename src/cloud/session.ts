@@ -423,6 +423,27 @@ export function createSession(deps: SessionDeps) {
       await apply(null);
     },
 
+    /**
+     * "Sono ancora dentro?" (3.17, P1): chiede a Supabase se l'accesso vale
+     * ancora. "revoked" = qualcuno ha premuto "Esci da tutti i dispositivi" (o
+     * ha cambiato la password uscendo dagli altri); "deleted" = l'account e'
+     * stato eliminato da un altro dispositivo; "unknown" = senza rete, non si sa.
+     */
+    async verify(): Promise<'ok' | 'revoked' | 'deleted' | 'unknown'> {
+      if (!client || !state.userId || state.status !== 'ready') return 'ok';
+      let error: { status?: number; code?: string; name?: string } | null;
+      try {
+        ({ error } = await client.auth.getUser());
+      } catch {
+        return 'unknown';
+      }
+      if (!error) return 'ok';
+      const code = error.code ?? '';
+      if (code === 'user_not_found') return 'deleted';
+      if (error.status === 401 || error.status === 403 || code === 'session_not_found' || code === 'bad_jwt' || error.name === 'AuthSessionMissingError') return 'revoked';
+      return 'unknown';
+    },
+
     /** Esci da questo dispositivo, o da tutti (D38). */
     async signOut(everywhere = false): Promise<void> {
       if (!client) return;

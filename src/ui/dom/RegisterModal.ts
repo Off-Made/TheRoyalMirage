@@ -63,6 +63,12 @@ export interface RegisterHandlers {
   onGoogleCancel?: () => void;
   /** Profilo creato: card "Benvenuto". */
   onGoogleDone?: (username: string) => void;
+  /** Email gia' iscritta? (3.17, P4): si chiede a "Conferma", prima di creare niente. */
+  checkEmail?: (email: string) => Promise<import('@/cloud/register').EmailCheck>;
+  /** Email gia' registrata: card con "Accedi" (D73). */
+  onEmailTaken?: (email: string) => void;
+  /** Troppi controlli (2 ogni 10 minuti): card con "Accedi" e "Chiudi" (D73). */
+  onTooManyChecks?: (email: string) => void;
   /** "Registrati con Google" (3.3): va alla pagina di Google. */
   onGoogleStart?: () => void;
   /** Minorenne: account gia' cancellato, card della bozza 15. */
@@ -606,6 +612,19 @@ function step2(st: State, h: RegisterHandlers): void {
       if (g === 'username_offensive') st.guard?.rejected(st.username, own);
       refreshCreate();
       return;
+    }
+    // Email gia' registrata? (3.17, P4, D73). Se il controllo non risponde si va avanti come prima.
+    if (h.checkEmail) {
+      const c = await h.checkEmail(st.email);
+      if (c === 'registered') {
+        closeModal();
+        return h.onEmailTaken?.(st.email.trim());
+      }
+      if (c === 'too_many') {
+        // Schermata apposta (Mirko, 22/12): "troppi tentativi", con "Accedi" e "Chiudi".
+        closeModal();
+        return h.onTooManyChecks?.(st.email.trim());
+      }
     }
     const r = await h.signUp({
       first: st.first,

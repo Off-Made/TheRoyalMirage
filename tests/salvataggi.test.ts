@@ -42,6 +42,7 @@ beforeAll(async () => {
   `);
   for (const f of ['01_filtro_username.sql', '02_profili.sql', '03_cambi_nome.sql']) await db.exec(sql(f));
   await db.exec(SALVATAGGI);
+  await db.exec(sql('14_bonus_nel_futuro.sql')); // 3.17, P2: bonus del giorno non nel futuro
 }, 60_000);
 
 afterAll(async () => {
@@ -432,6 +433,21 @@ describe('controlli: premi e nuovi inizi', () => {
         (s) => ((s.wallets.career.balance += 1_000), s),
       ),
     ).toBe('rejected_balance');
+  });
+
+  it('bonus del giorno con l orologio spostato avanti: rifiutato (3.17, P2)', async () => {
+    const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const day = (d: string) => (s: Save) => {
+      s.progression.lastBonusDay = d;
+      s.progression.streak = 1;
+      s.wallets.career.balance += dailyBonusAmount(1, s.progression.level);
+      return s;
+    };
+    expect(await pair((s) => s, day(iso(0)))).toBe('ok'); // oggi
+    expect(await pair((s) => s, day(iso(1)))).toBe('ok'); // domani (fuso orario avanti)
+    expect(await pair((s) => s, day(iso(5)))).toBe('rejected_balance'); // tra 5 giorni
+    expect(await pair((s) => s, day('2099-01-01'))).toBe('rejected_balance');
+    expect(await pair((s) => s, day('non-una-data'))).toBe('rejected_balance');
   });
 
   it('"Ricomincia" della carriera: solo se si era a secco', async () => {

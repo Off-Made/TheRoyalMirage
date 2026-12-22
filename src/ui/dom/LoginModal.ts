@@ -32,6 +32,8 @@ export interface LoginHandlers {
   /** null finche' Google non e' attivo. */
   /** "Continua con Google" (3.3): con la scelta di "Ricordami" fatta qui. */
   onGoogle: ((remember: boolean) => void) | null;
+  /** Email o username gia' scritti (es. da "Questa email e' gia' registrata", 3.17). */
+  prefill?: string;
 }
 
 const GOOGLE_LOGO = '/assets/brand/google-g.svg';
@@ -51,6 +53,7 @@ export function openLogin(h: LoginHandlers): void {
     class: 'go-input go-af__input',
     attrs: { type: 'text', name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true },
   });
+  if (h.prefill) identifier.value = h.prefill;
   const password = el('input', {
     class: 'go-input go-af__input',
     attrs: { type: 'password', name: 'password', autocomplete: 'current-password', required: true },

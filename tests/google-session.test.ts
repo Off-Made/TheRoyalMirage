@@ -148,3 +148,56 @@ describe('Annulla o la X', () => {
     expect(s.get().status).toBe('signed-out');
   });
 });
+
+describe('«Sono ancora dentro?» (3.17, P1)', () => {
+  function signedIn(getUserError: Record<string, unknown> | null, throws = false) {
+    const client = {
+      auth: {
+        getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        getUser: async () => {
+          if (throws) throw new Error('rete');
+          return { data: { user: getUserError ? null : { id: 'u1' } }, error: getUserError };
+        },
+      },
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { username: 'mirko', display_name: 'Mirko' }, error: null }) }) }) }),
+      rpc: async () => ({ data: null, error: null }),
+    };
+    return createSession({
+      getClient: async () => client as unknown as SessionClient,
+      config: { url: 'https://p.supabase.co', key: 'k' },
+      fetch: async () => new Response('{}'),
+      storage: null,
+      setRemember: () => {},
+    });
+  }
+
+  it('accesso ancora valido: ok', async () => {
+    const s = signedIn(null);
+    await s.start();
+    expect(await s.verify()).toBe('ok');
+  });
+
+  it('«Esci da tutti i dispositivi» da un altro dispositivo: revoked', async () => {
+    for (const e of [{ status: 403, code: 'session_not_found' }, { name: 'AuthSessionMissingError', status: 400 }, { status: 401, code: 'bad_jwt' }]) {
+      const s = signedIn(e);
+      await s.start();
+      expect(await s.verify()).toBe('revoked');
+    }
+  });
+
+  it('account eliminato da un altro dispositivo: deleted', async () => {
+    const s = signedIn({ status: 403, code: 'user_not_found' });
+    await s.start();
+    expect(await s.verify()).toBe('deleted');
+  });
+
+  it('senza rete non si esce (unknown)', async () => {
+    const a = signedIn(null, true);
+    await a.start();
+    expect(await a.verify()).toBe('unknown');
+    const b = signedIn({ status: 0, name: 'AuthRetryableFetchError' });
+    await b.start();
+    expect(await b.verify()).toBe('unknown');
+  });
+});

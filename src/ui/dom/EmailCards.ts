@@ -46,6 +46,8 @@ interface CardOptions {
   /** Righe del testo: ognuna va a capo. */
   lines: Node[];
   action: { key: TranslationKey; onClick: () => void | Promise<void> };
+  /** Secondo pulsante, accanto al primo e grande uguale (Mirko, 22/12). */
+  second?: { key: TranslationKey; onClick: () => void };
   note?: Node | null;
 }
 
@@ -66,7 +68,9 @@ function card(o: CardOptions): void {
     badge(o.badge),
     el('h2', { class: 'go-confirm__title', i18n: o.titleKey }),
     lead,
-    act,
+    o.second
+      ? div('go-confirm__pair', act, button({ i18n: o.second.key }, { variant: 'secondary', size: 'lg', class: 'go-af__full', onClick: o.second.onClick }))
+      : act,
     o.note ?? null
   );
   applyTranslations(body);
@@ -100,6 +104,32 @@ export function openGoogleWelcome(username: string, onPlay: () => void): void {
     titleKey: 'reg.g.doneTitle',
     lines: [span('conf.ok.lead'), el('span', {}, span('conf.ok.welcome'), ' ', el('b', { class: 'go-af__strong', text: `@${username}` }), '!')],
     action: { key: 'conf.play', onClick: () => (closeModal(), onPlay()) },
+  });
+}
+
+/** "Questa email e' gia' registrata" (3.17, P4, D73): le due frasi su due righe (Mirko, 22/12). */
+export function openEmailTaken(maskedEmail: string, onLogin: () => void, onForgot: () => void): void {
+  card({
+    badge: 'used',
+    titleKey: 'reg.taken.title',
+    lines: [el('span', {}, span('reg.taken.pre'), ' ', el('b', { class: 'go-af__strong', text: maskedEmail }), ' ', span('reg.taken.post')), span('reg.taken.how')],
+    action: { key: 'reg.taken.login', onClick: () => (closeModal(), onLogin()) },
+    note: el('button', { class: 'go-link go-af__link go-af__small', attrs: { type: 'button' }, i18n: 'login.forgot', on: { click: () => (closeModal(), onForgot()) } }),
+  });
+}
+
+/**
+ * Troppi tentativi di registrazione (3.17, P4, D73; Mirko 22/12): non dice se
+ * l'email e' iscritta. "Accedi" (email gia' scritta) oppure "Chiudi", che torna
+ * alla schermata iniziale.
+ */
+export function openTooManySignups(onLogin: () => void): void {
+  card({
+    badge: 'clock',
+    titleKey: 'reg.tooMany.title',
+    lines: [span('reg.tooMany.lead'), span('reg.tooMany.how')],
+    action: { key: 'reg.taken.login', onClick: () => (closeModal(), onLogin()) },
+    second: { key: 'reg.close.home', onClick: () => closeModal() },
   });
 }
 

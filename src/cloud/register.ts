@@ -70,6 +70,24 @@ export async function signUp(client: Pick<SupabaseClient, 'auth'>, d: SignUpData
   }
 }
 
+/** Email gia' iscritta? (3.17, P4, D73) Edge Function signup-check, 2 controlli ogni 10 minuti. */
+export type EmailCheck = 'free' | 'pending' | 'registered' | 'too_many' | 'unavailable';
+
+export async function checkSignupEmail(config: { url: string; key: string }, email: string, f: typeof fetch = fetch): Promise<EmailCheck> {
+  try {
+    const res = await f(`${config.url}/functions/v1/signup-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: config.key },
+      body: JSON.stringify({ email: email.trim() }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { status?: string };
+    const s = body.status;
+    return s === 'free' || s === 'pending' || s === 'registered' || s === 'too_many' ? s : 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 /** "Inviala di nuovo": rimanda l'email di conferma. */
 export async function resendConfirmation(client: Pick<SupabaseClient, 'auth'>, email: string, redirectTo: string): Promise<boolean> {
   const { error } = await client.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: redirectTo } });

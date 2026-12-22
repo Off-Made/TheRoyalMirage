@@ -158,6 +158,14 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (r !== 'ok') toast(t('google.unavailable'), 'warn');
   };
   registerHandlers.onGoogleStart = () => void googleStart(true);
+  // "Questa email e' gia' registrata" (3.17, P4, D73).
+  registerHandlers.checkEmail = async (email) => {
+    const cfg = (await import('@/cloud/supabase')).readCloudConfig();
+    return cfg ? (await import('@/cloud/register')).checkSignupEmail(cfg, email) : 'unavailable';
+  };
+  registerHandlers.onTooManyChecks = (email) => void import('./dom/EmailCards').then((m) => m.openTooManySignups(() => login(email)));
+  registerHandlers.onEmailTaken = (email) =>
+    void import('./dom/EmailCards').then((m) => m.openEmailTaken(maskEmail(email), () => login(email), () => forgot(email)));
   // "Completa la registrazione" (3.3, bozza 14): chi e' entrato con Google senza profilo.
   let googleOpen = false;
   const completeGoogle = async () => {
@@ -229,8 +237,9 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     rememberPendingEmail(email, store);
     openCheckEmail(email, registerHandlers);
   };
-  const login = (): void =>
+  const login = (prefill?: string): void =>
     openLogin({
+      prefill,
       // La sessione si carica a richiesta (stesso modulo usato dal regista).
       signIn: async (identifier, password, remember) => (await sess()).signIn(identifier, password, remember),
       rememberDefault: getRemember(),
@@ -447,7 +456,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
 
   const start = new StartScreen({
     onRegister: () => register(),
-    onLogin: login, // 3.4
+    onLogin: () => login(), // 3.4
     onSettings: () => openSettings(() => start.retranslate()),
     onGoogle: () => void googleStart(true), // 3.3: con Google "Ricordami" e' acceso (D26)
   });
@@ -575,6 +584,32 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     });
     booting = false;
     if (director.get().kind === 'recovery') newPassword();
+    // "Sono ancora dentro?" (3.17, P1): all'apertura, tornando sulla scheda e
+    // quando un salvataggio non va online anche se la rete c'e'.
+    let lastVerify = 0;
+    const verifySession = async (force = false) => {
+      if (director?.get().kind !== 'playing') return;
+      if (!force && Date.now() - lastVerify < 20_000) return;
+      lastVerify = Date.now();
+      const s = await sess();
+      const r = await s.verify();
+      if (r === 'ok' || r === 'unknown') return;
+      if (r === 'deleted') director?.afterDeleted();
+      await s.signOut(false).catch(() => undefined);
+      notice({ title: t(r === 'deleted' ? 'session.deletedTitle' : 'session.revokedTitle'), text: t(r === 'deleted' ? 'session.deletedText' : 'session.revokedText'), kind: 'info', ms: 12000 });
+    };
+    void verifySession(true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void verifySession();
+    });
+    director.subscribe(() => {
+      if (saveStatus() === 'offline' && navigator.onLine) void verifySession();
+    });
+    window.setInterval(() => {
+      if (saveStatus() === 'offline' && navigator.onLine) void verifySession();
+    }, 30_000);
+    // Anche con la scheda aperta e ferma: un controllo leggero ogni 2 minuti.
+    window.setInterval(() => void verifySession(true), 120_000);
     if (director.get().kind === 'needs-profile') void completeGoogle();
     // Ritorno da Google (3.3): annullato nella pagina di Google, oppure fatto.
     if (flow === 'google') {
