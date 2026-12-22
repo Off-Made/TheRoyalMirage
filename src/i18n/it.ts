@@ -443,6 +443,7 @@ export const it = {
   // ─────────────────────────────── Account: Accedi (fase 3.4)
   'login.title': 'Accedi',
   'login.lead': 'Bentornato al Royal Mirage.',
+  'welcome.back': 'Bentornato, {name}',
   'login.or': 'oppure',
   'login.identifier': 'Email o username',
   'login.password': 'Password',

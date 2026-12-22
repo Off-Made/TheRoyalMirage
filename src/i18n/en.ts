@@ -445,6 +445,7 @@ export const en: Record<keyof typeof it, string> = {
   // ─────────────────────────────── Account: Log in (phase 3.4)
   'login.title': 'Log in',
   'login.lead': 'Welcome back to the Royal Mirage.',
+  'welcome.back': 'Welcome back, {name}',
   'login.or': 'or',
   'login.identifier': 'Email or username',
   'login.password': 'Password',

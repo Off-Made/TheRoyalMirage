@@ -152,6 +152,17 @@
 .go-af__hint.is-err { color: var(--loss-light); }
 .go-af__input.is-ok { border-color: rgba(var(--win-core-rgb), 0.75); }
 .go-af__input.is-err { border-color: rgba(var(--loss-core-rgb), 0.85); }
+/* La frase rossa appare con un piccolo tremolio destra-sinistra, poi si ferma (Mirko, 23/12).
+   Parte solo quando la frase compare, non a ogni tasto; spento con "Riduci il movimento". */
+.go-af__error:not(:empty), .go-af__hint.is-err { animation: go-err-shake 380ms ease-in-out; }
+.is-still .go-af__error, .is-still .go-af__hint { animation: none; }
+.is-still .go-badge__ring, .is-still .go-badge__check { animation: none; stroke-dashoffset: 0; }
+@keyframes go-err-shake {
+  15% { transform: translateX(5px); }
+  35% { transform: translateX(-5px); }
+  55% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
 /* controlli della password: uno sotto l'altro, pallino vuoto grigio -> pieno verde con la spunta */
 .go-af__rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .go-af__rules li { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.3; color: var(--text-mute); transition: color 200ms; }
@@ -550,3 +561,41 @@
   .go-start__why-list span { font-size: 0.7rem; }
   .go-start__why-list small { font-size: 0.6rem; }
 }
+
+/* ══════════════════════════════════════════════════════ PICCOLI TOCCHI (D77, Mirko 23/12) */
+/* requisito della password soddisfatto: la spunta salta */
+.go-af__rules li.is-ok::before { animation: go-tick-pop 340ms var(--ease-out); }
+@keyframes go-tick-pop { 0% { transform: scale(0.4); } 55% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* fiche che gira mentre il pulsante lavora: bordo a spicchi viola e oro, si vede anche sul pulsante d'oro */
+.go-btn.is-busy:disabled, .go-hold.is-busy:disabled { opacity: 0.8; }
+.is-busy .go-btn__label::before, .is-busy .go-hold__label::before {
+  content: ''; display: inline-block; box-sizing: border-box; width: 1.25em; height: 1.25em; margin-right: 0.55em; vertical-align: -0.28em; border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-core) 0 36%, var(--plum-abyss) 38% 45%, transparent 47%), repeating-conic-gradient(var(--plum-abyss) 0 30deg, var(--gold-light) 30deg 60deg);
+  box-shadow: 0 0 0 1px var(--plum-abyss);
+  animation: go-chip-spin 1.1s linear infinite;
+}
+@keyframes go-chip-spin { to { transform: rotate(360deg); } }
+/* "Bentornato, Mirko": non si clicca, sparisce da solo */
+.go-welcome { position: fixed; z-index: 790; top: 50%; left: 50%; translate: -50% -50%; width: max-content; display: grid; justify-items: center; gap: var(--sp-2); box-sizing: border-box; max-width: calc(100vw - 32px); padding: var(--sp-5) clamp(24px, 7vw, 56px); border-radius: var(--r-lg); border: 1px solid var(--border-gold-strong); background: rgba(var(--plum-base-rgb), 0.94); box-shadow: 0 0 40px rgba(var(--gold-core-rgb), 0.3), 0 0 0 200vmax rgba(var(--plum-abyss-rgb), 0.55); text-align: center; pointer-events: none; animation: go-welcome-in 420ms var(--ease-out); }
+.go-welcome.is-leaving { opacity: 0; transform: translateY(-10px); transition: opacity 300ms, transform 300ms; }
+.go-welcome__title { margin: 0; font: 900 var(--fs-2xl) var(--font-display); line-height: 1.15; overflow-wrap: anywhere; background: var(--grad-gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.14em; }
+.go-welcome__balance { display: flex; align-items: center; gap: var(--sp-2); color: var(--text-strong); font: 800 var(--fs-lg) var(--font-num); }
+.go-welcome__amount { text-align: left; }
+@keyframes go-welcome-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+@media (max-height: 500px) and (orientation: landscape) { .go-welcome { padding: var(--sp-3) var(--sp-6); } }
+.is-still .go-af__rules li.is-ok::before, .is-still .go-welcome, .is-still .is-busy .go-btn__label::before, .is-still .is-busy .go-hold__label::before { animation: none; }
+
+/* ══════════════════════════════════════════════════════ CODICE: SBAGLIATO E GIUSTO (D78) */
+.go-af__code.is-wrong { animation: go-err-shake 380ms ease-in-out; }
+.is-still .go-af__code.is-wrong { animation: none; }
+.go-af__code.is-wrong .go-af__codebox { border-color: rgba(var(--loss-core-rgb), 0.85); }
+.go-af__codebox { transition: border-color 160ms, background-color 160ms, color 160ms; }
+.go-af__codebox.is-right { position: relative; border-color: var(--win-core); background: rgba(var(--win-core-rgb), 0.16); color: var(--win-light); box-shadow: 0 0 14px rgba(var(--win-core-rgb), 0.35); animation: go-code-pop 240ms var(--ease-out); }
+@keyframes go-code-pop { 45% { transform: translateY(-5px); } }
+.is-code-anim, .is-code-anim .go-panel__body { overflow: hidden; }
+.is-code-anim { pointer-events: none; }
+.is-code-anim .go-panel__head { border-color: transparent; }
+.go-code__mark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.go-badge--opening .go-badge__ring { animation: none; stroke-dashoffset: 0; }
+.go-badge--opening .go-badge__check { animation: go-badge-draw 360ms 330ms var(--ease-out) forwards; }
+.go-badge--drawn .go-badge__ring, .go-badge--drawn .go-badge__check { animation: none; stroke-dashoffset: 0; }

@@ -11,6 +11,7 @@
  */
 
 import { div, el, button, toggle } from './el';
+import { setBusy, setIdle } from './busy';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
@@ -18,7 +19,7 @@ import { toast } from './Toasts';
 import { checkRow } from './checkRow';
 import { openCodeScreen } from './CodeScreen';
 import type { CodeResult } from './CodeScreen';
-import { RULES, field, hint, input, setHint, wrap } from './RegisterModal';
+import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
 import { passwordChecks, passwordOk } from '@/cloud/registerRules';
 import type { NewPasswordResult } from '@/cloud/session';
 
@@ -46,10 +47,10 @@ export function openForgot(h: ForgotHandlers, prefill = ''): void {
     if (send.disabled) return;
     const id = idInput.value.trim();
     send.disabled = true;
-    sendLabel.textContent = t('forgot.sending');
+    setBusy(sendLabel, t('forgot.sending'));
     const r = await h.request(id);
     if (r === 'ok') return checkEmail(h, id);
-    sendLabel.textContent = t('forgot.send');
+    setIdle(sendLabel, t('forgot.send'));
     error.textContent = t(REQUEST_ERRORS[r]);
     refresh();
   });
@@ -121,6 +122,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
   const pw2 = input({ type: 'password', name: 'new-password-2', autocomplete: 'new-password' }, '');
   const pwH = hint();
   const pw2H = hint();
+  const paintMatch = matchHint(pw, pw2, pw2H);
   const rules = el('ul', { class: 'go-af__rules' }, ...RULES.map(([k, key]) => el('li', { attrs: { 'data-rule': k }, i18n: key })));
   const who = el('b', { class: 'go-af__strong' });
   const save = button({ i18n: 'newpw.save' }, { variant: 'primary', size: 'md' });
@@ -134,8 +136,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
     pw.classList.toggle('is-ok', ok && !pw.classList.contains('is-err'));
     const match = pw2.value !== '' && pw.value === pw2.value;
     pw2.classList.toggle('is-ok', match && ok);
-    if (pw2.value === '') setHint(pw2H, null);
-    else setHint(pw2H, match ? 'reg.ok.match' : 'reg.err.match', match ? 'ok' : 'err');
+    paintMatch();
     save.disabled = !(ok && match);
   };
   pw.addEventListener('input', () => {
@@ -150,7 +151,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
   save.addEventListener('click', async () => {
     if (save.disabled) return;
     save.disabled = true;
-    saveLabel.textContent = t('newpw.saving');
+    setBusy(saveLabel, t('newpw.saving'));
     const r = await h.save(pw.value, others);
     if (r === 'ok') {
       saved = true;
@@ -158,7 +159,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
       toast(t('newpw.done'), 'win');
       return;
     }
-    saveLabel.textContent = t('newpw.save');
+    setIdle(saveLabel, t('newpw.save'));
     if (r === 'recent') {
       pw.classList.add('is-err');
       pw.classList.remove('is-ok');

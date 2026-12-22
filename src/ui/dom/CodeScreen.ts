@@ -15,6 +15,9 @@ import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { cleanCode } from '@/cloud/emailLink';
+import { setBusy, setIdle } from './busy';
+import { greenBoxes, codeToCheck, type CodeHandoff } from './codeAnimation';
+import { motionOff } from '../motion';
 
 export const CODE_LENGTH = 8;
 
@@ -28,8 +31,13 @@ export interface CodeScreenOptions {
   checkingKey: TranslationKey;
   wrongKey: TranslationKey;
   verify: (code: string) => Promise<CodeResult>;
-  /** Dopo il codice giusto (la finestra e' gia' chiusa). */
-  onOk: () => void;
+  /**
+   * Dopo il codice giusto. Senza `celebrate` la finestra e' gia' chiusa; con
+   * l'animazione resta aperta e la card nuova ne prende il posto.
+   */
+  onOk: (from: CodeHandoff | null) => void;
+  /** Dopo le caselle verdi, l'animazione fino alla spunta (D78). */
+  celebrate?: boolean;
   resend: () => Promise<boolean>;
   backKey: TranslationKey;
   onBack: () => void | Promise<void>;
@@ -41,6 +49,13 @@ const ERRORS: Record<Exclude<CodeResult, 'ok' | 'wrong'>, TranslationKey> = {
   too_many: 'reg.err.tooMany',
   unavailable: 'reg.err.unavailable',
 };
+
+let settling: Promise<void> = Promise.resolve();
+
+/** Si risolve quando le caselle verdi hanno finito (subito, se non c'e' un codice in corso). */
+export function codeSettled(): Promise<void> {
+  return settling;
+}
 
 export function openCodeScreen(o: CodeScreenOptions): void {
   const boxes = Array.from({ length: CODE_LENGTH }, (_, i) =>
@@ -55,6 +70,9 @@ export function openCodeScreen(o: CodeScreenOptions): void {
       },
     })
   );
+  const row = div('go-af__code', ...boxes);
+  // Durante il controllo e le animazioni non si scrive.
+  const lock = (on: boolean) => boxes.forEach((b) => (b.readOnly = on));
   const code = () => boxes.map((b) => b.value).join('');
   const confirm = button({ i18n: o.confirmKey }, { variant: 'primary', size: 'lg', class: 'go-af__full' });
   const confirmLabel = confirm.querySelector<HTMLElement>('.go-btn__label')!;
@@ -75,6 +93,7 @@ export function openCodeScreen(o: CodeScreenOptions): void {
       fill(i, v);
       if (!cleanCode(v)) b.focus();
       error.textContent = '';
+      row.classList.remove('is-wrong');
       refresh();
     });
     b.addEventListener('keydown', (e) => {
@@ -94,16 +113,45 @@ export function openCodeScreen(o: CodeScreenOptions): void {
   confirm.addEventListener('click', async () => {
     if (confirm.disabled) return;
     confirm.disabled = true;
-    confirmLabel.textContent = t(o.checkingKey);
-    const r = await o.verify(code());
+    setBusy(confirmLabel, t(o.checkingKey));
+    lock(true);
+    // Chi apre la finestra dopo (es. "Scegli una nuova password") aspetta le caselle verdi.
+    let settled = () => {};
+    settling = new Promise((res) => (settled = res));
+    let r: CodeResult;
+    try {
+      r = await o.verify(code());
+    } catch {
+      r = 'unavailable';
+    }
     if (r === 'ok') {
       window.clearTimeout(timer);
-      closeModal();
-      o.onOk();
+      back.disabled = resend.disabled = true;
+      const mine = row.closest<HTMLElement>('.go-modal');
+      let from: CodeHandoff | null = null;
+      try {
+        if (mine?.isConnected && !motionOff()) {
+          (document.activeElement as HTMLElement | null)?.blur();
+          await greenBoxes(boxes);
+          if (o.celebrate && mine.isConnected) from = await codeToCheck(boxes);
+        }
+      } catch {
+        from = null; // l'animazione non deve mai bloccare la conferma
+      }
+      if (!from && mine?.isConnected) closeModal();
+      settled();
+      o.onOk(from);
       return;
     }
-    confirmLabel.textContent = t(o.confirmKey);
+    settled();
+    setIdle(confirmLabel, t(o.confirmKey));
     error.textContent = t(r === 'wrong' ? o.wrongKey : ERRORS[r]);
+    if (r === 'wrong') {
+      // Le caselle tremano, poi si svuotano. Si vede solo dopo "Conferma" (Mirko, 23/12).
+      row.classList.add('is-wrong');
+      if (!motionOff()) await new Promise((res) => window.setTimeout(res, 420));
+    }
+    lock(false);
     if (r === 'wrong') {
       boxes.forEach((b) => (b.value = ''));
       boxes[0]!.focus();
@@ -141,7 +189,7 @@ export function openCodeScreen(o: CodeScreenOptions): void {
     'go-af go-af--center',
     el('img', { class: 'go-af__mail', attrs: { src: '/assets/icons/admission-tickets.webp', alt: '', 'aria-hidden': true, width: 88, height: 88 } }),
     o.lead,
-    div('go-af__code', ...boxes),
+    row,
     error,
     confirm,
     el('p', { class: 'go-af__small' }, el('span', { i18n: 'reg.spam' }), el('br'), resend, ' ', waitEl, ' · ', back)

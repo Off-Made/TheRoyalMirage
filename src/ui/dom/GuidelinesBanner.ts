@@ -12,6 +12,7 @@
  */
 
 import { div, el, button } from './el';
+import { setBusy, setIdle } from './busy';
 import { applyTranslations, t } from '@/i18n';
 import { toast } from './Toasts';
 
@@ -96,7 +97,7 @@ export function guidelinesGuard(deps: GuardDeps): GuidelinesGuard {
     send.addEventListener('click', async () => {
       if (send.disabled) return;
       send.disabled = true;
-      sendLabel.textContent = t('guide.sending');
+      setBusy(sendLabel, t('guide.sending'));
       const { first, last } = deps.names();
       const r = await deps.report({ source: deps.source, usernames: [...tried], firstName: first, lastName: last, reason: reason.value.trim() });
       if (r === 'ok') {
@@ -104,7 +105,7 @@ export function guidelinesGuard(deps: GuardDeps): GuidelinesGuard {
         toast(t('guide.thanks'), 'win');
         return close();
       }
-      sendLabel.textContent = t('guide.send');
+      setIdle(sendLabel, t('guide.send'));
       error.textContent = t(r === 'not_offensive' ? 'guide.err.notOffensive' : r === 'format' ? 'guide.err.format' : 'reg.err.unavailable');
       refresh();
     });

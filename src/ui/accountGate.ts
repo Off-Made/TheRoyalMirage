@@ -24,6 +24,8 @@ import { openLogin } from './dom/LoginModal';
 import { openCheckEmail, openRegister } from './dom/RegisterModal';
 import type { RegisterHandlers } from './dom/RegisterModal';
 import { openAlreadyConfirmed, openEmailConfirmed, openLinkExpired, openLinkInvalid, openRecoveryLinkInvalid } from './dom/EmailCards';
+import { codeSettled } from './dom/CodeScreen';
+import type { CodeHandoff } from './dom/codeAnimation';
 import { openForgot, openNewPassword } from './dom/PasswordModals';
 import { forgetPendingEmail, linkFlow, linkRedirect, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '@/cloud/emailLink';
 import { maskEmail } from '@/cloud/registerRules';
@@ -128,9 +130,9 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     return typeof u === 'string' ? u : null;
   };
   // Dopo la conferma (codice o link): "Email confermata!".
-  const confirmed = async () => {
+  const confirmed = async (from: CodeHandoff | null = null) => {
     forgetPendingEmail(store);
-    openEmailConfirmed(await username(), () => undefined);
+    openEmailConfirmed(await username().catch(() => null), () => undefined, from);
   };
   const registerHandlers: RegisterHandlers = {
     checkUsernames: async (names, first, last) => (await import('@/cloud/register')).checkUsernames(await client(), names, first, last),
@@ -141,7 +143,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     },
     resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, linkRedirect(location.origin, 'signup')),
     verifyCode: async (email, code) => (await import('@/cloud/register')).verifyCode(await client(), email, code),
-    onConfirmed: () => void confirmed(),
+    onConfirmed: (from) => void confirmed(from),
     report,
     onWrongEmail: async (email, name) => {
       forgetPendingEmail(store);
@@ -241,7 +243,11 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     openLogin({
       prefill,
       // La sessione si carica a richiesta (stesso modulo usato dal regista).
-      signIn: async (identifier, password, remember) => (await sess()).signIn(identifier, password, remember),
+      signIn: async (identifier, password, remember) => {
+        const r = await (await sess()).signIn(identifier, password, remember);
+        if (r === 'ok') greetSoon();
+        return r;
+      },
       rememberDefault: getRemember(),
       onRegister: () => register(),
       onForgot: (id) => forgot(id),
@@ -254,7 +260,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (newPasswordOpen) return;
     newPasswordOpen = true;
     // Dopo che la finestra del codice si e' chiusa.
-    window.setTimeout(() =>
+    void codeSettled().then(() => window.setTimeout(() =>
       openNewPassword({
         username: async () => {
           const c = await client();
@@ -273,7 +279,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
           void sess().then((s) => s.signOut());
         },
       })
-    , 0);
+    , 0));
   };
   // ── Account (3.6a) ────────────────────────────────────────────────────────
   type ProfileRow = {
@@ -348,6 +354,21 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     const view = name ? await avatarView(st.profile?.avatar, st.userId) : { src: null, photo: false };
     setAccountEntry(name, name ? openAccountWindow : null, view, st.profile?.username ?? null);
     shell.refreshViews();
+  };
+  // "Bentornato, Mirko" (D77): solo dopo un accesso vero, non a ogni apertura del
+  // sito. Aspetta che il salvataggio sia arrivato: il saldo e' quello giusto.
+  let greet = false;
+  const tryGreet = async () => {
+    if (!greet || director?.get().kind !== 'playing') return;
+    greet = false;
+    const name = (await sess()).get().profile?.displayName;
+    if (!name) return;
+    const [{ showWelcomeBack }, { wallet }] = await Promise.all([import('./dom/WelcomeBack'), import('@/state/store')]);
+    showWelcomeBack(name, wallet().balance);
+  };
+  const greetSoon = () => {
+    greet = true;
+    void tryGreet();
   };
   const syncName = async () => {
     await (await sess()).refresh();
@@ -475,6 +496,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         if (!booting) veil.classList.remove('is-hidden');
         break;
       case 'signed-out':
+        greet = false;
         setAccountEntry(null, null);
         setSettingsAccount(null);
         shell.refreshViews();
@@ -500,6 +522,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         if (s.kind !== 'disabled') void refreshEntry();
         // Il primo accesso puo' aver scaricato il salvataggio: home e sala lo mostrano.
         if (last === 'syncing' || last === 'choosing') shell.refreshViews();
+        void tryGreet();
         break;
     }
     last = s.kind;
@@ -615,6 +638,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (flow === 'google') {
       history.replaceState(null, '', location.pathname);
       if (linkResult === 'expired') toast(t('google.cancelled'), 'info');
+      else greetSoon();
     }
     if (linkResult === 'confirmed') {
       history.replaceState(null, '', location.pathname);

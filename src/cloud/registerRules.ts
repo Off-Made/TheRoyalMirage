@@ -124,3 +124,13 @@ export function maskEmail(e: string): string {
   if (!user || !domain) return e;
   return `${user.slice(0, 2)}•••@${domain}`;
 }
+
+/**
+ * Conferma della password: "non coincidono" si dice solo quando si e' usciti
+ * dalla casella o quando la conferma e' lunga quanto la password (Mirko, 23/12).
+ */
+export function passwordMatch(pw: string, again: string, left: boolean): 'empty' | 'typing' | 'ok' | 'err' {
+  if (again === '') return 'empty';
+  if (pw === again) return 'ok';
+  return left || again.length >= pw.length ? 'err' : 'typing';
+}

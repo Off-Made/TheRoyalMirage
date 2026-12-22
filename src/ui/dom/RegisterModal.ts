@@ -18,6 +18,7 @@
  */
 
 import { div, el, button, toggle } from './el';
+import { setBusy, setIdle } from './busy';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal, confirmModal } from './Modal';
@@ -34,10 +35,12 @@ import {
   passwordOk,
   usernameCandidates,
   usernameFormatOk,
+  passwordMatch,
 } from '@/cloud/registerRules';
 import type { SignUpData, SignUpResult, UsernameStatus, VerifyResult } from '@/cloud/register';
 import type { CompleteGoogleResult, GoogleInfo } from '@/cloud/session';
 import { openCodeScreen } from './CodeScreen';
+import type { CodeHandoff } from './codeAnimation';
 import { guidelinesGuard, type GuidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
 
 export interface RegisterHandlers {
@@ -47,7 +50,7 @@ export interface RegisterHandlers {
   /** Codice di 8 cifre dell'email (3.2): se e' giusto fa anche l'accesso. */
   verifyCode: (email: string, code: string) => Promise<VerifyResult>;
   /** Dopo il codice giusto: "Email confermata!". */
-  onConfirmed: () => void;
+  onConfirmed: (from: CodeHandoff | null) => void;
   /** "Ho sbagliato email": annulla la registrazione non confermata (lo username torna libero, D58). */
   onWrongEmail: (email: string, username: string) => Promise<void>;
   lang: () => string;
@@ -222,6 +225,23 @@ export function setHint(h: HTMLElement, key: TranslationKey | null, kind: 'ok' |
   h.classList.toggle('is-err', kind === 'err');
 }
 
+/** Frase sotto "Ripeti la password": restituisce la funzione che la aggiorna. */
+export function matchHint(pw: HTMLInputElement, pw2: HTMLInputElement, h: HTMLElement): () => void {
+  let left = false;
+  const paint = () => {
+    if (pw2.value === '') left = false;
+    const m = passwordMatch(pw.value, pw2.value, left);
+    if (m === 'ok') setHint(h, 'reg.ok.match', 'ok');
+    else if (m === 'err') setHint(h, 'reg.err.match', 'err');
+    else setHint(h, null);
+  };
+  pw2.addEventListener('blur', () => {
+    left = true;
+    paint();
+  });
+  return paint;
+}
+
 /** Rende la finestra compatta (D56) dopo averla aperta. */
 function compact(body: HTMLElement): void {
   body.closest('.go-modal')?.classList.add('go-account-modal');
@@ -303,6 +323,7 @@ function step1(st: State, h: RegisterHandlers): void {
   const pw = input({ type: 'password', name: 'new-password', autocomplete: 'new-password' }, st.password);
   const pw2 = input({ type: 'password', name: 'new-password-2', autocomplete: 'new-password' }, st.password2);
   const pw2H = hint();
+  const paintMatch = matchHint(pw, pw2, pw2H);
   const rules = el('ul', { class: 'go-af__rules' }, ...RULES.map(([k, key]) => el('li', { attrs: { 'data-rule': k }, i18n: key })));
 
   const consentLink = (key: TranslationKey, onClick: () => void) =>
@@ -352,8 +373,7 @@ function step1(st: State, h: RegisterHandlers): void {
     for (const li of rules.querySelectorAll<HTMLElement>('li')) li.classList.toggle('is-ok', checks[li.dataset.rule as keyof typeof checks]);
     const match = st.password2 !== '' && st.password === st.password2;
     pw2.classList.toggle('is-ok', match && passwordOk(st.password));
-    if (st.password2 === '') setHint(pw2H, null);
-    else setHint(pw2H, match ? 'reg.ok.match' : 'reg.err.match', match ? 'ok' : 'err');
+    paintMatch();
 
     next.disabled = !(fOk && lOk && iso && adult && eOk && passwordOk(st.password) && match && st.consent);
   };
@@ -585,7 +605,7 @@ function step2(st: State, h: RegisterHandlers): void {
   create.addEventListener('click', async () => {
     if (create.disabled) return;
     create.disabled = true;
-    createLabel.textContent = t('reg.creating');
+    setBusy(createLabel, t('reg.creating'));
     error.textContent = '';
     if (st.google && h.completeGoogle) {
       const g = await h.completeGoogle({
@@ -607,7 +627,7 @@ function step2(st: State, h: RegisterHandlers): void {
         closeModal();
         return h.onUnderage?.();
       }
-      createLabel.textContent = t('reg.create');
+      setIdle(createLabel, t('reg.create'));
       error.textContent = t(GOOGLE_ERRORS[g]);
       if (g === 'username_offensive') st.guard?.rejected(st.username, own);
       refreshCreate();
@@ -637,7 +657,7 @@ function step2(st: State, h: RegisterHandlers): void {
       birthdayEmails: st.birthdayEmails,
     });
     if (r === 'ok') return step3(st, h);
-    createLabel.textContent = t('reg.create');
+    setIdle(createLabel, t('reg.create'));
     error.textContent = t(SIGNUP_ERRORS[r]);
     refreshCreate();
   });
@@ -693,7 +713,8 @@ function step3(st: State, h: RegisterHandlers): void {
     checkingKey: 'reg.code.checking',
     wrongKey: 'reg.code.wrong',
     verify: (code) => h.verifyCode(st.email, code),
-    onOk: () => h.onConfirmed(),
+    celebrate: true,
+    onOk: (from) => h.onConfirmed(from),
     resend: () => h.resend(st.email),
     backKey: 'reg.wrongEmail',
     onBack: async () => {

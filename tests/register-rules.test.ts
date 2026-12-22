@@ -4,7 +4,7 @@
  * D14, D17, D29, D31.
  */
 import { describe, expect, it } from 'vitest';
-import { birthDate, cleanName, emailOk, isAdult, maskEmail, nameOk, passwordChecks, passwordOk, usernameCandidates, usernameFormatOk } from '../src/cloud/registerRules';
+import { birthDate, cleanName, emailOk, isAdult, maskEmail, nameOk, passwordChecks, passwordOk, usernameCandidates, usernameFormatOk, passwordMatch } from '../src/cloud/registerRules';
 
 describe('nome e cognome (D29)', () => {
   it.each(['Mirko', 'Maria Luisa', "Dell'Acqua", 'Rossi-Bianchi', 'Niccolò', 'D’Angelo'])('%s va bene', (n) => expect(nameOk(n)).toBe(true));
@@ -86,4 +86,18 @@ describe('username suggeriti (D31)', () => {
     expect(list.length).toBeGreaterThan(0);
   });
   it('senza nome e cognome: nessun suggerimento', () => expect(usernameCandidates('', '')).toEqual([]));
+});
+
+describe('conferma della password (D77)', () => {
+  it('non dice "non coincidono" mentre si sta ancora scrivendo', () => {
+    expect(passwordMatch('Giusta.1x', '', true)).toBe('empty');
+    expect(passwordMatch('Giusta.1x', 'Gi', false)).toBe('typing');
+    expect(passwordMatch('Giusta.1x', 'Zz', false)).toBe('typing');
+  });
+  it('lo dice uscendo dalla casella o quando e lunga uguale', () => {
+    expect(passwordMatch('Giusta.1x', 'Gi', true)).toBe('err');
+    expect(passwordMatch('Giusta.1x', 'Giusta.1y', false)).toBe('err');
+    expect(passwordMatch('Giusta.1x', 'Giusta.1xx', false)).toBe('err');
+    expect(passwordMatch('Giusta.1x', 'Giusta.1x', false)).toBe('ok');
+  });
 });

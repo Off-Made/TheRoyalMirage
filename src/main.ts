@@ -110,6 +110,8 @@ async function boot(): Promise<void> {
       game.ticker.maxFPS = profile.fpsCap > 0 ? profile.fpsCap : 0;
       game.setColorGrade(profile.colorGrade);
       setFpsMeter(cur.showFps);
+      // Per gli stili: "Riduci il movimento" spegne il tremolio degli errori.
+      document.documentElement.classList.toggle('is-still', cur.reducedMotion);
     };
     applyRenderSettings();
     bus.on('settings:changed', applyRenderSettings);

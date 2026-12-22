@@ -13,6 +13,7 @@
  */
 
 import { div, el, button, toggle } from './el';
+import { setBusy, setIdle } from './busy';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
@@ -122,7 +123,7 @@ export function openLogin(h: LoginHandlers): void {
     e.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
-    submitLabel.textContent = t('login.submitting');
+    setBusy(submitLabel, t('login.submitting'));
     error.textContent = '';
     let r: SignInResult;
     try {
@@ -139,7 +140,7 @@ export function openLogin(h: LoginHandlers): void {
       h.onUnconfirmed(identifier.value.trim());
       return;
     }
-    submitLabel.textContent = t('login.submit');
+    setIdle(submitLabel, t('login.submit'));
     error.textContent = t(ERRORS[r] ?? 'login.err.unavailable');
     if (r === 'invalid_credentials') {
       password.value = '';

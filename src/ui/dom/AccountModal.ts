@@ -13,11 +13,12 @@
  */
 
 import { div, el, button, toggle } from './el';
+import { setBusy, setIdle } from './busy';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
-import { RULES, field, hint, input, setHint, wrap } from './RegisterModal';
+import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
 import { checkRow } from './checkRow';
 import { holdButton, resetHold } from './holdButton';
 import { guidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
@@ -354,7 +355,7 @@ function openCrop(file: File, a: AccountInfo, h: AccountHandlers): void {
   use.addEventListener('click', async () => {
     if (use.disabled) return;
     use.disabled = true;
-    useLabel.textContent = t('avatar.saving');
+    setBusy(useLabel, t('avatar.saving'));
     // Quello che c'e' nel cerchio, 256x256, JPEG leggero.
     const s = scale();
     const left = W / 2 - (img.naturalWidth * s) / 2 + x;
@@ -372,7 +373,7 @@ function openCrop(file: File, a: AccountInfo, h: AccountHandlers): void {
       toast(t('avatar.photoSaved'), 'win');
       return openAccount(h);
     }
-    useLabel.textContent = t('avatar.usePhoto');
+    setIdle(useLabel, t('avatar.usePhoto'));
     use.disabled = false;
     toast(t('reg.err.unavailable'), 'warn');
   });
@@ -529,6 +530,7 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
   const curH = hint();
   const pwH = hint();
   const pw2H = hint();
+  const paintMatch = matchHint(pw, pw2, pw2H);
   const rules = el('ul', { class: 'go-af__rules' }, ...RULES.map(([k, key]) => el('li', { attrs: { 'data-rule': k }, i18n: key })));
   const save = button({ i18n: 'newpw.save' }, { variant: 'primary', size: 'md', attrs: { type: 'submit' } });
   const saveLabel = save.querySelector<HTMLElement>('.go-btn__label')!;
@@ -547,8 +549,7 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
     pw.classList.toggle('is-ok', ok && !pw.classList.contains('is-err'));
     const match = pw2.value !== '' && pw.value === pw2.value;
     pw2.classList.toggle('is-ok', match && ok);
-    if (pw2.value === '') setHint(pw2H, null);
-    else setHint(pw2H, match ? 'reg.ok.match' : 'reg.err.match', match ? 'ok' : 'err');
+    paintMatch();
     save.disabled = !(cur.value !== '' && ok && match);
   };
   cur.addEventListener('input', () => {
@@ -585,9 +586,9 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
     e.preventDefault();
     if (save.disabled) return;
     save.disabled = true;
-    saveLabel.textContent = t('newpw.saving');
+    setBusy(saveLabel, t('newpw.saving'));
     const r = await h.changePassword(cur.value, pw.value, others);
-    saveLabel.textContent = t('newpw.save');
+    setIdle(saveLabel, t('newpw.save'));
     if (r === 'ok') {
       toast(t('newpw.done'), 'win');
       return openAccount(h);
@@ -667,8 +668,9 @@ const DELETE_ERRORS: Record<string, TranslationKey> = {
 function deleteStep2(a: AccountInfo, h: AccountHandlers): void {
   const pw = input({ type: 'password', name: 'current-password', autocomplete: 'current-password' }, '');
   const pwH = hint();
-  // Anche "Elimina per sempre" si tiene premuto e si riempie di rosso (Mirko, 20/12).
-  const go: HTMLButtonElement = holdButton(t('account.del.confirm'), () => void doDelete());
+  // Anche "Elimina per sempre" si tiene premuto e si riempie di rosso (Mirko, 20/12);
+  // qui basta 1 secondo, perche' c'e' gia' la password (Mirko, 23/12).
+  const go: HTMLButtonElement = holdButton(t('account.del.confirm'), () => void doDelete(), 1000);
   go.classList.add('go-hold--sm');
   const goLabel = go.querySelector<HTMLElement>('.go-hold__label')!;
   go.disabled = true;
@@ -678,14 +680,14 @@ function deleteStep2(a: AccountInfo, h: AccountHandlers): void {
     setHint(pwH, null);
   });
   async function doDelete(): Promise<void> {
-    goLabel.textContent = t('account.del.deleting');
+    setBusy(goLabel, t('account.del.deleting'));
     const r = await h.deleteAccount(pw.value);
     if (r === 'ok') {
       closeModal();
       toast(t('account.del.done'), 'info');
       return;
     }
-    goLabel.textContent = t('account.del.confirm');
+    setIdle(goLabel, t('account.del.confirm'));
     resetHold(go);
     pw.classList.add('is-err');
     setHint(pwH, DELETE_ERRORS[r] ?? 'reg.err.unavailable', 'err');
@@ -732,7 +734,7 @@ function leaveOffline(h: AccountHandlers): void {
   wait.addEventListener('click', () => {
     waiting = true;
     wait.disabled = true;
-    waitLabel.textContent = t('account.offline.waiting');
+    setBusy(waitLabel, t('account.offline.waiting'));
     window.addEventListener('online', onOnline);
     if (navigator.onLine) void onOnline();
   });
