@@ -40,6 +40,8 @@ beforeAll(async () => {
     '06_storico_password.sql',
     '09_profilo_alla_conferma.sql',
     '10_elimina_account.sql',
+    '12_segnalazioni.sql',
+    '16_avvisi_advisor.sql', // chiave primaria dei controlli della password
   ]) {
     await db.exec(sql(f));
   }
