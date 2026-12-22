@@ -51,7 +51,7 @@ export function openSaveDetails(s: SaveStatus = getSaveStatus()): void {
   );
   applyTranslations(body);
   applyTranslations(footer);
-  showModal({ titleKey: 'save.title', body, footer, width: 440 });
+  showModal({ titleKey: 'save.title', body, footer, footerCloses: s !== 'problem-version', width: 440 });
   body.closest('.go-modal')?.classList.add('go-account-modal');
 }
 

@@ -223,5 +223,5 @@ export function showChallengeIntro(onClose: () => void): void {
     )
   );
   const ok = button({ i18n: 'challenge.intro.ok' }, { variant: 'primary', onClick: () => modal?.close() });
-  modal = showModal({ titleKey: 'challenge.intro.title', width: 560, body, footer: ok, onClose });
+  modal = showModal({ titleKey: 'challenge.intro.title', width: 560, body, footer: ok, footerCloses: true, onClose });
 }

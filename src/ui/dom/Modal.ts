@@ -21,6 +21,8 @@ export interface ModalOptions {
   body: Node;
   /** Pulsanti in fondo. Se assente, solo "Chiudi". */
   footer?: Node;
+  /** Il pulsante in fondo chiude e basta: in orizzontale la striscia si toglie (c'e' la X). */
+  footerCloses?: boolean;
   /** Larghezza massima in px. */
   width?: number;
   /** Chiusura con click sullo sfondo. Disattivata per le conferme. */
@@ -85,8 +87,11 @@ export function showModal(opts: ModalOptions): { close: () => void } {
 
   const head = div('go-panel__head', titleEl, opts.closable === false ? null : closeBtn);
   const body = div('go-panel__body', opts.body);
+  // Solo "Chiudi" in fondo, e la X in alto c'e' gia': col telefono in orizzontale
+  // la striscia si toglie e lo spazio va al contenuto (Mirko, 22/12).
+  const onlyClose = (!opts.footer || !!opts.footerCloses) && opts.closable !== false;
   const foot = div(
-    'go-modal__foot',
+    `go-modal__foot${onlyClose ? ' go-modal__foot--close' : ''}`,
     opts.footer ??
       button({ i18n: 'menu.close' }, {
         variant: 'secondary',
