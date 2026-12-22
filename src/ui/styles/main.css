@@ -112,6 +112,11 @@ img {
   outline: 2px solid var(--gold-light);
   outline-offset: 3px;
 }
+/* Col dito o col mouse niente cerchio d'oro sui pulsanti (ui/inputMode.ts). */
+.is-pointer :focus-visible:not(input, textarea, select),
+.is-pointer .go-toggle__input:focus-visible + .go-toggle__track {
+  outline: none !important;
+}
 .sr-only {
   position: absolute;
   width: 1px;
