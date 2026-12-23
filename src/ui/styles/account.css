@@ -612,3 +612,27 @@
 .go-badge--opening .go-badge__ring { animation: none; stroke-dashoffset: 0; }
 .go-badge--opening .go-badge__check { animation: go-badge-draw 360ms 330ms var(--ease-out) forwards; }
 .go-badge--drawn .go-badge__ring, .go-badge--drawn .go-badge__check { animation: none; stroke-dashoffset: 0; }
+
+/* ══════════════════════════════════════════════════════ PASSWORD PROPOSTA DA SAFARI
+ * Toccandola, Safari la mostra anche a occhio spento. Si copre con pallini nostri, uno
+ * per carattere (carattere a larghezza fissa: il cursore resta al posto giusto). La
+ * password vera non si tocca, cosi' il portachiavi la salva (Mirko, 23/12). */
+.go-af__dots { display: none; } /* larghezza: un carattere per lettera, da eyeButton.ts */
+.go-af__input[type='password']:-webkit-autofill-strong-password-viewable,
+.go-af__input[type='password']:-webkit-autofill-strong-password-viewable:focus {
+  font: 500 14px monospace;
+  letter-spacing: 0;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--text-strong);
+}
+.go-af__input[type='password']:-webkit-autofill-strong-password-viewable ~ .go-af__dots {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--sp-4) + 1px);
+  max-width: calc(100% - 64px);
+  font: 500 14px monospace;
+  background: radial-gradient(circle, var(--text-strong) 2.4px, transparent 2.9px) 0 50% / 1ch 1ch repeat-x;
+  pointer-events: none;
+}

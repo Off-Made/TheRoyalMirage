@@ -45,6 +45,13 @@ export function eyeButton(i: HTMLInputElement): HTMLElement {
     },
   });
   b.innerHTML = EYE;
+  // Toccando la password proposta da lui, Safari la mostra anche a occhio spento:
+  // in quel caso il testo diventa trasparente e si vedono questi pallini (Mirko, 23/12).
+  const dots = el('span', { class: 'go-af__dots', attrs: { 'aria-hidden': 'true' } });
+  const count = (): void => { dots.style.width = `${i.value.length}ch`; };
+  for (const ev of ['input', 'change', 'focus', 'blur']) i.addEventListener(ev, count);
+  count();
+  queueMicrotask(() => i.after(dots));
   // Password visibile: si copia quella vera, mai i pallini che ci disegna Safari (Mirko, 23/12).
   i.addEventListener('copy', (e) => {
     if (i.type !== 'text' || !e.clipboardData) return;
