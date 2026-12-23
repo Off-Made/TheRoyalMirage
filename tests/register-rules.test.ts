@@ -4,7 +4,7 @@
  * D14, D17, D29, D31.
  */
 import { describe, expect, it } from 'vitest';
-import { birthDate, cleanName, emailOk, isAdult, maskEmail, nameOk, passwordChecks, passwordOk, usernameCandidates, usernameFormatOk, passwordMatch } from '../src/cloud/registerRules';
+import { birthDate, cleanName, emailOk, isAdult, maskEmail, nameOk, passwordChecks, passwordOk, usernameCandidates, usernameFormatOk, passwordMatch, capitalizeName } from '../src/cloud/registerRules';
 
 describe('nome e cognome (D29)', () => {
   it.each(['Mirko', 'Maria Luisa', "Dell'Acqua", 'Rossi-Bianchi', 'Niccolò', 'D’Angelo'])('%s va bene', (n) => expect(nameOk(n)).toBe(true));
@@ -86,6 +86,14 @@ describe('username suggeriti (D31)', () => {
     expect(list.length).toBeGreaterThan(0);
   });
   it('senza nome e cognome: nessun suggerimento', () => expect(usernameCandidates('', '')).toEqual([]));
+});
+
+describe('maiuscola di nome e cognome (3.18)', () => {
+  it('all inizio di ogni parola, senza toccare il resto', () => {
+    expect(capitalizeName('maria luisa')).toBe('Maria Luisa');
+    expect(capitalizeName('èlia rossi-bianchi')).toBe('Èlia Rossi-Bianchi');
+    expect(capitalizeName("d'Angelo McDonald")).toBe("D'Angelo McDonald");
+  });
 });
 
 describe('conferma della password (D77)', () => {

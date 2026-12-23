@@ -155,6 +155,7 @@
 .go-panel__body {
   padding: var(--sp-5) var(--sp-6);
   overflow-y: auto;
+  overscroll-behavior-y: none;
   scrollbar-width: thin;
   scrollbar-color: var(--plum-line) transparent;
 }

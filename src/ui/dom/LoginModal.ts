@@ -14,6 +14,7 @@
 
 import { div, el, button, toggle } from './el';
 import { setBusy, setIdle } from './busy';
+import { eyeButton } from './eyeButton';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
@@ -60,20 +61,7 @@ export function openLogin(h: LoginHandlers): void {
     attrs: { type: 'password', name: 'password', autocomplete: 'current-password', required: true },
   });
   noSpaces(password);
-  const eye = el('button', {
-    class: 'go-af__eye',
-    // Tab passa dalla password alla casella dopo, non all'occhio (Mirko, 22/12).
-    attrs: { type: 'button', tabindex: '-1', 'aria-label': t('login.showPassword'), 'aria-pressed': 'false' },
-    text: '👁',
-    on: {
-      click: () => {
-        const show = password.type === 'password';
-        password.type = show ? 'text' : 'password';
-        eye.setAttribute('aria-pressed', String(show));
-        eye.setAttribute('aria-label', t(show ? 'login.hidePassword' : 'login.showPassword'));
-      },
-    },
-  });
+  const eye = eyeButton(password);
 
   const error = el('p', { class: 'go-af__error', attrs: { role: 'alert', 'aria-live': 'polite' } });
   const submit = button({ i18n: 'login.submit' }, { variant: 'primary', size: 'lg', class: 'go-af__submit', attrs: { type: 'submit' } });

@@ -114,7 +114,13 @@
 .go-af__wrap { position: relative; display: block; }
 .go-af__wrap .go-af__input { padding-right: 44px; }
 .go-af__eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--text-mute); cursor: pointer; font-size: var(--fs-sm); }
+.go-af__eye { display: grid; place-items: center; padding: 0; }
+/* Solo iPhone e iPad: Safari disegna i pallini della password molto grandi, qui si rimpiccioliscono (Mirko, 23/12) */
+@supports (-webkit-touch-callout: none) {
+  .go-af__input[type='password'] { font-family: -apple-system, system-ui, sans-serif; font-size: 9px; letter-spacing: 0.22em; }
+}
 .go-af__eye[aria-pressed='true'] { color: var(--text-gold); }
+.go-af__eye[aria-pressed='false'] .go-af__eyebar { display: none; }
 .go-af__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 .go-af__check { display: flex; align-items: center; gap: var(--sp-3); cursor: pointer; }
 .go-af__check-text { display: grid; font-size: var(--fs-xs); color: var(--text-soft); line-height: 1.4; }
@@ -235,7 +241,13 @@
 .go-confirm__title { margin: 0; font: 900 var(--fs-2xl) var(--font-display); line-height: 1.05; background: var(--grad-gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.14em; /* le lettere che scendono (g, p) non si tagliano: il colore d'oro si ferma alla fine della riga (Mirko, 22/12) */ }
 .go-badge { display: grid; place-items: center; width: 104px; height: 104px; }
 .go-badge svg { width: 104px; height: 104px; overflow: visible; }
-.go-badge--ok, .go-badge--clock { color: var(--gold-light); filter: drop-shadow(0 0 10px rgba(var(--gold-core-rgb), 0.55)); }
+.go-badge--ok, .go-badge--clock { color: var(--gold-light); }
+.go-badge--clock { filter: drop-shadow(0 0 10px rgba(var(--gold-core-rgb), 0.55)); }
+/* Alone della spunta senza `filter`: mentre il cerchio si sposta, Safari lo tagliava a quadrato (Mirko, 23/12) */
+.go-badge--ok { position: relative; }
+.go-badge--ok::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45), inset 0 0 14px rgba(var(--gold-core-rgb), 0.3); animation: go-badge-glow 500ms 300ms ease-out backwards; }
+.go-badge--drawn::before, .is-still .go-badge--ok::before { animation: none; }
+@keyframes go-badge-glow { from { opacity: 0; } }
 .go-badge--used { color: var(--text-mute); }
 .go-badge__ring { stroke-dasharray: 214; stroke-dashoffset: 214; transform: rotate(-90deg); transform-origin: 40px 40px; animation: go-badge-draw 700ms var(--ease-out) forwards; }
 .go-badge__check { stroke-dasharray: 44; stroke-dashoffset: 44; animation: go-badge-draw 420ms 620ms var(--ease-out) forwards; }
@@ -377,7 +389,7 @@
 /* Banner «viola le linee guida» e «Segnala un errore» (3.7, bozze 06 e 18): sopra la finestra */
 .go-modal:has(> .go-layer) { position: relative; }
 .go-layer { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--sp-4); border-radius: inherit; background: rgba(var(--plum-abyss-rgb), 0.72); backdrop-filter: blur(3px); }
-.go-layer__card { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid rgba(var(--loss-core-rgb), 0.55); background: var(--plum-lifted); box-shadow: 0 24px 60px rgba(var(--plum-abyss-rgb), 0.75); }
+.go-layer__card { width: min(440px, 100%); max-height: 100%; overflow: auto; overscroll-behavior-y: none; padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid rgba(var(--loss-core-rgb), 0.55); background: var(--plum-lifted); box-shadow: 0 24px 60px rgba(var(--plum-abyss-rgb), 0.75); }
 .go-layer__title { margin: 0; font: 800 var(--fs-xl) var(--font-display); color: var(--text-strong); line-height: 1.15; }
 .go-layer__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); width: 100%; }
 .go-layer__actions--end { justify-content: flex-end; }
@@ -462,7 +474,8 @@
    di Chrome, la casella resta come le altre (Mirko, 22/12) */
 .go-af__input:-webkit-autofill,
 .go-af__input:-webkit-autofill:hover,
-.go-af__input:-webkit-autofill:focus {
+.go-af__input:-webkit-autofill:focus,
+.go-af__input:is(:-webkit-autofill-strong-password, :-webkit-autofill-strong-password-viewable, :-webkit-autofill-and-obscured) { /* giallo di Safari sulla password proposta (Mirko, 23/12) */
   -webkit-text-fill-color: var(--text-strong);
   caret-color: var(--text-strong);
   -webkit-box-shadow: 0 0 0 1000px var(--plum-base) inset;

@@ -14,6 +14,11 @@ export function cleanName(text: string): string {
   return text.trim().replace(/\s+/g, ' ');
 }
 
+/** Maiuscola all'inizio di ogni parola ("maria luisa" -> "Maria Luisa"); il resto non cambia. */
+export function capitalizeName(text: string): string {
+  return text.replace(/(^|[\s-])(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
+}
+
 export function nameOk(text: string): boolean {
   const t = cleanName(text);
   return t.length >= 1 && t.length <= 50 && NAME_RE.test(t);

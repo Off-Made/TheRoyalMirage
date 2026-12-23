@@ -15,6 +15,7 @@
   flex-direction: column;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior-y: none; /* niente rimbalzo oltre l'inizio e la fine su iPhone (Mirko, 23/12) */
   background-color: var(--bg);
   /* Nessuna dissolvenza propria: lo scambio fra home e sala avviene sotto
      `.go-veil`. Incrociare l'opacita' di due schermate a tutta pagina
@@ -645,8 +646,13 @@
   .go-hero {
     justify-items: stretch;
   }
+  /* Le lucine occupano 31px dal bordo: il testo resta dentro anche sugli iPhone stretti (Mirko, 23/12). */
   .go-sign {
-    padding: 28px 22px 22px;
+    padding: 36px 36px 32px;
+  }
+  .go-sign__name {
+    font-size: min(var(--fs-hero), calc((100vw - 2 * var(--gutter) - 84px) / 5.45));
+    white-space: nowrap;
   }
   .go-hero__actions .go-btn {
     flex: 1 1 100%;
@@ -675,8 +681,11 @@
     gap: var(--sp-3);
   }
   .go-sign {
-    padding: 26px 34px 18px;
+    padding: 34px 38px 30px;
     transform-origin: left top;
+  }
+  .go-sign__name {
+    font-size: 3.2rem;
   }
 }
 

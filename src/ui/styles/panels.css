@@ -433,7 +433,7 @@
     max-height: calc(100dvh - 2 * var(--sp-3) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
   }
   .go-modal .go-panel__body {
-    overscroll-behavior: contain;
+    overscroll-behavior: none; /* niente rimbalzo su iPhone (Mirko, 23/12) */
     -webkit-overflow-scrolling: touch;
   }
   .go-modal__x {
@@ -788,6 +788,7 @@
   width: min(440px, 100%);
   max-height: 100%;
   overflow: auto;
+  overscroll-behavior-y: none;
   display: grid;
   gap: var(--sp-4);
   padding: var(--sp-5);

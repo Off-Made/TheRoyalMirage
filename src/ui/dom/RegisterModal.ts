@@ -19,6 +19,7 @@
 
 import { div, el, button, toggle } from './el';
 import { setBusy, setIdle } from './busy';
+import { eyeButton } from './eyeButton';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal, confirmModal } from './Modal';
@@ -36,6 +37,7 @@ import {
   usernameCandidates,
   usernameFormatOk,
   passwordMatch,
+  capitalizeName,
 } from '@/cloud/registerRules';
 import type { SignUpData, SignUpResult, UsernameStatus, VerifyResult } from '@/cloud/register';
 import type { CompleteGoogleResult, GoogleInfo } from '@/cloud/session';
@@ -194,21 +196,7 @@ const key = (label: HTMLElement | null) => (label?.querySelector<HTMLElement>('[
 export function wrap(i: HTMLInputElement, eye = false): HTMLElement {
   const w = div('go-af__wrap', i);
   if (eye) {
-    const b = el('button', {
-      class: 'go-af__eye',
-      // Tab passa dalla password alla casella dopo, non all'occhio (Mirko, 22/12).
-      attrs: { type: 'button', tabindex: '-1', 'aria-label': t('login.showPassword'), 'aria-pressed': 'false' },
-      text: '👁',
-      on: {
-        click: () => {
-          const show = i.type === 'password';
-          i.type = show ? 'text' : 'password';
-          b.setAttribute('aria-pressed', String(show));
-          b.setAttribute('aria-label', t(show ? 'login.hidePassword' : 'login.showPassword'));
-        },
-      },
-    });
-    w.append(b);
+    w.append(eyeButton(i));
     w.classList.add('has-eye');
   }
   w.append(el('span', { class: 'go-af__tick', text: '✓', attrs: { 'aria-hidden': true } }));
@@ -312,8 +300,8 @@ function step1(st: State, h: RegisterHandlers): void {
   const last = input({ name: 'family-name', autocomplete: 'family-name', autocapitalize: 'words' }, st.last);
   const firstH = hint();
   const lastH = hint();
-  const day = input({ inputmode: 'numeric', maxlength: '2', placeholder: t('reg.day'), autocomplete: 'bday-day', 'aria-label': t('reg.day') }, st.day);
-  const month = input({ inputmode: 'numeric', maxlength: '2', placeholder: t('reg.month'), autocomplete: 'bday-month', 'aria-label': t('reg.month') }, st.month);
+  const day = input({ inputmode: 'numeric', placeholder: t('reg.day'), autocomplete: 'bday-day', 'aria-label': t('reg.day') }, st.day);
+  const month = input({ inputmode: 'numeric', placeholder: t('reg.month'), autocomplete: 'bday-month', 'aria-label': t('reg.month') }, st.month);
   const year = input({ inputmode: 'numeric', maxlength: '4', placeholder: t('reg.year'), autocomplete: 'bday-year', 'aria-label': t('reg.year') }, st.year);
   const birthH = hint();
   const birthHintKey: TranslationKey = st.google ? 'reg.g.birthHint' : 'reg.birthHint';
@@ -377,6 +365,29 @@ function step1(st: State, h: RegisterHandlers): void {
 
     next.disabled = !(fOk && lOk && iso && adult && eOk && passwordOk(st.password) && match && st.consent);
   };
+  // Nome e cognome: maiuscola a inizio parola anche se la tastiera non la mette (Mirko, 23/12).
+  for (const i of [first, last]) {
+    i.addEventListener('input', (e) => {
+      if ((e as InputEvent).isComposing) return;
+      const v = capitalizeName(i.value);
+      if (v === i.value) return;
+      const pos = i.selectionStart;
+      i.value = v;
+      i.setSelectionRange(pos, pos);
+    });
+  }
+  // Giorno e mese: una cifra in piu' passa alla casella dopo, se e' vuota, invece di perdersi.
+  for (const [box, next] of [[day, month], [month, year]] as const) {
+    box.addEventListener('input', () => {
+      const digits = box.value.replace(/\D/g, '');
+      if (digits.length <= 2) return;
+      box.value = digits.slice(0, 2);
+      if (next.value !== '') return;
+      next.value = digits.slice(2, next === year ? 6 : undefined);
+      next.focus();
+      next.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
   for (const i of [first, last, day, month, year, email, pw, pw2]) {
     i.addEventListener('input', refresh);
     i.addEventListener('blur', () => (touched.add(i), refresh()));
