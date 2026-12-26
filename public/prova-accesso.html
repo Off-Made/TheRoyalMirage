@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- SOLO PER IL COLLAUDO (5.1, P46): da togliere prima della pubblicazione.
      Prima serie (1-3): moduli sempre piu' simili al nostro. Seconda (4-8): la finestra vera del
-     sito, intera e poi senza un pezzo alla volta, per capire quale parte impedisce
+     sito, intera e poi senza un pezzo alla volta. Terza (9-12): modulo aperto da un pulsante, per capire quale parte impedisce
      all'iPhone di riempire tutte e due le caselle. Non manda niente a nessuno e non mostra le
      password: scrive solo quante lettere sono arrivate in ogni casella. -->
 <html lang="it">
@@ -45,11 +45,11 @@ Password: vuota</div>
     </template>
     <script>
       'use strict';
-      const V = { 1: 'Prova 1 · modulo semplice', 2: 'Prova 2 · modulo creato dopo', 3: 'Prova 3 · dentro una finestra', 4: 'Prova 4 · finestra vera, intera', 5: 'Prova 5 · senza occhio e pallini', 6: 'Prova 6 · senza stile dei pallini piccoli', 7: 'Prova 7 · senza Ricordami', 8: 'Prova 8 · senza Google e testi' };
+      const V = { 1: 'Prova 1 · modulo semplice', 2: 'Prova 2 · modulo creato dopo', 3: 'Prova 3 · dentro una finestra', 4: 'Prova 4 · finestra vera, intera', 5: 'Prova 5 · senza occhio e pallini', 6: 'Prova 6 · senza stile dei pallini piccoli', 7: 'Prova 7 · senza Ricordami', 8: 'Prova 8 · senza Google e testi', 9: 'Prova 9 · aperta con un pulsante', 10: 'Prova 10 · già pronta ma nascosta', 11: 'Prova 11 · con cambio di indirizzo', 12: 'Prova 12 · con il cursore già dentro' };
       const n = Number(new URLSearchParams(location.search).get('n')) || 1;
       const $ = (s) => document.querySelector(s);
       $('#titolo').textContent = V[n];
-      for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      for (const k of n > 8 ? [9, 10, 11, 12] : [1, 2, 3, 4, 5, 6, 7, 8]) {
         const a = document.createElement('a');
         a.href = `/prova-accesso.html?n=${k}`;
         a.textContent = k;
@@ -91,10 +91,10 @@ Password: vuota</div>
         return layer.querySelector('form');
       };
       const put = async () => {
-        if (n > 3) await siteStyles();
-        const form = n > 3 ? real() : $('#semplice').content.firstElementChild.cloneNode(true);
+        if (n > 3 && n < 9) await siteStyles();
+        const form = n > 3 && n < 9 ? real() : $('#semplice').content.firstElementChild.cloneNode(true);
         form.addEventListener('submit', (e) => e.preventDefault());
-        if (n === 3) {
+        if (n === 3 || n > 8) {
           form.noValidate = true;
           form.removeAttribute('action');
           form.removeAttribute('method');
@@ -103,7 +103,11 @@ Password: vuota</div>
           const layer = document.createElement('div');
           layer.className = 'strato';
           layer.append(box);
+          layer.hidden = n === 10;
+          layer.style.display = n === 10 ? 'none' : '';
           document.body.append(layer);
+          if (n === 11) history.pushState(null, '', '#accedi');
+          if (n === 12) form.querySelector('input').focus();
         } else if (n < 3) $('#posto').append(form);
         const fields = [form.querySelector('[name=username]'), form.querySelector('[name=password]')];
         const show = () => {
@@ -121,9 +125,26 @@ Password: vuota</div>
       };
       document.addEventListener('visibilitychange', () => ($('#log').textContent += `${Math.round(performance.now() - t0)} pagina ${document.visibilityState}\n`));
       // toccando fuori dalle caselle la tastiera si chiude
-      document.addEventListener('click', (e) => { if (!e.target.closest('input, label')) document.activeElement?.blur(); });
+      document.addEventListener('click', (e) => { if (!e.target.closest('input, label, #posto button')) document.activeElement?.blur(); });
       if (n === 1) put();
-      else setTimeout(put, 700);
+      else if (n < 9) setTimeout(put, 700);
+      else {
+        // come sul sito: la finestra si apre solo premendo il pulsante, un po' dopo
+        document.querySelector('p').innerHTML = 'Aspetta che il pulsante si accenda e premilo. Se esce il popup, <b>chiudilo</b>. Poi «Email o username», la chiave 🔑 e <b>+prova4</b>.';
+        const open = document.createElement('button');
+        open.textContent = 'Aspetta 6 secondi…';
+        open.disabled = true;
+        open.style.opacity = 0.5;
+        $('#posto').append(open);
+        if (n === 10) put();
+        setTimeout(() => { open.disabled = false; open.style.opacity = 1; open.textContent = 'Apri «Accedi»'; }, 6000);
+        open.onclick = () => {
+          if (n !== 10) return put();
+          const layer = $('.strato');
+          layer.hidden = false;
+          layer.style.display = '';
+        };
+      }
     </script>
   </body>
 </html>
