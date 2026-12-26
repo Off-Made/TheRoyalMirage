@@ -8,7 +8,7 @@
  */
 
 import { div, el, button } from './el';
-import { applyTranslations } from '@/i18n';
+import { applyTranslations, t } from '@/i18n';
 import { closeModal, isModalOpen, showModal } from './Modal';
 import { isTabPaused } from '../tabGuard';
 import { isIphoneSafari, tipDue, tipLater, TIP_KEY, TIP_SEEN_KEY } from '../homeTipRules';
@@ -106,7 +106,7 @@ function showStrip(stillFine: () => boolean): void {
       icon('go-home-tip__ico'),
       el('span', {}, el('b', { class: 'go-home-tip__t', i18n: 'home.tip' }), el('span', { class: 'go-home-tip__s', i18n: 'home.tipText' }))
     ),
-    button('✕', { variant: 'ghost', size: 'sm', class: 'go-home-tip__x', attrs: { 'aria-label': '✕' }, onClick: () => (later(), leave()) })
+    button('✕', { variant: 'ghost', size: 'sm', class: 'go-home-tip__x', attrs: { 'aria-label': t('menu.close') }, onClick: () => (later(), leave()) })
   );
   strip.setAttribute('role', 'status');
   strip.style.setProperty('transition-duration', `${FADE_MS}ms`);

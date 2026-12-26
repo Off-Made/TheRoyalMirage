@@ -197,6 +197,9 @@
   font-size: 1.3rem;
   line-height: 1;
 }
+/* la X per chiudere e' un disegno centrato, non un carattere (el.ts, closeIcon) */
+.go-x { display: block; flex: none; width: 20px; height: 20px; } /* pari come i cerchi: cade sul pixel */
+.go-x svg { display: block; width: 100%; height: 100%; }
 .go-modal__foot {
   display: flex;
   justify-content: flex-end;

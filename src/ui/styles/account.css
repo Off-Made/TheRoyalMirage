@@ -656,6 +656,7 @@
 .go-home-tip__t { display: block; font-weight: 800; line-height: 1.25; color: var(--text-strong); }
 .go-home-tip__s { display: block; margin-top: 3px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-soft); }
 .go-home-tip .go-home-tip__x { position: absolute; top: 50%; right: 10px; width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; translate: 0 -50%; }
+.go-home-tip__x .go-x { width: 12px; height: 12px; }
 .go-home-ico { width: 88px; height: 88px; border-radius: 20px; box-shadow: 0 0 24px rgba(var(--gold-core-rgb), 0.35); }
 .go-home-steps { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .go-home-steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--sp-3); align-items: center; line-height: 1.35; color: var(--text-strong); font-weight: 600; }

@@ -91,6 +91,16 @@ export interface ButtonOptions extends ElProps {
   onClick?: (e: MouseEvent) => void;
 }
 
+/**
+ * La X per chiudere: disegnata, non scritta. Come carattere ogni telefono la mette
+ * un po' piu' su o piu' di lato, e nel cerchio si vede (Mirko, 26/12).
+ */
+export function closeIcon(): HTMLSpanElement {
+  const s = el('span', { class: 'go-x', attrs: { 'aria-hidden': true } });
+  s.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg>';
+  return s;
+}
+
 export function button(label: string | { i18n: string }, opts: ButtonOptions = {}): HTMLButtonElement {
   const classes = [
     'go-btn',
@@ -107,7 +117,9 @@ export function button(label: string | { i18n: string }, opts: ButtonOptions = {
     children.push(el('span', { class: 'go-btn__icon', text: opts.icon, attrs: { 'aria-hidden': true } }));
   }
   children.push(
-    typeof label === 'string'
+    label === '✕'
+      ? closeIcon()
+      : typeof label === 'string'
       ? el('span', { class: 'go-btn__label', text: label })
       : el('span', { class: 'go-btn__label', i18n: label.i18n })
   );

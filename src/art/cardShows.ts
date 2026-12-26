@@ -3,8 +3,8 @@
  * scelti da Mirko il 26/12).
  *
  *   - `ticketShow`  "Email gia' confermata": il biglietto viene timbrato e si strappa;
- *   - `clockShow`   "Questo link e' scaduto": l'orologio va in frantumi e il tempo si
- *                   riavvolge;
+ *   - `sandShow`    "Questo link e' scaduto": la clessidra finisce, il vetro cede e la
+ *                   sabbia disegna l'orologio;
  *   - `slotShow`    "Questo link non e' piu' valido": catena, catena... catena rotta.
  *
  * Ogni disegno e' una funzione del tempo (ms) e basta: niente stato, quindi si puo'
@@ -47,7 +47,6 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const outCubic = (k: number) => 1 - (1 - k) ** 3;
-const outQuint = (k: number) => 1 - (1 - k) ** 5;
 const inCubic = (k: number) => k ** 3;
 const inOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 const outBack = (k: number) => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;
@@ -68,7 +67,6 @@ const heat = (from: number, to: number, k: number) => {
   const ch = (s: number) => Math.round(mix((from >> s) & 255, (to >> s) & 255, clamp(k)));
   return css((ch(16) << 16) | (ch(8) << 8) | ch(0));
 };
-const EMBER = [LIGHT, heat(PALETTE.gold.core, PALETTE.red.light, 0.55), RED_LIGHT];
 
 // ─────────────────────────────────────── Matita
 function at(c: C, x: number, y: number, turn: number, size: number, draw: Draw, sizeY = size): void {
@@ -202,18 +200,11 @@ function check(c: C, color: string): void {
 /** Le lancette partono dalle 10 e 10, come nel simbolo vero (account.css). */
 const HOUR = (TAU * 10) / 12;
 const MINUTE = (TAU * 2) / 12;
-function clock(c: C, hour: number, minute: number, o: { color?: string; fill?: string; light?: number; hub?: boolean } = {}): void {
-  const { color = LIGHT, fill, light = 8, hub = true } = o;
-  if (fill) {
-    c.fillStyle = fill;
-    c.beginPath();
-    c.arc(0, 0, RING, 0, TAU);
-    c.fill();
-  }
-  ring(c, 1, color, RING, 3.44, light);
+function clock(c: C, light = 8): void {
+  ring(c, 1, LIGHT, RING, 3.44, light);
   c.save();
   c.lineCap = 'round';
-  c.strokeStyle = color;
+  c.strokeStyle = LIGHT;
   for (let i = 0; i < 12; i++) {
     const big = i % 3 === 0;
     c.save();
@@ -227,8 +218,8 @@ function clock(c: C, hour: number, minute: number, o: { color?: string; fill?: s
     c.restore();
   }
   for (const [turn, len, w] of [
-    [hour, 14.9, 3.9],
-    [minute, 22.9, 2.75],
+    [HOUR, 14.9, 3.9],
+    [MINUTE, 22.9, 2.75],
   ]) {
     c.save();
     c.rotate(turn);
@@ -239,12 +230,10 @@ function clock(c: C, hour: number, minute: number, o: { color?: string; fill?: s
     c.stroke();
     c.restore();
   }
-  if (hub) {
-    c.fillStyle = color;
-    c.beginPath();
-    c.arc(0, 0, 3.44, 0, TAU);
-    c.fill();
-  }
+  c.fillStyle = LIGHT;
+  c.beginPath();
+  c.arc(0, 0, 3.44, 0, TAU);
+  c.fill();
   c.restore();
 }
 
@@ -381,108 +370,141 @@ export const ticketShow: CardShow = {
   },
 };
 
-// ─────────────────────────────────────── 2. Il tempo in frantumi
-const BREAK_AT = 1320;
-const HANG_TO = 2120;
-const WHOLE_AT = 2560;
-const SLICES = 8;
-const edgeOf = (i: number) => ((i % SLICES) * TAU) / SLICES + rnd((i % SLICES) + 200) * 0.3 + (i >= SLICES ? TAU : 0);
-const cutOf = (i: number) => 17 + rnd(i + 230) * 8;
+// ─────────────────────────────────────── 2. La clessidra
+/** Il vetro cede: i granelli escono e salgono. */
+const GLASS_AT = 1500;
+/** L'orologio e' tutto disegnato. */
+const CLOCK_AT = 2700;
+const GRAINS = 230;
 
-function shard(c: C, i: number, outer: boolean): void {
-  const [a0, a1] = [edgeOf(i), edgeOf(i + 1)];
-  const mid = (a0 + a1) / 2;
-  const [r0, r1] = outer ? [cutOf(i), 44] : [0, cutOf(i)];
-  const p = new Path2D();
-  const to = (a: number, r: number, first = false) => (first ? p.moveTo(Math.cos(a) * r, Math.sin(a) * r) : p.lineTo(Math.cos(a) * r, Math.sin(a) * r));
-  to(a0, r0, true);
-  to(a0, r1);
-  to(mid, r1 + 3);
-  to(a1, r1);
-  to(a1, r0);
-  p.closePath();
-  c.save();
-  c.clip(p);
-  const glass = c.createLinearGradient(-40, -40, 40, 40);
-  glass.addColorStop(0, css(PALETTE.plum.mist));
-  glass.addColorStop(0.5, css(PALETTE.plum.high));
-  glass.addColorStop(1, css(PALETTE.plum.line));
-  c.fillStyle = glass;
-  c.fillRect(-60, -60, 120, 120);
-  clock(c, HOUR, MINUTE, { light: 0, hub: false });
-  c.restore();
-  c.strokeStyle = rgba(PALETTE.gold.light, 0.9);
-  c.lineWidth = 1.1;
-  c.lineJoin = 'round';
-  c.stroke(p);
+/** Dove finisce ogni granello: sul cerchio, sulle tacche o sulle lancette dell'orologio. */
+const GRAIN_TO: { r: number; a: number }[] = Array.from({ length: GRAINS }, (_, i) => {
+  if (i < 135) return { r: RING, a: (i / 135) * TAU };
+  if (i < 183) return { r: mix(27, 32, rnd(i)), a: (((i - 135) % 12) * TAU) / 12 - Math.PI / 2 };
+  const long = i < 210;
+  return { r: rnd(i) * (long ? 22.9 : 14.9), a: (long ? MINUTE : HOUR) - Math.PI / 2 };
+});
+
+/** Mezza clessidra: `side` -1 sopra, 1 sotto. */
+function bulb(c: C, side: number): void {
+  c.beginPath();
+  c.moveTo(-3, 0);
+  c.bezierCurveTo(-6, side * 16, -30, side * 18, -30, side * 40);
+  c.lineTo(-30, side * 50);
+  c.lineTo(30, side * 50);
+  c.lineTo(30, side * 40);
+  c.bezierCurveTo(30, side * 18, 6, side * 16, 3, 0);
+  c.closePath();
 }
 
-export const clockShow: CardShow = {
-  rise: 2850,
-  shake(t) {
-    if (t >= BREAK_AT) return quake(t, BREAK_AT, 420, 11);
-    const p = seg(t, 700, BREAK_AT) ** 2 * 3.4;
-    return [Math.sin(t * 0.11) * p, Math.cos(t * 0.14) * p];
-  },
-  draw(c, t, lift = 0) {
-    if (t < BREAK_AT) {
-      // le lancette impazziscono e l'orologio diventa rovente
-      const speed = seg(t, 300, BREAK_AT);
-      const turn = speed ** 3 * TAU * 9;
-      const hot = seg(t, 650, BREAK_AT);
-      const color = heat(PALETTE.gold.light, PALETTE.red.light, hot * 0.85);
-      fade(c, seg(t, 0, 200), (p) =>
-        at(p, 0, 0, 0, outBack(seg(t, 0, 320)) * (1 + hot * 0.16), (q) => {
-          if (speed > 0.35)
-            for (let g = 1; g < 7; g++)
-              fade(q, 0.1 * speed, (r) => {
-                const a = MINUTE + turn - g * 0.17;
-                r.strokeStyle = color;
-                r.lineWidth = 3;
-                r.beginPath();
-                r.moveTo(0, 0);
-                r.lineTo(Math.sin(a) * 23, -Math.cos(a) * 23);
-                r.stroke();
-              });
-          clock(q, HOUR + turn / 6, MINUTE + turn, { color, light: 8 + hot * 13 });
-        })
-      );
-    } else if (t < WHOLE_AT) {
-      // i vetri restano sospesi, poi tornano indietro
-      const open = t < 2060 ? outQuint(seg(t, BREAK_AT, 2060)) : 1 - inCubic(seg(t, HANG_TO, WHOLE_AT));
-      const drift = seg(t, 1500, HANG_TO) * (1 - seg(t, HANG_TO, 2400)) * 9;
-      for (let i = 0; i < SLICES; i++)
-        for (const outer of [false, true]) {
-          const n = i * 2 + (outer ? 1 : 0);
-          const a = (edgeOf(i) + edgeOf(i + 1)) / 2;
-          const far = (outer ? 70 : 30) + rnd(n + 20) * 46;
-          at(c, Math.cos(a) * far * open, Math.sin(a) * far * open + drift, (rnd(n + 40) - 0.5) * 4.4 * open, 1 + (0.16 + (rnd(n + 9) - 0.4) * 0.5) * open, (p) => shard(p, i, outer));
-        }
-      const pull = seg(t, HANG_TO + 10, 2540);
-      if (pull > 0 && pull < 1)
-        for (let i = 0; i < 20; i++) {
-          const a = rnd(i + 700) * TAU;
-          const r = mix(150, 30, inCubic(pull)) * (0.6 + rnd(i + 720) * 0.6);
-          fade(c, 0.6 * pull, (p) => {
-            p.strokeStyle = LIGHT;
-            p.lineWidth = 1.6;
-            p.beginPath();
-            p.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-            p.lineTo(Math.cos(a) * (r + 22 * pull), Math.sin(a) * (r + 22 * pull));
-            p.stroke();
-          });
-        }
+function hourglass(c: C, t: number, fallen: number): void {
+  const sand = c.createLinearGradient(0, -50, 0, 50);
+  sand.addColorStop(0, HOT);
+  sand.addColorStop(1, GOLD);
+  for (const side of [-1, 1]) {
+    bulb(c, side);
+    c.fillStyle = rgba(PALETTE.gold.hot, 0.07);
+    c.fill();
+    c.save();
+    c.clip();
+    c.fillStyle = sand;
+    c.beginPath();
+    if (side < 0) {
+      const y = mix(-42, 2, fallen);
+      c.moveTo(-32, y);
+      c.quadraticCurveTo(0, y + 13 * Math.sin(fallen * Math.PI), 32, y);
+      c.lineTo(32, 4);
+      c.lineTo(-32, 4);
     } else {
-      const k = t - WHOLE_AT;
-      const back = -TAU * 1.5 * (1 - outCubic(seg(t, WHOLE_AT, 3400)));
-      at(c, 0, 0, 0, 1 + 0.17 * Math.exp(-k / 110) * Math.cos(k / 45), (p) => clock(p, HOUR + back / 6, MINUTE + back, { light: 8 + 12 * Math.exp(-k / 250) }));
+      const h = 34 * fallen;
+      c.moveTo(-34, 52);
+      c.lineTo(-34, 52 - h * 0.62);
+      c.quadraticCurveTo(0, 52 - h * 1.65, 34, 52 - h * 0.62);
+      c.lineTo(34, 52);
     }
-    flash(c, t, BREAK_AT, 300, 150, PALETTE.red.light);
-    wave(c, t, BREAK_AT, 700, 40, 200, EMBER[1], 6);
-    sparks(c, t, BREAK_AT, 40, { speed: 240, ms: 1100, gravity: 120, colors: EMBER });
+    c.fill();
+    c.restore();
+    bulb(c, side);
+    c.strokeStyle = rgba(PALETTE.gold.hot, 0.75);
+    c.lineWidth = 1.8;
+    glow(c, LIGHT, 5);
+    c.stroke();
+    noGlow(c);
+  }
+  if (fallen > 0 && fallen < 1) {
+    c.strokeStyle = LIGHT;
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.moveTo(0, -2);
+    c.lineTo(0, 46 - 34 * fallen);
+    c.stroke();
+    c.fillStyle = HOT;
+    for (let i = 0; i < 12; i++) {
+      const q = (t * 0.004 + rnd(i)) % 1;
+      c.beginPath();
+      c.arc((rnd(i + 8) - 0.5) * 7 * q, q * (44 - 30 * fallen), 1.2, 0, TAU);
+      c.fill();
+    }
+  }
+  const bar = c.createLinearGradient(0, -54, 0, 54);
+  bar.addColorStop(0, HOT);
+  bar.addColorStop(0.45, GOLD);
+  bar.addColorStop(1, DEEP);
+  for (const side of [-1, 1]) {
+    box(c, -36, side * 50 - 4.5, 72, 9, 4.5);
+    c.fillStyle = bar;
+    glow(c, GOLD, 8);
+    c.fill();
+    noGlow(c);
+  }
+}
+
+export const sandShow: CardShow = {
+  rise: 3000,
+  shake: (t) => (t < GLASS_AT ? [Math.sin(t * 0.12) * seg(t, 1050, GLASS_AT) ** 2 * 2.6, 0] : quake(t, GLASS_AT, 300, 7)),
+  draw(c, t, lift = 0) {
+    // entra girando su se stessa; la sabbia scende sempre piu' veloce
+    const enter = seg(t, 0, 360);
+    const gone = seg(t, GLASS_AT, GLASS_AT + 220);
+    if (gone < 1)
+      fade(c, Math.min(1, enter * 3) * (1 - gone), (p) =>
+        at(p, 0, 0, mix(-Math.PI, 0, outBack(enter)), mix(0.5, 1, outBack(enter)) * (1 + gone * 0.5), (q) => hourglass(q, t, seg(t, 320, 1450) ** 1.5))
+      );
+    flash(c, t, GLASS_AT, 280, 130);
+    wave(c, t, GLASS_AT, 560, 24, 150);
+    // i granelli si alzano in un vortice inclinato e disegnano l'orologio
+    if (t > GLASS_AT && t < CLOCK_AT + 200) {
+      const seen = clamp((t - GLASS_AT) / 120) * (1 - seg(t, CLOCK_AT, CLOCK_AT + 200));
+      const colors = [LIGHT, GOLD, HOT];
+      GRAIN_TO.forEach((to, i) => {
+        const wait = rnd(i + 400) * 260;
+        const q = seg(t, GLASS_AT + wait, 2440 + wait);
+        const e = inOut(q);
+        const [sx, sy] = [(rnd(i + 500) - 0.5) * 52, 26 + rnd(i + 600) * 22];
+        const swell = Math.sin(q * Math.PI);
+        const r = mix(Math.hypot(sx, sy), to.r, e) + swell * (46 + rnd(i + 700) * 62);
+        const a = mix(Math.atan2(sy, sx), to.a + TAU * (1 + Math.round(rnd(i + 800))), e);
+        const flat = 1 - 0.42 * swell;
+        const [x, y] = [Math.cos(a) * r, Math.sin(a) * r * flat];
+        fade(c, seen, (p) => {
+          p.fillStyle = p.strokeStyle = colors[i % 3];
+          p.beginPath();
+          p.arc(x, y, mix(1.9, 1.5, e), 0, TAU);
+          p.fill();
+          if (q <= 0.05 || q >= 0.9) return;
+          p.globalAlpha *= 0.3;
+          p.lineWidth = 1.2;
+          p.beginPath();
+          p.moveTo(x, y);
+          p.lineTo(Math.cos(a - 0.16) * r, Math.sin(a - 0.16) * r * flat);
+          p.stroke();
+        });
+      });
+    }
+    fade(c, seg(t, 2560, CLOCK_AT + 100), (p) => clock(p, 8 + 14 * Math.exp(-Math.max(0, t - CLOCK_AT) / 200)));
     at(c, 0, lift, 0, 1, (p) => {
-      flash(p, t, WHOLE_AT, 320, 110);
-      wave(p, t, WHOLE_AT, 620, 38, 140);
+      flash(p, t, CLOCK_AT, 320, 100);
+      wave(p, t, CLOCK_AT, 560, 38, 130);
     });
   },
 };

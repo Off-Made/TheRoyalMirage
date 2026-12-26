@@ -19,7 +19,7 @@ import { badge, type BadgeKind } from './badge';
 import { motionOff } from '../motion';
 import { fromCenter, handOff, type CodeHandoff } from './codeAnimation';
 import { playShow } from './cardShow';
-import { clockShow, slotShow, ticketShow, type CardShow } from '@/art/cardShows';
+import { sandShow, slotShow, ticketShow, type CardShow } from '@/art/cardShows';
 
 interface CardOptions {
   badge: BadgeKind;
@@ -185,7 +185,7 @@ export function openAlreadyConfirmed(onPlay: () => void, onLogin?: () => void): 
 export function openLinkExpired(maskedEmail: string, onResend: () => Promise<void>, onHome: () => void): void {
   card({
     badge: 'clock',
-    show: clockShow,
+    show: sandShow,
     titleKey: 'conf.expired.title',
     // Due frasi, la seconda a capo (Mirko, 19/12).
     lines: [

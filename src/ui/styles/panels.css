@@ -830,6 +830,9 @@
 }
 .go-chal-card__x {
   position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -838,6 +841,10 @@
   color: var(--text-soft);
   font: inherit;
   cursor: pointer;
+}
+.go-chal-card__x .go-x {
+  width: 16px;
+  height: 16px;
 }
 .go-chal-card__x:hover {
   border-color: var(--border-gold);

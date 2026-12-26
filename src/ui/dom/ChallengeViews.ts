@@ -10,7 +10,7 @@
  * I dati vengono da `state/challenge.ts`; qui solo la presentazione.
  */
 
-import { button, div, el } from './el';
+import { button, div, el, closeIcon } from './el';
 import { showModal } from './Modal';
 import { t, num, getLanguage, applyTranslations } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
@@ -154,7 +154,7 @@ function openAttemptCard(a: ChallengeAttempt, from: HTMLElement): void {
     div('go-chal-card__tile', el('span', { class: 'go-chal__label', i18n: labelKey }), el('span', { class: 'go-chal-card__tile-value numeric', text: value }));
 
   let close = () => {};
-  const x = el('button', { class: 'go-chal-card__x', text: '✕', attrs: { type: 'button', 'aria-label': t('menu.close') }, on: { click: () => close() } });
+  const x = el('button', { class: 'go-chal-card__x', attrs: { type: 'button', 'aria-label': t('menu.close') }, on: { click: () => close() } }, closeIcon());
   const card = div(
     'go-chal-card',
     div(
