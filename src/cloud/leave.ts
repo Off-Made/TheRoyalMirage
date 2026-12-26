@@ -21,6 +21,7 @@
  *
  * Come gli altri file di src/cloud, non conosce il gioco ne' Supabase.
  */
+import { forgetSignupsOf } from './emailLink';
 import { REQUEST_TIMEOUT_MS, withTimeout, type AutoSync } from './autoSync';
 import { applyCloud, dropParked, DEVICE_EXTRA_KEY, type FirstSyncDeps, type RpcResult, type SaveRpc } from './firstSync';
 import { PROFILE_CACHE_KEY } from './session';
@@ -183,6 +184,7 @@ export function forgetDeletedAccount(deps: Pick<LeaveDeps, 'userId' | 'storage' 
   }
   deps.removeSnapshotsOf(deps.userId);
   dropParked(deps.userId, deps.storage);
+  forgetSignupsOf(deps.userId, deps.storage);
   try {
     const raw = deps.storage?.getItem(PROFILE_CACHE_KEY);
     if (raw && (JSON.parse(raw) as { userId?: string }).userId === deps.userId) deps.storage?.removeItem(PROFILE_CACHE_KEY);

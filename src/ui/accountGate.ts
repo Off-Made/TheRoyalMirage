@@ -27,7 +27,7 @@ import { openAlreadyConfirmed, openEmailConfirmed, openLinkExpired, openLinkInva
 import { codeSettled } from './dom/CodeScreen';
 import type { CodeHandoff } from './dom/codeAnimation';
 import { openForgot, openNewPassword } from './dom/PasswordModals';
-import { forgetPendingEmail, linkFlow, linkRedirect, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '@/cloud/emailLink';
+import { forgetPendingEmail, forgetSignup, linkFlow, linkRedirect, linkTag, parseAuthRedirect, pendingEmail, rememberPendingEmail, signupByTag, signupDone, signupTag } from '@/cloud/emailLink';
 import { maskEmail } from '@/cloud/registerRules';
 import { getLanguage } from '@/i18n';
 import { bus } from '@/state/events';
@@ -69,6 +69,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   // Risultato del link dell'email (3.2): va letto prima che Supabase pulisca l'indirizzo.
   const linkResult = parseAuthRedirect(location.href);
   const flow = linkFlow(location.href);
+  const tag = linkTag(location.href);
   const store = (() => {
     try {
       return window.localStorage;
@@ -131,23 +132,29 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     return typeof u === 'string' ? u : null;
   };
   // Dopo la conferma (codice o link): "Email confermata!".
-  const confirmed = async (from: CodeHandoff | null = null) => {
-    forgetPendingEmail(store);
+  const confirmed = async (from: CodeHandoff | null = null, byLink = false) => {
+    const waiting = pendingEmail(store);
+    const note = byLink ? signupByTag(tag, store) : null;
+    // Il link di un'altra registrazione non tocca quella che si sta ancora aspettando.
+    if (!note?.email || note.email.toLowerCase() === waiting?.toLowerCase()) forgetPendingEmail(store);
+    const owner = await client().then((c) => c.auth.getUser()).then((r) => r.data.user?.id).catch(() => undefined);
+    signupDone(byLink && tag ? { tag, owner } : { email: waiting, owner }, store);
     openEmailConfirmed(await username().catch(() => null), () => undefined, from);
   };
   const registerHandlers: RegisterHandlers = {
     checkUsernames: async (names, first, last) => (await import('@/cloud/register')).checkUsernames(await client(), names, first, last),
     signUp: async (d) => {
-      const r = await (await import('@/cloud/register')).signUp(await client(), d, linkRedirect(location.origin, 'signup'));
+      const r = await (await import('@/cloud/register')).signUp(await client(), d, linkRedirect(location.origin, 'signup', signupTag(d.email, store)));
       if (r === 'ok') rememberPendingEmail(d.email, store);
       return r;
     },
-    resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, linkRedirect(location.origin, 'signup')),
+    resend: async (email) => (await import('@/cloud/register')).resendConfirmation(await client(), email, linkRedirect(location.origin, 'signup', signupTag(email, store))),
     verifyCode: async (email, code) => (await import('@/cloud/register')).verifyCode(await client(), email, code),
     onConfirmed: (from) => void confirmed(from),
     report,
     onWrongEmail: async (email, name) => {
       forgetPendingEmail(store);
+      forgetSignup(email, store);
       await (await import('@/cloud/register')).cancelPendingSignup(await client(), email, name);
     },
     lang: () => getLanguage(),
@@ -203,13 +210,18 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   const linkNotValid = async () => {
     history.replaceState(null, '', location.pathname);
     if (flow === 'recovery') return openRecoveryLinkInvalid(() => forgot());
-    const email = pendingEmail(store);
     if (director?.get().kind === 'playing') return openAlreadyConfirmed(() => undefined);
+    // Il numero nel link dice di quale registrazione e' (D83). Un numero mai visto e' di un
+    // altro browser: l'email che si aspetta qui non c'entra.
+    const note = signupByTag(tag, store);
+    if (note?.done) return openAlreadyConfirmed(() => undefined, () => login());
+    const email = tag ? (note?.email ?? null) : pendingEmail(store);
     // Confermata intanto altrove (es. link aperto in Chrome, registrazione in Safari)?
     // Rimandare l'email non servirebbe: non arriverebbe niente (Mirko, 26/12).
     const status = email ? await emailStatus(email) : 'unavailable';
     if (email && status === 'registered') {
-      forgetPendingEmail(store);
+      if (email.toLowerCase() === pendingEmail(store)?.toLowerCase()) forgetPendingEmail(store);
+      signupDone({ tag, email }, store);
       return openAlreadyConfirmed(() => undefined, () => login(email));
     }
     // Sicuri che non e' confermata: scaduto. Se non si riesce a saperlo, la card che va bene per tutti e due.
@@ -656,7 +668,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     }
     if (linkResult === 'confirmed') {
       history.replaceState(null, '', location.pathname);
-      void confirmed();
+      void confirmed(null, true);
     }
     else if (linkResult === 'expired' && flow !== 'google') await linkNotValid();
   } catch (err) {

@@ -3,7 +3,7 @@
  * nell'indirizzo, pulizia del codice, email in attesa di conferma.
  */
 import { describe, expect, it } from 'vitest';
-import { cleanCode, forgetPendingEmail, linkFlow, linkRedirect, linkTakesOver, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
+import { cleanCode, forgetPendingEmail, forgetSignup, forgetSignupsOf, linkFlow, linkTag, signupByTag, signupDone, signupTag, SIGNUPS_KEY, linkRedirect, linkTakesOver, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
 
 const BASE = 'https://the-royal-mirage-git-feature-account-made15.vercel.app/';
 
@@ -35,6 +35,60 @@ describe('il link passa davanti alle altre schede (3.18)', () => {
   it('apertura normale e Google no: resta la scheda gia aperta', () => {
     expect(linkTakesOver(BASE)).toBe(false);
     expect(linkTakesOver(`${BASE}?link=google#access_token=abc`)).toBe(false);
+  });
+});
+
+describe('numero della registrazione nel link (D83)', () => {
+  const box = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  };
+  it('va nel link e si rilegge; un numero strano si ignora', () => {
+    const url = linkRedirect('https://sito.vercel.app', 'signup', 'abc123def456');
+    expect(url).toBe('https://sito.vercel.app/?link=signup&r=abc123def456');
+    expect(linkTag(`${url}#error=access_denied&error_code=otp_expired`)).toBe('abc123def456');
+    expect(linkFlow(url)).toBe('signup');
+    expect(linkTag(`${BASE}?link=signup`)).toBeNull();
+    expect(linkTag(`${BASE}?link=signup&r=<script>`)).toBeNull();
+  });
+  it('rimandando l email il numero resta uguale, un altra registrazione ne ha un altro', () => {
+    const s = box();
+    const a = signupTag('Mirko@gmail.com', s);
+    expect(a).toMatch(/^[a-z0-9]{12}$/);
+    expect(signupTag('mirko@gmail.com ', s)).toBe(a);
+    expect(signupTag('altro@gmail.com', s)).not.toBe(a);
+  });
+  it('dopo la conferma resta solo il numero, senza email', () => {
+    const s = box();
+    const a = signupTag('mirko@gmail.com', s);
+    signupDone({ email: 'MIRKO@gmail.com', owner: 'u1' }, s);
+    expect(signupByTag(a, s)).toEqual({ tag: a, done: true, owner: 'u1' });
+    expect(s.getItem(SIGNUPS_KEY)).not.toContain('gmail');
+  });
+  it('confermata dal link in un browser che non la conosceva: da li in poi la riconosce', () => {
+    const s = box();
+    signupDone({ tag: 'abc123def456', owner: 'u1' }, s);
+    expect(signupByTag('abc123def456', s)?.done).toBe(true);
+  });
+  it('annullata o account eliminato: dimenticata, le altre restano', () => {
+    const s = box();
+    const a = signupTag('a@gmail.com', s);
+    const b = signupTag('b@gmail.com', s);
+    forgetSignup('a@gmail.com', s);
+    expect(signupByTag(a, s)).toBeNull();
+    signupDone({ tag: b, owner: 'u2' }, s);
+    signupDone({ tag: 'altroaltro12', owner: 'u3' }, s);
+    forgetSignupsOf('u2', s);
+    expect(signupByTag(b, s)).toBeNull();
+    expect(signupByTag('altroaltro12', s)?.done).toBe(true);
+  });
+  it('ne tiene poche, e la memoria rovinata non rompe niente', () => {
+    const s = box();
+    for (let i = 0; i < 20; i++) signupTag(`p${i}@gmail.com`, s);
+    expect(JSON.parse(s.getItem(SIGNUPS_KEY)!)).toHaveLength(8);
+    s.setItem(SIGNUPS_KEY, '{rotto');
+    expect(signupByTag('abc123def456', s)).toBeNull();
+    expect(signupTag('a@gmail.com', null)).toMatch(/^[a-z0-9]{12}$/);
   });
 });
 
