@@ -3,7 +3,7 @@
  * nell'indirizzo, pulizia del codice, email in attesa di conferma.
  */
 import { describe, expect, it } from 'vitest';
-import { cleanCode, forgetPendingEmail, forgetSignup, forgetSignupsOf, linkFlow, linkTag, signupByTag, signupDone, signupTag, SIGNUPS_KEY, linkRedirect, linkTakesOver, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
+import { cleanCode, forgetPendingEmail, forgetSignup, forgetSignupsOf, linkFlow, linkTag, signupByTag, signupDone, signupTag, signupWaiting, wasWaiting, SIGNUPS_KEY, linkRedirect, linkTakesOver, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
 
 const BASE = 'https://the-royal-mirage-git-feature-account-made15.vercel.app/';
 
@@ -81,6 +81,20 @@ describe('numero della registrazione nel link (D83)', () => {
     forgetSignupsOf('u2', s);
     expect(signupByTag(b, s)).toBeNull();
     expect(signupByTag('altroaltro12', s)?.done).toBe(true);
+  });
+  it('ricorda per 15 minuti che aspetta ancora la conferma, non dopo che e confermata', () => {
+    const s = box();
+    const now = Date.UTC(2026, 11, 26, 20, 0);
+    const a = signupTag('a@gmail.com', s);
+    expect(wasWaiting(signupByTag(a, s), now)).toBe(false);
+    signupWaiting(a, s, now);
+    expect(wasWaiting(signupByTag(a, s), now + 14 * 60_000)).toBe(true);
+    expect(wasWaiting(signupByTag(a, s), now + 16 * 60_000)).toBe(false);
+    signupDone({ tag: a }, s);
+    signupWaiting(a, s, now);
+    expect(wasWaiting(signupByTag(a, s), now)).toBe(false);
+    signupWaiting('sconosciuto12', s, now);
+    expect(signupByTag('sconosciuto12', s)).toBeNull();
   });
   it('ne tiene poche, e la memoria rovinata non rompe niente', () => {
     const s = box();

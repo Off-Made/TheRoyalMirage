@@ -27,7 +27,7 @@ import { openAlreadyConfirmed, openEmailConfirmed, openLinkExpired, openLinkInva
 import { codeSettled } from './dom/CodeScreen';
 import type { CodeHandoff } from './dom/codeAnimation';
 import { openForgot, openNewPassword } from './dom/PasswordModals';
-import { forgetPendingEmail, forgetSignup, linkFlow, linkRedirect, linkTag, parseAuthRedirect, pendingEmail, rememberPendingEmail, signupByTag, signupDone, signupTag } from '@/cloud/emailLink';
+import { forgetPendingEmail, forgetSignup, linkFlow, linkRedirect, linkTag, parseAuthRedirect, pendingEmail, rememberPendingEmail, signupByTag, signupDone, signupTag, signupWaiting, wasWaiting } from '@/cloud/emailLink';
 import { maskEmail } from '@/cloud/registerRules';
 import { getLanguage } from '@/i18n';
 import { bus } from '@/state/events';
@@ -221,7 +221,10 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     const email = tag ? (note?.email ?? null) : pendingEmail(store);
     // Confermata intanto altrove (es. link aperto in Chrome, registrazione in Safari)?
     // Rimandare l'email non servirebbe: non arriverebbe niente (Mirko, 26/12).
-    const status = email ? await emailStatus(email) : 'unavailable';
+    let status = email ? await emailStatus(email) : 'unavailable';
+    if (status === 'pending') signupWaiting(tag, store);
+    // Link scaduto toccato piu' volte: finiti i controlli, vale la risposta di poco fa (Mirko, 26/12).
+    else if ((status === 'too_many' || status === 'unavailable') && wasWaiting(note)) status = 'pending';
     if (email && status === 'registered') {
       if (email.toLowerCase() === pendingEmail(store)?.toLowerCase()) forgetPendingEmail(store);
       signupDone({ tag, email }, store);

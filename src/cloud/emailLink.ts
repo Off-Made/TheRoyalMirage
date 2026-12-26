@@ -75,6 +75,8 @@ export interface SignupNote {
   /** Solo finche' si aspetta la conferma. */
   email?: string;
   done?: boolean;
+  /** Quando il database ha detto l'ultima volta che non e' ancora confermata (ms). */
+  waitingAt?: number;
   /** L'account nato da questa registrazione: se si elimina, si dimentica anche lei. */
   owner?: string;
 }
@@ -129,6 +131,22 @@ export function signupDone(by: { tag?: string | null; email?: string | null; own
   const tag = by.tag ?? list.find((n) => !n.done && by.email && same(n.email, by.email))?.tag;
   if (!tag) return;
   writeSignups([{ tag, done: true, ...(by.owner ? { owner: by.owner } : {}) }, ...list.filter((n) => n.tag !== tag)], s);
+}
+
+/** I controlli sono 2 ogni 10 minuti: finita la scorta vale l'ultima risposta, se e' recente. */
+const ANSWER_MS = 15 * 60_000;
+
+/** Il database ha appena detto che questa registrazione aspetta ancora la conferma. */
+export function signupWaiting(tag: string | null, s: KV | null, now = Date.now()): void {
+  const list = readSignups(s);
+  const note = list.find((n) => n.tag === tag && !n.done);
+  if (!note) return;
+  note.waitingAt = now;
+  writeSignups(list, s);
+}
+
+export function wasWaiting(note: SignupNote | null, now = Date.now()): boolean {
+  return !!note?.waitingAt && !note.done && now - note.waitingAt < ANSWER_MS;
 }
 
 /** Registrazione annullata ("Ho sbagliato email"). */
