@@ -18,6 +18,8 @@ import { showModal, closeModal } from './Modal';
 import { badge, type BadgeKind } from './badge';
 import { motionOff } from '../motion';
 import { fromCenter, handOff, type CodeHandoff } from './codeAnimation';
+import { playShow } from './cardShow';
+import { clockShow, slotShow, ticketShow, type CardShow } from '@/art/cardShows';
 
 interface CardOptions {
   badge: BadgeKind;
@@ -34,6 +36,8 @@ interface CardOptions {
   from?: CodeHandoff | null;
   /** Senza caselle (dal link): prima solo il cerchio al centro, poi sale (Mirko, 26/12). */
   fromCenter?: boolean;
+  /** Disegno animato al centro, poi il simbolo sale e compare il testo (D82). */
+  show?: CardShow;
 }
 
 /**
@@ -69,7 +73,7 @@ function card(o: CardOptions): void {
   o.lines.forEach((l, i) => lead.append(...(i ? [el('br')] : []), l));
   const symbol = badge(o.badge);
   const waiting = bootGone();
-  const center = !!o.fromCenter && !o.from && !motionOff();
+  const center = (!!o.fromCenter || !!o.show) && !o.from && !motionOff();
   if (waiting && !center) {
     symbol.classList.add('is-waiting');
     void waiting.then(() => symbol.classList.remove('is-waiting'));
@@ -89,7 +93,10 @@ function card(o: CardOptions): void {
   const modal = body.closest<HTMLElement>('.go-modal');
   modal?.classList.add('go-account-modal', 'go-confirm-card');
   if (o.from && modal) handOff(modal, o.from);
-  else if (center && modal) void fromCenter(modal, waiting ?? new Promise((r) => window.setTimeout(r, 260)));
+  else if (center && modal) {
+    const ready = waiting ?? new Promise<void>((r) => window.setTimeout(r, 260));
+    void (o.show ? playShow(modal, o.show, ready) : fromCenter(modal, ready));
+  }
   // Senza scorrere: in orizzontale sposterebbe il cerchio dal centro.
   act.focus({ preventScroll: center });
 }
@@ -167,6 +174,7 @@ export function openUnderage(onHome: () => void): void {
 export function openAlreadyConfirmed(onPlay: () => void, onLogin?: () => void): void {
   card({
     badge: 'used',
+    show: ticketShow,
     titleKey: 'conf.used.title',
     lines: [span('conf.used.lead')],
     action: onLogin ? { key: 'login.submit', onClick: () => (closeModal(), onLogin()) } : { key: 'conf.play', onClick: () => (closeModal(), onPlay()) },
@@ -177,6 +185,7 @@ export function openAlreadyConfirmed(onPlay: () => void, onLogin?: () => void): 
 export function openLinkExpired(maskedEmail: string, onResend: () => Promise<void>, onHome: () => void): void {
   card({
     badge: 'clock',
+    show: clockShow,
     titleKey: 'conf.expired.title',
     // Due frasi, la seconda a capo (Mirko, 19/12).
     lines: [
@@ -213,7 +222,8 @@ export function openLinkInvalid(onLogin: () => void, onResend: (email: string) =
     refresh();
   });
   card({
-    badge: 'clock',
+    badge: 'broken',
+    show: slotShow,
     titleKey: 'conf.invalid.title',
     lines: [span('conf.invalid.lead1'), span('conf.invalid.lead2')],
     action: { key: 'login.submit', onClick: () => (closeModal(), onLogin()) },
@@ -235,7 +245,8 @@ export function openLinkInvalid(onLogin: () => void, onResend: (email: string) =
 /** Link di "Password dimenticata" che non funziona piu' (scaduto o gia' usato). */
 export function openRecoveryLinkInvalid(onAgain: () => void): void {
   card({
-    badge: 'clock',
+    badge: 'broken',
+    show: slotShow,
     titleKey: 'conf.invalid.title',
     lines: [span('conf.recovery.lead')],
     action: { key: 'conf.recovery.again', onClick: () => (closeModal(), onAgain()) },

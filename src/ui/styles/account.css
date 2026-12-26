@@ -241,12 +241,12 @@
 .go-confirm__title { margin: 0; font: 900 var(--fs-2xl) var(--font-display); line-height: 1.05; background: var(--grad-gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.14em; /* le lettere che scendono (g, p) non si tagliano: il colore d'oro si ferma alla fine della riga (Mirko, 22/12) */ }
 .go-badge { display: grid; place-items: center; width: 104px; height: 104px; }
 .go-badge svg { width: 104px; height: 104px; overflow: visible; }
-.go-badge--ok, .go-badge--clock { color: var(--gold-light); }
+.go-badge--ok, .go-badge--clock, .go-badge--broken { color: var(--gold-light); }
 /* Alone senza `filter`: con qualcosa che si muove Safari lo taglia a quadrato (spunta, 23/12) o lascia macchie dentro il cerchio (orologio, 26/12) */
-.go-badge--ok, .go-badge--clock { position: relative; }
-.go-badge--ok::before, .go-badge--clock::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45), inset 0 0 14px rgba(var(--gold-core-rgb), 0.3); animation: go-badge-glow 500ms 300ms ease-out backwards; }
-.go-badge--clock::before { box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45); } /* dentro resta il colore della card */
-.go-badge--drawn::before, .is-still .go-badge--ok::before, .is-still .go-badge--clock::before { animation: none; }
+.go-badge--ok, .go-badge--clock, .go-badge--broken { position: relative; }
+.go-badge--ok::before, .go-badge--clock::before, .go-badge--broken::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45), inset 0 0 14px rgba(var(--gold-core-rgb), 0.3); animation: go-badge-glow 500ms 300ms ease-out backwards; }
+.go-badge--clock::before, .go-badge--broken::before { box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45); } /* dentro resta il colore della card */
+.go-badge--drawn::before, .is-still .go-badge--ok::before, .is-still .go-badge--clock::before, .is-still .go-badge--broken::before { animation: none; }
 @keyframes go-badge-glow { from { opacity: 0; } }
 .go-badge--used { color: var(--text-mute); }
 .go-badge__ring { stroke-dasharray: 214; stroke-dashoffset: 214; transform: rotate(-90deg); transform-origin: 40px 40px; animation: go-badge-draw 700ms var(--ease-out) forwards; }
@@ -608,6 +608,8 @@
 @keyframes go-code-pop { 45% { transform: translateY(-5px); } }
 .is-code-anim, .is-code-anim .go-panel__body { overflow: hidden; }
 .is-code-anim { pointer-events: none; }
+/* disegno animato sopra la card (cardShow.ts, D82) */
+.go-card-show { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .is-code-anim .go-panel__head { border-color: transparent; }
 .go-code__mark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .go-code__mark > * { grid-area: 1 / 1; }

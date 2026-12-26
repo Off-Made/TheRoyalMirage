@@ -113,11 +113,11 @@ async function openRing(mark: HTMLElement): Promise<void> {
   await sleep(320);
 }
 
-const othersOf = (modal: HTMLElement, mark: HTMLElement): HTMLElement[] =>
+export const othersOf = (modal: HTMLElement, mark: HTMLElement): HTMLElement[] =>
   [...modal.querySelectorAll<HTMLElement>('.go-modal__x'), ...[...mark.parentElement!.children].filter((n) => n !== mark)] as HTMLElement[];
 
 /** Il resto della card arriva dal basso, un pezzo dopo l'altro. */
-function bringIn(rest: HTMLElement[]): void {
+export function bringIn(rest: HTMLElement[]): void {
   rest.forEach((n, i) =>
     n.animate([{ opacity: 0, transform: 'translateY(34px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160 + i * 60, easing: EASE, fill: 'backwards' })
   );
