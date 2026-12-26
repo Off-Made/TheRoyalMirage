@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- SOLO PER IL COLLAUDO (5.1, P46): da togliere prima della pubblicazione.
+     Quattro moduli di accesso sempre piu' simili al nostro, per capire quale parte impedisce
+     all'iPhone di riempire tutte e due le caselle. Non manda niente a nessuno e non mostra le
+     password: scrive solo quante lettere sono arrivate in ogni casella. -->
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Prova accesso</title>
+    <style>
+      body { margin: 0; padding: 20px 18px 60px; background: #120814; color: #f8f0e3; font: 16px/1.45 system-ui, sans-serif; }
+      h1 { margin: 0 0 6px; font-size: 21px; }
+      p { margin: 0 0 14px; color: #c2aec4; }
+      nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+      nav a { padding: 11px 0; border: 1px solid #a87622; border-radius: 99px; color: #ffe29a; text-align: center; text-decoration: none; font-weight: 700; }
+      nav a.qui { background: #f2c14e; color: #120814; }
+      label { display: block; margin-bottom: 12px; }
+      input:not([type='checkbox']) { display: block; box-sizing: border-box; width: 100%; height: 46px; margin-top: 5px; padding: 0 12px; border: 1px solid #46284d; border-radius: 10px; background: #1d0f21; color: inherit; font: inherit; }
+      button { height: 46px; padding: 0 22px; border: 0; border-radius: 99px; background: #f2c14e; color: #120814; font: inherit; font-weight: 700; }
+      #esito { margin: 18px 0; padding: 14px; border-radius: 12px; background: #1d0f21; font-weight: 700; font-size: 18px; white-space: pre-line; }
+      #log { margin: 0; padding: 12px; border-radius: 12px; background: #0a040b; color: #c2aec4; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
+      .strato { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(10, 4, 11, 0.82); }
+      .strato > div { box-sizing: border-box; width: 100%; max-height: 100%; overflow: auto; padding: 20px; border: 1px solid #a87622; border-radius: 20px; background: #1d0f21; }
+      .occhio { position: relative; }
+    </style>
+  </head>
+  <body>
+    <h1 id="titolo"></h1>
+    <p>Tocca «Email o username», poi la chiave 🔑, e scegli <b>+prova4</b>. Guarda l’esito e passa al numero dopo.</p>
+    <nav id="nav"></nav>
+    <div id="posto"></div>
+    <div id="esito">Email: vuota
+Password: vuota</div>
+    <pre id="log"></pre>
+    <template id="semplice">
+      <form autocomplete="on" action="/prova-accesso.html" method="post">
+        <label>Email o username<input type="text" name="username" autocomplete="username" autocapitalize="none" /></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" /></label>
+        <button type="submit">Accedi</button>
+      </form>
+    </template>
+    <script>
+      'use strict';
+      const V = { 1: 'Prova 1 · modulo semplice', 2: 'Prova 2 · modulo creato dopo', 3: 'Prova 3 · dentro una finestra', 4: 'Prova 4 · la finestra vera del sito' };
+      const n = Number(new URLSearchParams(location.search).get('n')) || 1;
+      const $ = (s) => document.querySelector(s);
+      $('#titolo').textContent = V[n];
+      for (const k of [1, 2, 3, 4]) {
+        const a = document.createElement('a');
+        a.href = k === 4 ? '/?prova-accesso=1' : `/prova-accesso.html?n=${k}`;
+        a.textContent = k;
+        if (k === n) a.className = 'qui';
+        $('#nav').append(a);
+      }
+      const t0 = performance.now();
+      const put = () => {
+        const form = $('#semplice').content.firstElementChild.cloneNode(true);
+        form.addEventListener('submit', (e) => e.preventDefault());
+        if (n === 3) {
+          form.noValidate = true;
+          form.removeAttribute('action');
+          form.removeAttribute('method');
+          const box = document.createElement('div');
+          box.append(form, $('#esito'), $('#nav'));
+          const layer = document.createElement('div');
+          layer.className = 'strato';
+          layer.append(box);
+          document.body.append(layer);
+        } else $('#posto').append(form);
+        const fields = [...form.querySelectorAll('input')];
+        const show = () => {
+          const w = (i) => (i.value ? `${i.value.length} lettere${i.value.includes('@') ? ' (con la @)' : ''}` : 'vuota');
+          $('#esito').textContent = `Email: ${w(fields[0])}\nPassword: ${w(fields[1])}`;
+        };
+        for (const ev of ['focus', 'blur', 'beforeinput', 'input', 'change', 'keydown'])
+          form.addEventListener(ev, (e) => {
+            const who = { username: 'EMAIL', password: 'PASSWORD' }[e.target.name];
+            if (!who) return;
+            $('#log').textContent += `${Math.round(performance.now() - t0)} ${ev} ${who} ${e.target.value.length}${e.inputType ? ' ' + e.inputType : ''}${e.key === 'Tab' ? ' Tab' : ''}\n`;
+            show();
+          }, true);
+        setInterval(show, 500);
+      };
+      document.addEventListener('visibilitychange', () => ($('#log').textContent += `${Math.round(performance.now() - t0)} pagina ${document.visibilityState}\n`));
+      if (n === 1) put();
+      else setTimeout(put, 700);
+    </script>
+  </body>
+</html>
