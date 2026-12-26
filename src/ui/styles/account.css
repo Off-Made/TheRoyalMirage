@@ -636,3 +636,7 @@
   background: radial-gradient(circle, var(--text-strong) 2.4px, transparent 2.9px) 0 50% / 1ch 1ch repeat-x;
   pointer-events: none;
 }
+
+/* Pagina rimasta spostata da Safari dopo la tastiera (keyboardFit.ts): la finestra sta nella parte visibile */
+.is-shifted .go-modal-backdrop { grid-template-rows: minmax(0, 1fr); }
+.is-shifted .go-modal { max-height: 100%; }
