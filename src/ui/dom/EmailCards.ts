@@ -27,6 +27,8 @@ interface CardOptions {
   action: { key: TranslationKey; onClick: () => void | Promise<void> };
   /** Secondo pulsante, accanto al primo e grande uguale (Mirko, 22/12). */
   second?: { key: TranslationKey; onClick: () => void };
+  /** Il secondo pulsante si vede solo col telefono in orizzontale (bozza 36). */
+  secondLowOnly?: boolean;
   note?: Node | null;
   /** Arriva dall'animazione del codice giusto (D78). */
   from?: CodeHandoff | null;
@@ -78,7 +80,7 @@ function card(o: CardOptions): void {
     el('h2', { class: 'go-confirm__title', i18n: o.titleKey }),
     lead,
     o.second
-      ? div('go-confirm__pair', act, button({ i18n: o.second.key }, { variant: 'secondary', size: 'lg', class: 'go-af__full', onClick: o.second.onClick }))
+      ? div(`go-confirm__pair${o.secondLowOnly ? ' go-confirm__pair--low' : ''}`, act, button({ i18n: o.second.key }, { variant: 'secondary', size: 'lg', class: 'go-af__full', onClick: o.second.onClick }))
       : act,
     o.note ?? null
   );
@@ -197,7 +199,9 @@ export function openLinkExpired(maskedEmail: string, onResend: () => Promise<voi
 export function openLinkInvalid(onLogin: () => void, onResend: (email: string) => Promise<boolean>, prefill = ''): void {
   const email = el('input', { class: 'go-input go-af__input', attrs: { type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email' } });
   email.value = prefill;
-  const send = button({ i18n: 'conf.expired.resend' }, { variant: 'ghost', size: 'md', class: 'go-af__full' });
+  const send = button('', { variant: 'ghost', size: 'md', class: 'go-af__full' });
+  // In orizzontale c'e' poco posto: "Invia" accanto alla casella (bozza 36, Mirko 26/12).
+  send.querySelector('.go-btn__label')!.replaceChildren(el('span', { class: 'go-confirm__tall', i18n: 'conf.expired.resend' }), el('span', { class: 'go-confirm__low', i18n: 'conf.invalid.send' }));
   const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
   const refresh = () => (send.disabled = !emailOk(email.value));
   email.addEventListener('input', () => ((error.textContent = ''), refresh()));
@@ -213,12 +217,16 @@ export function openLinkInvalid(onLogin: () => void, onResend: (email: string) =
     titleKey: 'conf.invalid.title',
     lines: [span('conf.invalid.lead1'), span('conf.invalid.lead2')],
     action: { key: 'login.submit', onClick: () => (closeModal(), onLogin()) },
+    second: { key: 'conf.invalid.new', onClick: () => (send.closest('.go-confirm')?.classList.add('is-writing'), email.focus()) },
+    secondLowOnly: true,
     note: div(
-      'go-af go-af__left',
+      'go-af go-af__left go-confirm__form',
+      el('p', { class: 'go-af__lead go-confirm__write', i18n: 'conf.invalid.write' }),
       div('go-af__or', el('span', { i18n: 'reg.or' })),
       el('label', { class: 'go-af__field' }, el('span', { class: 'go-af__label', i18n: 'conf.invalid.email' }), email),
+      send,
       error,
-      send
+      el('button', { class: 'go-link go-af__link go-af__small go-confirm__back', attrs: { type: 'button' }, i18n: 'conf.invalid.back', on: { click: () => send.closest('.go-confirm')?.classList.remove('is-writing') } })
     ),
   });
   refresh();
