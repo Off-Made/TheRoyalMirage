@@ -135,7 +135,7 @@
  * Da computer tutto deve stare nella card, senza scorrere: spazi e
  * margini seguono l'altezza della finestra.
  */
-.go-account-modal { max-height: 96vh; }
+.go-account-modal { max-height: 96vh; max-height: min(96dvh, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); } /* dvh: conta le barre di Safari, vh no (Mirko, 26/12) */
 .go-account-modal .go-panel__head { padding-top: clamp(12px, 2.2vh, 24px); padding-bottom: clamp(10px, 1.8vh, 20px); }
 .go-account-modal .go-panel__body { padding-top: clamp(12px, 2.2vh, 24px); padding-bottom: clamp(12px, 2.2vh, 24px); }
 .go-account-modal .go-modal__foot { padding-top: clamp(10px, 1.8vh, 18px); padding-bottom: clamp(10px, 1.8vh, 18px); }
@@ -242,11 +242,11 @@
 .go-badge { display: grid; place-items: center; width: 104px; height: 104px; }
 .go-badge svg { width: 104px; height: 104px; overflow: visible; }
 .go-badge--ok, .go-badge--clock { color: var(--gold-light); }
-.go-badge--clock { filter: drop-shadow(0 0 10px rgba(var(--gold-core-rgb), 0.55)); }
-/* Alone della spunta senza `filter`: mentre il cerchio si sposta, Safari lo tagliava a quadrato (Mirko, 23/12) */
-.go-badge--ok { position: relative; }
-.go-badge--ok::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45), inset 0 0 14px rgba(var(--gold-core-rgb), 0.3); animation: go-badge-glow 500ms 300ms ease-out backwards; }
-.go-badge--drawn::before, .is-still .go-badge--ok::before { animation: none; }
+/* Alone senza `filter`: con qualcosa che si muove Safari lo taglia a quadrato (spunta, 23/12) o lascia macchie dentro il cerchio (orologio, 26/12) */
+.go-badge--ok, .go-badge--clock { position: relative; }
+.go-badge--ok::before, .go-badge--clock::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45), inset 0 0 14px rgba(var(--gold-core-rgb), 0.3); animation: go-badge-glow 500ms 300ms ease-out backwards; }
+.go-badge--clock::before { box-shadow: 0 0 14px rgba(var(--gold-core-rgb), 0.45); } /* dentro resta il colore della card */
+.go-badge--drawn::before, .is-still .go-badge--ok::before, .is-still .go-badge--clock::before { animation: none; }
 @keyframes go-badge-glow { from { opacity: 0; } }
 .go-badge--used { color: var(--text-mute); }
 .go-badge__ring { stroke-dasharray: 214; stroke-dashoffset: 214; transform: rotate(-90deg); transform-origin: 40px 40px; animation: go-badge-draw 700ms var(--ease-out) forwards; }

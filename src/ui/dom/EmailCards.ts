@@ -158,13 +158,16 @@ export function openUnderage(onHome: () => void): void {
   });
 }
 
-/** Link gia' usato, ma l'accesso e' gia' fatto: l'account e' attivo. */
-export function openAlreadyConfirmed(onPlay: () => void): void {
+/**
+ * Link gia' usato: l'account e' attivo. Se qui l'accesso e' gia' fatto si gioca;
+ * se l'email e' stata confermata in un altro browser (`onLogin`) si accede (Mirko, 26/12).
+ */
+export function openAlreadyConfirmed(onPlay: () => void, onLogin?: () => void): void {
   card({
     badge: 'used',
     titleKey: 'conf.used.title',
     lines: [span('conf.used.lead')],
-    action: { key: 'conf.play', onClick: () => (closeModal(), onPlay()) },
+    action: onLogin ? { key: 'login.submit', onClick: () => (closeModal(), onLogin()) } : { key: 'conf.play', onClick: () => (closeModal(), onPlay()) },
   });
 }
 
@@ -191,8 +194,9 @@ export function openLinkExpired(maskedEmail: string, onResend: () => Promise<voi
  * Link non piu' valido su un dispositivo che non sa niente: puo' essere scaduto
  * o gia' usato. "Accedi" oppure si scrive l'email per riceverne una nuova.
  */
-export function openLinkInvalid(onLogin: () => void, onResend: (email: string) => Promise<boolean>): void {
+export function openLinkInvalid(onLogin: () => void, onResend: (email: string) => Promise<boolean>, prefill = ''): void {
   const email = el('input', { class: 'go-input go-af__input', attrs: { type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email' } });
+  email.value = prefill;
   const send = button({ i18n: 'conf.expired.resend' }, { variant: 'ghost', size: 'md', class: 'go-af__full' });
   const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
   const refresh = () => (send.disabled = !emailOk(email.value));

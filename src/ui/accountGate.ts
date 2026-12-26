@@ -195,13 +195,24 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     });
   };
   const register = () => openRegister(registerHandlers);
+  /** L'email e' gia' confermata? Al massimo 4 secondi: la pagina non resta ferma. */
+  const emailStatus = (email: string) =>
+    Promise.race([registerHandlers.checkEmail!(email), new Promise<'unavailable'>((r) => window.setTimeout(() => r('unavailable'), 4000))]);
   // Link dell'email che non vale piu' (scaduto o gia' usato: Supabase non li distingue).
-  const linkNotValid = () => {
+  const linkNotValid = async () => {
     history.replaceState(null, '', location.pathname);
     if (flow === 'recovery') return openRecoveryLinkInvalid(() => forgot());
     const email = pendingEmail(store);
     if (director?.get().kind === 'playing') return openAlreadyConfirmed(() => undefined);
-    if (email) {
+    // Confermata intanto altrove (es. link aperto in Chrome, registrazione in Safari)?
+    // Rimandare l'email non servirebbe: non arriverebbe niente (Mirko, 26/12).
+    const status = email ? await emailStatus(email) : 'unavailable';
+    if (email && status === 'registered') {
+      forgetPendingEmail(store);
+      return openAlreadyConfirmed(() => undefined, () => login(email));
+    }
+    // Sicuri che non e' confermata: scaduto. Se non si riesce a saperlo, la card che va bene per tutti e due.
+    if (email && (status === 'pending' || status === 'free')) {
       return openLinkExpired(
         maskEmail(email),
         async () => {
@@ -211,15 +222,16 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         () => undefined
       );
     }
-    // Altro dispositivo: non si sa se e' scaduto o gia' usato.
+    // Altro dispositivo (o controllo non riuscito): non si sa se e' scaduto o gia' usato.
     openLinkInvalid(
-      () => login(),
+      () => login(email ?? ''),
       async (address) => {
         if (!(await registerHandlers.resend(address))) return false;
         rememberPendingEmail(address, store);
         openCheckEmail(address, registerHandlers);
         return true;
-      }
+      },
+      email ?? ''
     );
   };
   const sess = async () => (await import('@/cloud/session')).cloudSession;
@@ -644,7 +656,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       history.replaceState(null, '', location.pathname);
       void confirmed();
     }
-    else if (linkResult === 'expired' && flow !== 'google') linkNotValid();
+    else if (linkResult === 'expired' && flow !== 'google') await linkNotValid();
   } catch (err) {
     // Supabase irraggiungibile all'avvio: meglio il gioco come prima che una pagina ferma.
     console.warn('[account] avvio non riuscito', err);
