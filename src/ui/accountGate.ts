@@ -36,6 +36,7 @@ import { shell } from './Shell';
 import { setAccountEntry, type AvatarView } from './accountEntry';
 import { setSaveStatus, type SaveStatus } from './saveStatus';
 import { setSettingsAccount } from './settingsAccount';
+import { installHomeTip } from './dom/HomeTip';
 import { onTabPaused } from './tabGuard';
 import { notice } from './dom/Toasts';
 import { iconUrl, type IconName } from '@/art/images';
@@ -618,6 +619,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       });
     });
     booting = false;
+    installHomeTip(() => director?.get().kind === 'playing');
     if (director.get().kind === 'recovery') newPassword();
     // "Sono ancora dentro?" (3.17, P1): all'apertura, tornando sulla scheda e
     // quando un salvataggio non va online anche se la rete c'e'.

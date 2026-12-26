@@ -9,6 +9,7 @@
 
 import { div, el, fieldRow, toggle, slider, segmented, button } from './el';
 import { showModal, confirmModal, closeModal } from './Modal';
+import { canAddToHome, openHomeSteps } from './HomeTip';
 import { settings, actions, store } from '@/state/store';
 import type { Language, Quality } from '@/state/settings';
 import { setLanguage, applyTranslations, getLanguage, rememberLanguage } from '@/i18n';
@@ -206,6 +207,11 @@ export function openSettings(onLanguageChanged?: () => void): void {
         )
       )
     );
+  }
+
+  // Solo in Safari su iPhone: come aggiungere il sito alla schermata Home (D80).
+  if (canAddToHome()) {
+    body.append(group('home.group', fieldRow('home.field', button({ i18n: 'home.howTo' }, { variant: 'secondary', size: 'sm', onClick: () => openHomeSteps() }), 'home.fieldHint')));
   }
 
   // Sempre per ultimi: il backup dei dati e la loro cancellazione (3.14: finestre a parte).

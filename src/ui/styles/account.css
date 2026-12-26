@@ -645,3 +645,18 @@
 /* Pagina rimasta spostata da Safari dopo la tastiera (keyboardFit.ts): la finestra sta nella parte visibile */
 .is-shifted .go-modal-backdrop { grid-template-rows: minmax(0, 1fr); }
 .is-shifted .go-modal { max-height: 100%; }
+
+/* ══════════════════════════════════════════════════════ "AGGIUNGI ALLA SCHERMATA HOME" (D80, bozza 34) */
+.go-home-tip { position: fixed; z-index: 300; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; border-radius: var(--r-lg); border: 1px solid var(--border-gold-strong); background: linear-gradient(180deg, var(--plum-lifted), var(--plum-raised)); box-shadow: var(--shadow-md), 0 0 28px rgba(var(--gold-core-rgb), 0.18); opacity: 0; pointer-events: none; transition: opacity 450ms ease; }
+.go-home-tip.is-in { opacity: 1; pointer-events: auto; }
+.go-home-tip__open { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: var(--sp-3); align-items: center; width: 100%; padding: var(--sp-3) 56px var(--sp-3) var(--sp-4); border: 0; border-radius: inherit; background: none; color: inherit; text-align: left; cursor: pointer; }
+.go-home-tip__ico { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 16px rgba(var(--gold-core-rgb), 0.3); }
+.go-home-tip__t { display: block; font-weight: 800; line-height: 1.25; color: var(--text-strong); }
+.go-home-tip__s { display: block; margin-top: 3px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-soft); }
+.go-home-tip .go-home-tip__x { position: absolute; top: 50%; right: 10px; width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; translate: 0 -50%; }
+.go-home-ico { width: 88px; height: 88px; border-radius: 20px; box-shadow: 0 0 24px rgba(var(--gold-core-rgb), 0.35); }
+.go-home-steps { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.go-home-steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--sp-3); align-items: center; line-height: 1.35; color: var(--text-strong); font-weight: 600; }
+.go-home-steps small { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 400; color: var(--text-mute); }
+.go-home-steps__i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); border: 1px solid var(--border-soft); background: var(--plum-base); color: var(--gold-light); }
+.go-home-note { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); border: 1px solid var(--border-gold); background: rgba(var(--gold-core-rgb), 0.08); font-size: var(--fs-sm); line-height: 1.45; color: var(--text-soft); }
