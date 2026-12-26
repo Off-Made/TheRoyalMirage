@@ -33,23 +33,12 @@ import { installTabGuard, tabGuardReady } from './ui/tabGuard';
 import { pauseSaving } from './state/save';
 import { installInputMode } from './ui/inputMode';
 import { initKeyboardFit } from './ui/keyboardFit';
+import { installTapRescue } from './ui/tapRescue';
 import { isCloudEnabled } from './cloud/supabase';
 import { setLanguage, rememberedLanguage } from './i18n';
 import { gsap } from 'gsap';
 import { settings, actions, wallet, getState } from './state/store';
 
-// Safari ignora `user-scalable=no`: il pizzico col dito ingrandirebbe tutta
-// la pagina (HUD e tavolo compresi) senza un modo semplice di tornare indietro.
-for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
-  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
-}
-document.addEventListener(
-  'touchmove',
-  (e) => {
-    if (e.touches.length > 1) e.preventDefault();
-  },
-  { passive: false }
-);
 import { profileFor } from './state/settings';
 import { setBakeResolution } from './art/textureCache';
 import { installPaletteVars } from './art/cssVars';
@@ -155,6 +144,7 @@ async function boot(): Promise<void> {
 
 installInputMode();
 initKeyboardFit();
+installTapRescue();
 void boot();
 
 // Diagnostica da console durante lo sviluppo.

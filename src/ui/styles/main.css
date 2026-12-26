@@ -43,11 +43,12 @@ input {
   color: inherit;
 }
 
-/* Telefono: niente zoom involontario. Il doppio tocco non ingrandisce la
-   pagina (manipulation) e i campi hanno almeno 16 px: sotto, Safari zooma
+/* Telefono: niente zoom involontario. Ne' il doppio tocco ne' il pizzico
+   ingrandiscono la pagina (solo scorrere; prima il pizzico lo fermava main.ts, ma con
+   un dito rimasto "appeso" fermava anche i tocchi: 3.18d) e i campi hanno almeno 16 px: sotto, Safari zooma
    quando prendono il fuoco e non torna indietro da solo. */
 html {
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
