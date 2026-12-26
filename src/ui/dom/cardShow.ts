@@ -10,6 +10,8 @@ import { RING, type CardShow } from '@/art/cardShows';
 import { bringIn, othersOf } from './codeAnimation';
 
 const RISE_MS = 620;
+/** Il disegno sfuma sopra il simbolo vero: lo scambio non si vede. */
+const SWAP_MS = 200;
 const inOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 
 export async function playShow(modal: HTMLElement, show: CardShow, ready: Promise<void>): Promise<void> {
@@ -57,11 +59,14 @@ export async function playShow(modal: HTMLElement, show: CardShow, ready: Promis
 
   const finish = () => {
     release();
-    canvas.remove();
     mark.style.visibility = '';
-    mark.classList.remove('is-waiting');
     modal.style.translate = '';
-    modal.classList.remove('is-code-anim');
+    const gone = () => {
+      canvas.remove();
+      mark.classList.remove('is-waiting');
+      modal.classList.remove('is-code-anim');
+    };
+    canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWAP_MS, fill: 'forwards' }).finished.then(gone, gone);
   };
 
   const frame = () => {
@@ -79,9 +84,10 @@ export async function playShow(modal: HTMLElement, show: CardShow, ready: Promis
     modal.style.translate = sx || sy ? `${(sx * 0.55).toFixed(2)}px ${(sy * 0.55).toFixed(2)}px` : '';
     c.setTransform(sharp, 0, 0, sharp, 0, 0);
     c.clearRect(0, 0, w, h);
-    c.translate(x, h / 2 + (top - h / 2) * up);
+    const rise = (top - h / 2) * up;
+    c.translate(x, h / 2 + rise);
     c.scale(size, size);
-    show.draw(c, t);
+    show.draw(c, t, -rise / size);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

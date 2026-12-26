@@ -227,7 +227,7 @@ export function openLinkInvalid(onLogin: () => void, onResend: (email: string) =
     titleKey: 'conf.invalid.title',
     lines: [span('conf.invalid.lead1'), span('conf.invalid.lead2')],
     action: { key: 'login.submit', onClick: () => (closeModal(), onLogin()) },
-    second: { key: 'conf.invalid.new', onClick: () => (send.closest('.go-confirm')?.classList.add('is-writing'), email.focus()) },
+    second: { key: 'conf.invalid.new', onClick: () => void send.closest('.go-confirm')?.classList.add('is-writing') },
     secondLowOnly: true,
     note: div(
       'go-af go-af__left go-confirm__form',

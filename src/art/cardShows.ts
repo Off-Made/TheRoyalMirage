@@ -21,7 +21,8 @@ type Draw = (c: C) => void;
 export interface CardShow {
   /** Da qui il simbolo e' finito: sale al suo posto e compare il testo. */
   rise: number;
-  draw(c: C, t: number): void;
+  /** `lift`: di quanto il simbolo e' gia' salito. Le scintille e le onde restano al centro. */
+  draw(c: C, t: number, lift?: number): void;
   /** Quanto trema la card, in pixel. */
   shake(t: number): [number, number];
 }
@@ -125,7 +126,7 @@ function sparks(c: C, t: number, from: number, n: number, o: SparkOptions = {}):
     const v = speed * (0.35 + rnd(i + seed + 50) * 0.9);
     const x = Math.cos(a) * v * reach;
     const y = Math.sin(a) * v * reach + gravity * s * s * 0.5;
-    fade(c, (1 - k) * (0.5 + rnd(i + seed + 99)) * 1.5, (p) => {
+    fade(c, (1 - k) ** 1.6 * (0.6 + rnd(i + seed + 99) * 0.6), (p) => {
       p.fillStyle = p.strokeStyle = colors[i % colors.length];
       if (streak) {
         const w = 9 * (1 - k);
@@ -137,7 +138,7 @@ function sparks(c: C, t: number, from: number, n: number, o: SparkOptions = {}):
         p.stroke();
         return;
       }
-      const r = radius * (0.5 + rnd(i + seed + 7)) * (1 - k * 0.6);
+      const r = radius * (0.5 + rnd(i + seed + 7)) * (1 - k * k);
       p.beginPath();
       p.arc(x, y, r, 0, TAU);
       p.fill();
@@ -423,7 +424,7 @@ export const clockShow: CardShow = {
     const p = seg(t, 700, BREAK_AT) ** 2 * 3.4;
     return [Math.sin(t * 0.11) * p, Math.cos(t * 0.14) * p];
   },
-  draw(c, t) {
+  draw(c, t, lift = 0) {
     if (t < BREAK_AT) {
       // le lancette impazziscono e l'orologio diventa rovente
       const speed = seg(t, 300, BREAK_AT);
@@ -479,8 +480,10 @@ export const clockShow: CardShow = {
     flash(c, t, BREAK_AT, 300, 150, PALETTE.red.light);
     wave(c, t, BREAK_AT, 700, 40, 200, EMBER[1], 6);
     sparks(c, t, BREAK_AT, 40, { speed: 240, ms: 1100, gravity: 120, colors: EMBER });
-    flash(c, t, WHOLE_AT, 320, 110);
-    wave(c, t, WHOLE_AT, 620, 38, 140);
+    at(c, 0, lift, 0, 1, (p) => {
+      flash(p, t, WHOLE_AT, 320, 110);
+      wave(p, t, WHOLE_AT, 620, 38, 140);
+    });
   },
 };
 
@@ -502,7 +505,7 @@ function link(c: C, hot = 0, open = false): void {
     c.arc(w / 2 - h / 2 + 8.25, 2.2, h / 2, -1.05, 0.55);
   };
   const line = (color: string, width: number, light = 0) => {
-    c.lineCap = 'round';
+    c.lineCap = c.lineJoin = 'round';
     c.strokeStyle = color;
     c.lineWidth = width;
     if (light) glow(c, rgba(hot ? PALETTE.red.light : PALETTE.gold.core, 0.6 + hot * 0.4), light);
@@ -593,7 +596,7 @@ export const slotShow: CardShow = {
     for (const s of STOPS) if (t > s && t < s + 110) return quake(t, s, 110, 3);
     return quake(t, FAIL_AT, 430, 10);
   },
-  draw(c, t) {
+  draw(c, t, lift = 0) {
     const grow = outBack(seg(t, 0, 340));
     const merge = inOut(seg(t, MERGE_AT, SYMBOL_AT + 60));
     const failing = t > FAIL_AT && t < MERGE_AT + 160;
@@ -653,9 +656,11 @@ export const slotShow: CardShow = {
     });
     at(c, REEL_GAP, 0, 0, 1, (p) => sparks(p, t, FAIL_AT, 34, { speed: 170, gravity: 320, colors: [RED_LIGHT, RED, LIGHT] }));
     wave(c, t, FAIL_AT, 620, 30, 190, RED_LIGHT);
-    flash(c, t, SYMBOL_AT, 300, 110);
-    wave(c, t, SYMBOL_AT, 600, 30, 140);
-    sparks(c, t, SYMBOL_AT, 26, { speed: 170, ms: 800, gravity: 160, seed: 210 });
+    at(c, 0, lift, 0, 1, (p) => {
+      flash(p, t, SYMBOL_AT, 300, 110);
+      wave(p, t, SYMBOL_AT, 600, 30, 140);
+      sparks(p, t, SYMBOL_AT, 26, { speed: 170, ms: 950, gravity: 130, seed: 210 });
+    });
     const k = seg(t, SYMBOL_AT, SYMBOL_AT + 320);
     if (k > 0) {
       ring(c, outCubic(k));

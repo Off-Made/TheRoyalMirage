@@ -210,10 +210,13 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   const linkNotValid = async () => {
     history.replaceState(null, '', location.pathname);
     if (flow === 'recovery') return openRecoveryLinkInvalid(() => forgot());
-    if (director?.get().kind === 'playing') return openAlreadyConfirmed(() => undefined);
     // Il numero nel link dice di quale registrazione e' (D83). Un numero mai visto e' di un
     // altro browser: l'email che si aspetta qui non c'entra.
     const note = signupByTag(tag, store);
+    const inside = director?.get().kind === 'playing';
+    // Dentro il gioco il link e' quasi sempre il proprio, gia' usato; non se e' di una
+    // registrazione che qui si sta ancora aspettando (si e' dentro con un altro account).
+    if (inside && !note?.email) return openAlreadyConfirmed(() => undefined);
     if (note?.done) return openAlreadyConfirmed(() => undefined, () => login());
     const email = tag ? (note?.email ?? null) : pendingEmail(store);
     // Confermata intanto altrove (es. link aperto in Chrome, registrazione in Safari)?
@@ -222,7 +225,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (email && status === 'registered') {
       if (email.toLowerCase() === pendingEmail(store)?.toLowerCase()) forgetPendingEmail(store);
       signupDone({ tag, email }, store);
-      return openAlreadyConfirmed(() => undefined, () => login(email));
+      return openAlreadyConfirmed(() => undefined, inside ? undefined : () => login(email));
     }
     // Sicuri che non e' confermata: scaduto. Se non si riesce a saperlo, la card che va bene per tutti e due.
     if (email && (status === 'pending' || status === 'free')) {
