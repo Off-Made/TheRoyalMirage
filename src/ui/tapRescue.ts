@@ -1,33 +1,49 @@
 /**
  * THE ROYAL MIRAGE — I pulsanti rispondono anche tornando in Safari (3.18d, Mirko 26/12).
  *
- * Su iPhone, uscendo da Safari e rientrando (per esempio per copiarsi la password), a
- * volte i tocchi arrivano ma Safari non li trasforma piu' in clic: il pulsante si
- * illumina e non fa niente, finche' non si ricarica la pagina.
- * Dopo un rientro si controlla ogni tocco: se e' un tocco vero su un pulsante e il clic
- * non arriva, lo fa il sito. Se il clic di Safari arriva in ritardo, si scarta, cosi'
- * un tocco non vale mai due volte.
+ * Su iPhone, copiando la password proposta, passando a un'altra app e tornando, i tocchi
+ * arrivano ma Safari non li trasforma piu' in clic: il pulsante si illumina e non fa
+ * niente, finche' non si ricarica la pagina. Due rimedi:
+ *   1. uscendo, la casella della password rimasta attiva si lascia (capita solo da li';
+ *      la causa esatta dentro Safari non si conosce);
+ *   2. dopo un rientro, se un tocco vero su un pulsante non diventa un clic, lo fa il sito.
+ *      Il primo aspetta un attimo, per capire se Safari e' bloccato; se lo e', i tocchi
+ *      dopo rispondono subito. Se il clic di Safari arriva lo stesso, si scarta: un tocco
+ *      non vale mai due volte.
  */
 
 const TARGETS = 'button, a[href], label, summary, [role="button"], input[type="checkbox"], input[type="radio"]';
-/** Quanto si aspetta il clic di Safari (di solito arriva in pochi millesimi). */
-const WAIT_MS = 350;
-/** Un clic in ritardo entro questo tempo e' lo stesso tocco. */
-const LATE_MS = 1200;
+/** Attesa del clic di Safari finche' non si sa se e' bloccato: non si avverte. */
+const WAIT_MS = 60;
+/** Un clic nello stesso punto entro questo tempo e' lo stesso tocco, arrivato tardi. */
+const LATE_MS = 1000;
 /** Oltre, il dito si e' spostato (sta scorrendo) o e' rimasto premuto. */
 const MOVE_MAX = 10;
 const HOLD_MAX = 700;
 
+interface Tap {
+  x: number;
+  y: number;
+  at: number;
+}
+
 export function installTapRescue(): void {
   if (!matchMedia('(pointer: coarse)').matches) return;
   let watching = false; // solo dopo essere usciti e rientrati almeno una volta
-  let start: { id: number; x: number; y: number; at: number; target: HTMLElement } | null = null;
+  let stuck = false; // Safari non manda i clic: si risponde subito
+  let start: (Tap & { id: number; target: HTMLElement }) | null = null;
   let waiting = 0;
-  let rescued: { target: HTMLElement; at: number } | null = null;
+  let rescued: Tap[] = [];
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') watching = true;
     start = null;
+    if (document.visibilityState === 'visible') {
+      watching = true;
+      return;
+    }
+    const a = document.activeElement;
+    // Solo le password: chi va a leggere il codice nella posta ritrova la casella attiva.
+    if (a instanceof HTMLInputElement && a.autocomplete.includes('password')) a.blur();
   });
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) watching = true;
@@ -51,12 +67,14 @@ export function installTapRescue(): void {
       start = null;
       if (!s || s.id !== e.pointerId || targetOf(e) !== s.target) return;
       if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > MOVE_MAX || e.timeStamp - s.at > HOLD_MAX) return;
-      window.clearTimeout(waiting);
-      waiting = window.setTimeout(() => {
+      const press = () => {
         if (!s.target.isConnected || s.target.matches(':disabled')) return;
-        rescued = { target: s.target, at: performance.now() };
+        stuck = true;
+        rescued.push({ x: e.clientX, y: e.clientY, at: performance.now() });
         s.target.click();
-      }, WAIT_MS);
+      };
+      window.clearTimeout(waiting);
+      waiting = window.setTimeout(press, stuck ? 0 : WAIT_MS);
     },
     true
   );
@@ -64,12 +82,17 @@ export function installTapRescue(): void {
     'click',
     (e) => {
       if (!e.isTrusted) return; // e' il nostro (o di un altro pezzo del sito)
+      stuck = false; // Safari manda i clic: si torna ad aspettare il suo
       window.clearTimeout(waiting);
-      if (rescued && performance.now() - rescued.at < LATE_MS && targetOf(e) === rescued.target) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-      rescued = null;
+      const now = performance.now();
+      rescued = rescued.filter((r) => now - r.at < LATE_MS);
+      // Si guarda il punto, non il pulsante: intanto la finestra puo' essersi chiusa e
+      // sotto il dito ce ne sarebbe un altro.
+      const i = rescued.findIndex((r) => Math.hypot(e.clientX - r.x, e.clientY - r.y) <= MOVE_MAX * 2);
+      if (i < 0) return;
+      rescued.splice(i, 1);
+      e.preventDefault();
+      e.stopImmediatePropagation();
     },
     true
   );
