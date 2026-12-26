@@ -16,7 +16,8 @@ import { emailOk } from '@/cloud/registerRules';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { badge, type BadgeKind } from './badge';
-import { handOff, type CodeHandoff } from './codeAnimation';
+import { motionOff } from '../motion';
+import { fromCenter, handOff, type CodeHandoff } from './codeAnimation';
 
 interface CardOptions {
   badge: BadgeKind;
@@ -29,6 +30,27 @@ interface CardOptions {
   note?: Node | null;
   /** Arriva dall'animazione del codice giusto (D78). */
   from?: CodeHandoff | null;
+  /** Senza caselle (dal link): prima solo il cerchio al centro, poi sale (Mirko, 26/12). */
+  fromCenter?: boolean;
+}
+
+/**
+ * Dal link dell'email la card nasce sotto la schermata di caricamento: il simbolo
+ * aspetta che sparisca, senno' si disegna senza che nessuno lo veda (Mirko, 26/12).
+ * `null`: il sito e' gia' aperto, non c'e' niente da aspettare.
+ */
+function bootGone(): Promise<void> | null {
+  const boot = document.getElementById('boot');
+  if (!boot || boot.classList.contains('done')) return null;
+  return new Promise((done) => {
+    const seen = new MutationObserver(() => {
+      if (!boot.classList.contains('done')) return;
+      seen.disconnect();
+      // La schermata di caricamento svanisce in mezzo secondo (index.html).
+      window.setTimeout(done, 450);
+    });
+    seen.observe(boot, { attributes: true, attributeFilter: ['class'] });
+  });
 }
 
 function card(o: CardOptions): void {
@@ -43,9 +65,16 @@ function card(o: CardOptions): void {
   });
   const lead = el('p', { class: 'go-af__lead' });
   o.lines.forEach((l, i) => lead.append(...(i ? [el('br')] : []), l));
+  const symbol = badge(o.badge);
+  const waiting = bootGone();
+  const center = !!o.fromCenter && !o.from && !motionOff();
+  if (waiting && !center) {
+    symbol.classList.add('is-waiting');
+    void waiting.then(() => symbol.classList.remove('is-waiting'));
+  }
   const body = div(
     'go-af go-af--center go-confirm',
-    badge(o.badge),
+    symbol,
     el('h2', { class: 'go-confirm__title', i18n: o.titleKey }),
     lead,
     o.second
@@ -58,7 +87,9 @@ function card(o: CardOptions): void {
   const modal = body.closest<HTMLElement>('.go-modal');
   modal?.classList.add('go-account-modal', 'go-confirm-card');
   if (o.from && modal) handOff(modal, o.from);
-  act.focus();
+  else if (center && modal) void fromCenter(modal, waiting ?? new Promise((r) => window.setTimeout(r, 260)));
+  // Senza scorrere: in orizzontale sposterebbe il cerchio dal centro.
+  act.focus({ preventScroll: center });
 }
 
 const span = (key: TranslationKey) => el('span', { i18n: key });
@@ -67,6 +98,7 @@ const span = (key: TranslationKey) => el('span', { i18n: key });
 export function openEmailConfirmed(username: string | null, onPlay: () => void, from?: CodeHandoff | null): void {
   card({
     from,
+    fromCenter: true,
     badge: 'ok',
     titleKey: 'conf.ok.title',
     // "Benvenuto su The Royal Mirage, @username!" a capo, lo username in grassetto (Mirko, 19/12).

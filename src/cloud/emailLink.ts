@@ -44,6 +44,17 @@ export function linkFlow(href: string): LinkFlow {
   }
 }
 
+/**
+ * Chi arriva da un link dell'email (conferma o password) usa questa scheda, anche se
+ * il sito e' gia' aperto in un'altra ferma su "Conferma la tua email": senno' vedrebbe
+ * "Il gioco e' aperto in un'altra scheda" invece del risultato (Mirko, 26/12).
+ */
+export function linkTakesOver(href: string): boolean {
+  const flow = linkFlow(href);
+  if (flow === 'google') return false;
+  return flow !== null || parseAuthRedirect(href) !== null;
+}
+
 /** Indirizzo di ritorno per le email, con il segno del tipo di link. */
 export function linkRedirect(origin: string, flow: Exclude<LinkFlow, null>): string {
   return `${origin.replace(/\/+$/, '')}/?link=${flow}`;

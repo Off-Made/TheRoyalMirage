@@ -3,7 +3,7 @@
  * nell'indirizzo, pulizia del codice, email in attesa di conferma.
  */
 import { describe, expect, it } from 'vitest';
-import { cleanCode, forgetPendingEmail, linkFlow, linkRedirect, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
+import { cleanCode, forgetPendingEmail, linkFlow, linkRedirect, linkTakesOver, parseAuthRedirect, pendingEmail, rememberPendingEmail } from '../src/cloud/emailLink';
 
 const BASE = 'https://the-royal-mirage-git-feature-account-made15.vercel.app/';
 
@@ -22,6 +22,19 @@ describe('risultato del link dell email', () => {
   });
   it('accesso normale (non da email): niente', () => {
     expect(parseAuthRedirect(`${BASE}#access_token=abc&type=recovery`)).toBeNull();
+  });
+});
+
+describe('il link passa davanti alle altre schede (3.18)', () => {
+  it('conferma e password si, anche col link scaduto', () => {
+    expect(linkTakesOver(`${BASE}?link=signup#access_token=abc&type=signup`)).toBe(true);
+    expect(linkTakesOver(`${BASE}?link=recovery#access_token=abc&type=recovery`)).toBe(true);
+    expect(linkTakesOver(`${BASE}?link=signup#error=access_denied&error_code=otp_expired`)).toBe(true);
+    expect(linkTakesOver(`${BASE}#access_token=abc&type=signup`)).toBe(true);
+  });
+  it('apertura normale e Google no: resta la scheda gia aperta', () => {
+    expect(linkTakesOver(BASE)).toBe(false);
+    expect(linkTakesOver(`${BASE}?link=google#access_token=abc`)).toBe(false);
   });
 });
 

@@ -5,6 +5,7 @@
  * quando la scheda gioca, a riaccenderlo e' l'account (o main.ts senza Supabase).
  */
 import { createTabLock, TAB_CHANNEL, type TabChannel, type TabLock } from './tabs';
+import { linkTakesOver } from './emailLink';
 import { pauseSaving } from '@/state/save';
 
 /** Segno lasciato da "Gioca qui" prima di ricaricare: al nuovo avvio si prende il gioco. */
@@ -24,6 +25,8 @@ export function gameTabLock(onPaused: () => void, onActive?: () => void): TabLoc
   } catch {
     takeOver = false;
   }
+  // Il link dell'email passa davanti: l'altra scheda va in pausa.
+  if (typeof location !== 'undefined' && linkTakesOver(location.href)) takeOver = true;
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
   if (channel) pauseSaving(true); // finche' non si sa se questa scheda gioca
   return createTabLock({

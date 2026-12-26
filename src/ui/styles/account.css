@@ -257,6 +257,7 @@
 .go-badge__hour { transform: rotate(300deg); animation: go-badge-hour 12s linear infinite; }
 .go-badge__minute { transform: rotate(60deg); animation: go-badge-minute 2s linear infinite; }
 @keyframes go-badge-draw { to { stroke-dashoffset: 0; } }
+.go-badge.is-waiting::before, .go-badge.is-waiting * { animation-play-state: paused; }
 @keyframes go-badge-hour { from { transform: rotate(300deg); } to { transform: rotate(660deg); } }
 @keyframes go-badge-minute { from { transform: rotate(60deg); } to { transform: rotate(420deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -609,6 +610,10 @@
 .is-code-anim { pointer-events: none; }
 .is-code-anim .go-panel__head { border-color: transparent; }
 .go-code__mark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.go-code__mark > * { grid-area: 1 / 1; }
+/* Dal link: fiche che gira e diventa un punto (bozza 33 B, Mirko 26/12); stesso bagliore delle caselle del codice */
+.go-code__chip { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle, var(--gold-core) 0 30%, var(--plum-abyss) 32% 40%, transparent 42%), repeating-conic-gradient(var(--red-deep) 0 30deg, var(--gold-light) 30deg 60deg); box-shadow: 0 0 0 2px var(--plum-abyss), 0 0 28px 2px var(--gold-core); }
+.go-code__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--gold-light); box-shadow: 0 0 26px 3px var(--gold-core); opacity: 0; }
 .go-badge--opening .go-badge__ring { animation: none; stroke-dashoffset: 0; }
 .go-badge--opening .go-badge__check { animation: go-badge-draw 360ms 330ms var(--ease-out) forwards; }
 .go-badge--drawn .go-badge__ring, .go-badge--drawn .go-badge__check { animation: none; stroke-dashoffset: 0; }
