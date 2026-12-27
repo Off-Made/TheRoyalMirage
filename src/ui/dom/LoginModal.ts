@@ -20,6 +20,7 @@ import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { checkRow } from './checkRow';
 import { noSpaces } from './noSpaces';
+import { restAfterFill, watchAutoSubmit } from './autofill';
 import type { SignInResult } from '@/cloud/session';
 
 export interface LoginHandlers {
@@ -107,9 +108,11 @@ export function openLogin(h: LoginHandlers): void {
     submit
   );
 
+  const isAuto = watchAutoSubmit(form, submit);
+  restAfterFill([identifier, password]);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (submit.disabled) return;
+    if (submit.disabled || isAuto()) return;
     submit.disabled = true;
     setBusy(submitLabel, t('login.submitting'));
     error.textContent = '';
