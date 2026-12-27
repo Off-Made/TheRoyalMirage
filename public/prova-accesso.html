@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- SOLO PER IL COLLAUDO (5.1, P46): da togliere prima della pubblicazione.
      Prima serie (1-3): moduli sempre piu' simili al nostro. Seconda (4-8): la finestra vera del
-     sito, intera e poi senza un pezzo alla volta. Terza (9-12): modulo aperto da un pulsante, per capire quale parte impedisce
+     sito, intera e poi senza un pezzo alla volta. Terza (9-12): modulo aperto da un pulsante.
+     Quarta (13-17): il sito vero, spegnendo una parte alla volta, per capire quale parte impedisce
      all'iPhone di riempire tutte e due le caselle. Non manda niente a nessuno e non mostra le
      password: scrive solo quante lettere sono arrivate in ogni casella. -->
 <html lang="it">
@@ -45,11 +46,52 @@ Password: vuota</div>
     </template>
     <script>
       'use strict';
+      // ── Quarta serie (13-17): si carica il sito vero, spegnendo una parte prima che parta ──
+      const SITO = {
+        13: 'sito vero, intero',
+        14: 'senza ascoltatori globali',
+        15: 'senza niente dietro la finestra',
+        16: 'senza script sulle caselle',
+        17: 'senza cursore messo da solo',
+      };
+      const sito = Number(new URLSearchParams(location.search).get('n'));
+      // gira dentro il sito, prima del suo codice
+      const spegni = (n, nomi) => {
+        const add = EventTarget.prototype.addEventListener;
+        const TOCCHI = /^(pointer|touch|mouse|click|focus|key|gesture|visibility)/;
+        if (n === 14)
+          EventTarget.prototype.addEventListener = function (t, ...a) {
+            if ((this === window || this === document || this === window.visualViewport) && TOCCHI.test(t)) return;
+            return add.call(this, t, ...a);
+          };
+        if (n === 16) HTMLInputElement.prototype.addEventListener = () => {};
+        if (n === 17) HTMLElement.prototype.focus = () => {};
+        const strip = document.createElement('div');
+        strip.style.cssText = 'position:fixed;z-index:99999;left:0;right:0;top:env(safe-area-inset-top);padding:6px 10px;background:#0a040b;color:#ffe29a;font:700 13px/1.5 system-ui;text-align:center';
+        const nav = Object.keys(nomi).map((k) => `<a href="/prova-accesso.html?n=${k}" style="display:inline-block;padding:2px 9px;margin:0 2px;border-radius:9px;text-decoration:none;color:${k == n ? '#120814;background:#f2c14e' : '#ffe29a'}">${k}</a>`).join('');
+        strip.innerHTML = `<div>${n} · ${nomi[n]}</div><div>${nav}</div><div id="prova-esito" style="color:#f8f0e3">premi «Accedi» nel sito</div>`;
+        const conta = (i) => (i.value ? `${i.value.length} lettere${i.value.includes('@') ? ' (con la @)' : ''}` : 'vuota');
+        setInterval(() => {
+          if (!strip.isConnected && document.body) document.body.append(strip);
+          const [u, w] = [document.querySelector('form input[name=username]'), document.querySelector('form input[name=password]')];
+          if (u && w) strip.querySelector('#prova-esito').textContent = `Email: ${conta(u)} · Password: ${conta(w)}`;
+          if (n === 15) for (const x of document.querySelectorAll('#stage, #overlay')) x.style.display = u ? 'none' : '';
+        }, 300);
+      };
+      if (SITO[sito]) {
+        fetch('/').then((x) => x.text()).then((html) => {
+          const prima = `<script>(${spegni})(${sito}, ${JSON.stringify(SITO)})<\/script>`;
+          document.open();
+          document.write(html.replace(/<head>/i, () => '<head>' + prima));
+          document.close();
+        });
+        throw new Error('prova sul sito vero: il resto della pagina non serve');
+      }
       const V = { 1: 'Prova 1 · modulo semplice', 2: 'Prova 2 · modulo creato dopo', 3: 'Prova 3 · dentro una finestra', 4: 'Prova 4 · finestra vera, intera', 5: 'Prova 5 · senza occhio e pallini', 6: 'Prova 6 · senza stile dei pallini piccoli', 7: 'Prova 7 · senza Ricordami', 8: 'Prova 8 · senza Google e testi', 9: 'Prova 9 · aperta con un pulsante', 10: 'Prova 10 · già pronta ma nascosta', 11: 'Prova 11 · con cambio di indirizzo', 12: 'Prova 12 · con il cursore già dentro' };
       const n = Number(new URLSearchParams(location.search).get('n')) || 1;
       const $ = (s) => document.querySelector(s);
       $('#titolo').textContent = V[n];
-      for (const k of n > 8 ? [9, 10, 11, 12] : [1, 2, 3, 4, 5, 6, 7, 8]) {
+      for (const k of n > 8 ? [9, 10, 11, 12, 13] : [1, 2, 3, 4, 5, 6, 7, 8]) {
         const a = document.createElement('a');
         a.href = `/prova-accesso.html?n=${k}`;
         a.textContent = k;
