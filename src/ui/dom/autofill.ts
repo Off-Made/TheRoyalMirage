@@ -8,7 +8,12 @@
  *
  * 1. Si entra solo premendo "Accedi" (D84): quell'Invio si ignora.
  * 2. Finito il riempimento si toglie il cursore: non c'e' piu' niente da scrivere e la
- *    tastiera coprirebbe il pulsante.
+ *    tastiera coprirebbe il pulsante. Safari lascia anche l'email evidenziata, come per
+ *    copiarla: si toglie pure quello.
+ *
+ * Usando la chiave, in iOS 26.0 la tastiera poi non si chiude piu' con la spunta, finche'
+ * non si chiude Safari: e' un difetto di Apple (bugs.webkit.org 305617), da qui non si
+ * corregge.
  */
 
 /**
@@ -22,6 +27,9 @@ const ENTER_MS = 500;
 const SETTLE_MS = 250;
 /** Intanto la casella non si vede selezionata (account.css). */
 const QUIET = 'is-quiet';
+
+/** Toglie l'evidenziazione: il cursore va in fondo al testo. */
+const unselect = (f: HTMLInputElement): void => f.setSelectionRange(f.value.length, f.value.length);
 
 /** Una lettera scritta dal portachiavi, non da chi gioca. */
 const byKeychain = (e: Event): boolean => !e.isTrusted && (e as KeyboardEvent).key !== 'Enter';
@@ -45,11 +53,17 @@ export function restAfterFill(fields: HTMLInputElement[]): void {
   if (!matchMedia('(pointer: coarse)').matches) return;
   let until = 0; // fino a quando un cursore che torna da solo si toglie
   let timer = 0;
+  let typed: HTMLInputElement | null = null; // l'ultima casella scritta in questo riempimento
   const full = (): boolean => fields.every((f) => f.value !== '');
   const show = (): void => fields.forEach((f) => f.classList.remove(QUIET));
   const rest = (): void => {
+    typed = null; // riempimento finito: scegliendo un altro account si ricomincia
     const a = document.activeElement;
-    if (fields.some((f) => f === a) && full()) (a as HTMLInputElement).blur();
+    const f = fields.find((x) => x === a);
+    if (f && full()) {
+      unselect(f); // prima di uscire: altrimenti resta evidenziata
+      f.blur();
+    }
     show();
   };
   const settle = (): void => {
@@ -62,7 +76,9 @@ export function restAfterFill(fields: HTMLInputElement[]): void {
   };
   for (const f of fields) {
     f.addEventListener('keydown', (e) => {
-      if (byKeychain(e)) filling();
+      if (!byKeychain(e)) return;
+      typed = f;
+      filling();
     });
     f.addEventListener('input', () => {
       // Riempita in un colpo mentre il cursore e' nell'altra casella.
@@ -71,6 +87,9 @@ export function restAfterFill(fields: HTMLInputElement[]): void {
     f.addEventListener('focus', () => {
       if (performance.now() >= until) return;
       if (full()) f.classList.add(QUIET);
+      // Dopo l'ultima casella (la password) l'iPhone torna sull'email e la evidenzia. Solo in
+      // quel caso: mentre passa alla password la evidenzia apposta, per riscriverla.
+      if (full() && typed === fields[fields.length - 1] && f !== typed) window.setTimeout(() => document.activeElement === f && unselect(f));
       settle();
     });
     // Se la tocca il giocatore, il cursore resta.
