@@ -53,45 +53,69 @@ Password: vuota</div>
         15: 'senza niente dietro la finestra',
         16: 'senza script sulle caselle',
         17: 'senza cursore messo da solo',
+        // Quinta serie: il pulsante spento (18 e 19) e le altre differenze
+        18: 'pulsante «Accedi» sempre acceso',
+        20: 'senza le righe in testa alla pagina',
+        21: 'senza animazioni e altri pezzi',
+        22: 'tutto spento insieme',
       };
       const sito = Number(new URLSearchParams(location.search).get('n'));
       // gira dentro il sito, prima del suo codice
       const spegni = (n, nomi) => {
         const add = EventTarget.prototype.addEventListener;
         const TOCCHI = /^(pointer|touch|mouse|click|focus|key|gesture|visibility)/;
-        if (n === 14)
+        const tutto = n === 22;
+        if (n === 14 || tutto)
           EventTarget.prototype.addEventListener = function (t, ...a) {
             if ((this === window || this === document || this === window.visualViewport) && TOCCHI.test(t)) return;
             return add.call(this, t, ...a);
           };
-        if (n === 16) HTMLInputElement.prototype.addEventListener = () => {};
-        if (n === 17) HTMLElement.prototype.focus = () => {};
+        if (n === 16 || tutto) HTMLInputElement.prototype.addEventListener = () => {};
+        if (n === 17 || tutto) HTMLElement.prototype.focus = () => {};
+        if (n === 18 || tutto) {
+          const d = Object.getOwnPropertyDescriptor(HTMLButtonElement.prototype, 'disabled');
+          Object.defineProperty(HTMLButtonElement.prototype, 'disabled', { ...d, set(v) { if (this.type !== 'submit') d.set.call(this, v); } });
+        }
+        const raf = window.requestAnimationFrame.bind(window);
+        let fermo = false;
+        if (n === 21 || tutto) window.requestAnimationFrame = (f) => (fermo ? 0 : raf(f));
         const strip = document.createElement('div');
         strip.style.cssText = 'position:fixed;z-index:99999;left:0;right:0;top:env(safe-area-inset-top);padding:6px 10px;background:#0a040b;color:#ffe29a;font:700 13px/1.5 system-ui;text-align:center';
-        const nav = Object.keys(nomi).map((k) => `<a href="/prova-accesso.html?n=${k}" style="display:inline-block;padding:2px 9px;margin:0 2px;border-radius:9px;text-decoration:none;color:${k == n ? '#120814;background:#f2c14e' : '#ffe29a'}">${k}</a>`).join('');
+        const nav = (n < 18 ? [13, 14, 15, 16, 17] : [18, 19, 20, 21, 22]).map((k) => `<a href="/prova-accesso.html?n=${k}" style="display:inline-block;padding:2px 9px;margin:0 2px;border-radius:9px;text-decoration:none;color:${k == n ? '#120814;background:#f2c14e' : '#ffe29a'}">${k}</a>`).join('');
         strip.innerHTML = `<div>${n} · ${nomi[n]}</div><div>${nav}</div><div id="prova-esito" style="color:#f8f0e3">premi «Accedi» nel sito</div>`;
         const conta = (i) => (i.value ? `${i.value.length} lettere${i.value.includes('@') ? ' (con la @)' : ''}` : 'vuota');
         setInterval(() => {
           if (!strip.isConnected && document.body) document.body.append(strip);
           const [u, w] = [document.querySelector('form input[name=username]'), document.querySelector('form input[name=password]')];
           if (u && w) strip.querySelector('#prova-esito').textContent = `Email: ${conta(u)} · Password: ${conta(w)}`;
+          if ((n === 21 || tutto) && u && !fermo) {
+            fermo = true;
+            for (const x of [...document.body.children]) if (x !== strip && !x.contains(u)) x.remove();
+          }
           if (n === 15) for (const x of document.querySelectorAll('#stage, #overlay')) x.style.display = u ? 'none' : '';
         }, 300);
       };
       if (SITO[sito]) {
         fetch('/').then((x) => x.text()).then((html) => {
           const prima = `<script>(${spegni})(${sito}, ${JSON.stringify(SITO)})<\/script>`;
+          if (sito === 20 || sito === 22) {
+            const page = new DOMParser().parseFromString(html, 'text/html');
+            page.head.querySelectorAll('meta:not([charset]):not([name=viewport]), link:not([rel=stylesheet]):not([rel=modulepreload])').forEach((x) => x.remove());
+            page.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';
+            page.title = 'Prova accesso';
+            html = '<!doctype html>' + page.documentElement.outerHTML;
+          }
           document.open();
           document.write(html.replace(/<head>/i, () => '<head>' + prima));
           document.close();
         });
         throw new Error('prova sul sito vero: il resto della pagina non serve');
       }
-      const V = { 1: 'Prova 1 · modulo semplice', 2: 'Prova 2 · modulo creato dopo', 3: 'Prova 3 · dentro una finestra', 4: 'Prova 4 · finestra vera, intera', 5: 'Prova 5 · senza occhio e pallini', 6: 'Prova 6 · senza stile dei pallini piccoli', 7: 'Prova 7 · senza Ricordami', 8: 'Prova 8 · senza Google e testi', 9: 'Prova 9 · aperta con un pulsante', 10: 'Prova 10 · già pronta ma nascosta', 11: 'Prova 11 · con cambio di indirizzo', 12: 'Prova 12 · con il cursore già dentro' };
+      const V = { 1: 'Prova 1 · modulo semplice', 2: 'Prova 2 · modulo creato dopo', 3: 'Prova 3 · dentro una finestra', 4: 'Prova 4 · finestra vera, intera', 5: 'Prova 5 · senza occhio e pallini', 6: 'Prova 6 · senza stile dei pallini piccoli', 7: 'Prova 7 · senza Ricordami', 8: 'Prova 8 · senza Google e testi', 19: 'Prova 19 · finestra della 4, con il pulsante spento', 9: 'Prova 9 · aperta con un pulsante', 10: 'Prova 10 · già pronta ma nascosta', 11: 'Prova 11 · con cambio di indirizzo', 12: 'Prova 12 · con il cursore già dentro' };
       const n = Number(new URLSearchParams(location.search).get('n')) || 1;
       const $ = (s) => document.querySelector(s);
       $('#titolo').textContent = V[n];
-      for (const k of n > 8 ? [9, 10, 11, 12, 13] : [1, 2, 3, 4, 5, 6, 7, 8]) {
+      for (const k of n > 17 ? [18, 19, 20, 21, 22] : n > 8 ? [9, 10, 11, 12, 13] : [1, 2, 3, 4, 5, 6, 7, 8]) {
         const a = document.createElement('a');
         a.href = `/prova-accesso.html?n=${k}`;
         a.textContent = k;
@@ -99,6 +123,7 @@ Password: vuota</div>
         $('#nav').append(a);
       }
       const t0 = performance.now();
+      const vera = (n > 3 && n < 9) || n === 19; // la finestra vera del sito
       const VARS = ":root {\n  --plum-abyss: #0a040b;\n  --plum-abyss-rgb: 10,4,11;\n  --plum-base: #120814;\n  --plum-base-rgb: 18,8,20;\n  --plum-raised: #1d0f21;\n  --plum-raised-rgb: 29,15,33;\n  --plum-lifted: #2a1630;\n  --plum-lifted-rgb: 42,22,48;\n  --plum-high: #37203e;\n  --plum-high-rgb: 55,32,62;\n  --plum-line: #46284d;\n  --plum-line-rgb: 70,40,77;\n  --plum-mist: #6b4a72;\n  --plum-mist-rgb: 107,74,114;\n  --gold-hot: #fff6d6;\n  --gold-hot-rgb: 255,246,214;\n  --gold-light: #ffe29a;\n  --gold-light-rgb: 255,226,154;\n  --gold-core: #f2c14e;\n  --gold-core-rgb: 242,193,78;\n  --gold-mid: #d49a2f;\n  --gold-mid-rgb: 212,154,47;\n  --gold-deep: #a87622;\n  --gold-deep-rgb: 168,118,34;\n  --gold-shadow: #5c3d0c;\n  --gold-shadow-rgb: 92,61,12;\n  --red-light: #ff6b7a;\n  --red-light-rgb: 255,107,122;\n  --red-core: #d21e34;\n  --red-core-rgb: 210,30,52;\n  --red-bright: #ff1f3d;\n  --red-bright-rgb: 255,31,61;\n  --red-deep: #8c1226;\n  --red-deep-rgb: 140,18,38;\n  --red-shadow: #4a0712;\n  --red-shadow-rgb: 74,7,18;\n  --neon-pink: #ff4f9a;\n  --neon-pink-rgb: 255,79,154;\n  --neon-halo: #ffa3c9;\n  --neon-halo-rgb: 255,163,201;\n  --neon-cyan: #45e3ff;\n  --neon-cyan-rgb: 69,227,255;\n  --text-strong: #f8f0e3;\n  --text-strong-rgb: 248,240,227;\n  --text-soft: #c2aec4;\n  --text-soft-rgb: 194,174,196;\n  --text-mute: #977f9b;\n  --text-mute-rgb: 151,127,155;\n  --text-ink: #1f0d20;\n  --text-ink-rgb: 31,13,32;\n  --win-light: #8ff0b9;\n  --win-light-rgb: 143,240,185;\n  --win-core: #3bd483;\n  --win-core-rgb: 59,212,131;\n  --win-deep: #16804a;\n  --win-deep-rgb: 22,128,74;\n  --loss-light: #ffa0a5;\n  --loss-light-rgb: 255,160,165;\n  --loss-core: #ff5c64;\n  --loss-core-rgb: 255,92,100;\n  --loss-deep: #9e2129;\n  --loss-deep-rgb: 158,33,41;\n  --felt-light: #1f8a5c;\n  --felt-light-rgb: 31,138,92;\n  --felt-core: #0f5a3c;\n  --felt-core-rgb: 15,90,60;\n  --felt-deep: #06281a;\n  --felt-deep-rgb: 6,40,26;\n  --felt-red-light: #9a2238;\n  --felt-red-light-rgb: 154,34,56;\n  --felt-red-core: #5e1222;\n  --felt-red-core-rgb: 94,18,34;\n  --felt-red-deep: #2c0610;\n  --felt-red-deep-rgb: 44,6,16;\n  --leather-light: #6e4630;\n  --leather-light-rgb: 110,70,48;\n  --leather-core: #3e2416;\n  --leather-core-rgb: 62,36,22;\n  --leather-deep: #1c0f08;\n  --leather-deep-rgb: 28,15,8;\n  --card-face: #fbf8f2;\n  --card-face-rgb: 251,248,242;\n  --card-edge: #e2d8c6;\n  --card-edge-rgb: 226,216,198;\n  --card-red: #c8102e;\n  --card-red-rgb: 200,16,46;\n  --card-black: #1a1220;\n  --card-black-rgb: 26,18,32;\n  --chip-white: #f2ece2;\n  --chip-white-rgb: 242,236,226;\n  --chip-red: #d0243a;\n  --chip-red-rgb: 208,36,58;\n  --chip-blue: #2a5bd7;\n  --chip-blue-rgb: 42,91,215;\n  --chip-green: #1e9a5c;\n  --chip-green-rgb: 30,154,92;\n  --chip-black: #1e1622;\n  --chip-black-rgb: 30,22,34;\n  --chip-purple: #7d3fd0;\n  --chip-purple-rgb: 125,63,208;\n  --chip-orange: #e8862a;\n  --chip-orange-rgb: 232,134,42;\n  --chip-pink: #e84d9a;\n  --chip-pink-rgb: 232,77,154;\n  --chip-teal: #1aa8a0;\n  --chip-teal-rgb: 26,168,160;\n  --chip-insert: #faf6ee;\n  --chip-insert-rgb: 250,246,238;\n  --accent-sapphire-light: #8fb0ff;\n  --accent-sapphire-light-rgb: 143,176,255;\n  --accent-sapphire-core: #3a6df0;\n  --accent-sapphire-core-rgb: 58,109,240;\n  --accent-sapphire-deep: #16307a;\n  --accent-sapphire-deep-rgb: 22,48,122;\n  --accent-violet-light: #cfa8ff;\n  --accent-violet-light-rgb: 207,168,255;\n  --accent-violet-core: #9b5cff;\n  --accent-violet-core-rgb: 155,92,255;\n  --accent-violet-deep: #3d1a78;\n  --accent-violet-deep-rgb: 61,26,120;\n  --accent-emerald-light: #7ff0bd;\n  --accent-emerald-light-rgb: 127,240,189;\n  --accent-emerald-core: #1fbf7a;\n  --accent-emerald-core-rgb: 31,191,122;\n  --accent-emerald-deep: #0b5a3a;\n  --accent-emerald-deep-rgb: 11,90,58;\n  --accent-amber-light: #ffd08a;\n  --accent-amber-light-rgb: 255,208,138;\n  --accent-amber-core: #ff9f2e;\n  --accent-amber-core-rgb: 255,159,46;\n  --accent-amber-deep: #8a4a06;\n  --accent-amber-deep-rgb: 138,74,6;\n  --tier-guest: #b3a2b6;\n  --tier-guest-rgb: 179,162,182;\n  --tier-bronze: #e0a070;\n  --tier-bronze-rgb: 224,160,112;\n  --tier-silver: #d6dae3;\n  --tier-silver-rgb: 214,218,227;\n  --tier-gold: #f2c14e;\n  --tier-gold-rgb: 242,193,78;\n  --tier-platinum: #e9ecf2;\n  --tier-platinum-rgb: 233,236,242;\n  --tier-sapphire: #8fb0ff;\n  --tier-sapphire-rgb: 143,176,255;\n  --tier-diamond: #9feaff;\n  --tier-diamond-rgb: 159,234,255;\n  --tier-black-card: #fff6d6;\n  --tier-black-card-rgb: 255,246,214;\n  --tier-legend: #ff4f9a;\n  --tier-legend-rgb: 255,79,154;\n  --white: #ffffff;\n  --white-rgb: 255,255,255;\n  --black: #000000;\n  --black-rgb: 0,0,0;\n}\n";
       // gli stili veri: gli stessi file che usa il sito in questo momento
       const siteStyles = async () => {
@@ -129,14 +154,16 @@ Password: vuota</div>
         const eye = layer.querySelector('.go-af__eye');
         if (eye) eye.onclick = () => { const i = layer.querySelector('input[name=password]'); i.type = i.type === 'password' ? 'text' : 'password'; };
         const button = layer.querySelector('button[type=submit]');
-        button.disabled = false;
+        button.disabled = n === 19;
+        // come sul sito: spento finche' le caselle non sono piene
+        if (n === 19) layer.addEventListener('input', () => (button.disabled = [...layer.querySelectorAll('.go-af__input')].some((i) => !i.value)));
         return layer.querySelector('form');
       };
       const put = async () => {
-        if (n > 3 && n < 9) await siteStyles();
-        const form = n > 3 && n < 9 ? real() : $('#semplice').content.firstElementChild.cloneNode(true);
+        if (vera) await siteStyles();
+        const form = vera ? real() : $('#semplice').content.firstElementChild.cloneNode(true);
         form.addEventListener('submit', (e) => e.preventDefault());
-        if (n === 3 || n > 8) {
+        if (!vera && (n === 3 || n > 8)) {
           form.noValidate = true;
           form.removeAttribute('action');
           form.removeAttribute('method');
@@ -169,7 +196,7 @@ Password: vuota</div>
       // toccando fuori dalle caselle la tastiera si chiude
       document.addEventListener('click', (e) => { if (!e.target.closest('input, label, #posto button')) document.activeElement?.blur(); });
       if (n === 1) put();
-      else if (n < 9) setTimeout(put, 700);
+      else if (vera || n < 9) setTimeout(put, 700);
       else {
         // come sul sito: la finestra si apre solo premendo il pulsante, un po' dopo
         document.querySelector('p').innerHTML = 'Aspetta che il pulsante si accenda e premilo. Se esce il popup, <b>chiudilo</b>. Poi «Email o username», la chiave 🔑 e <b>+prova4</b>.';
