@@ -62,6 +62,11 @@ Password: vuota</div>
         26: 'sito vero senza «Registrati»',
         27: 'sito vero senza Google',
         28: 'sito vero con la finestra ricopiata',
+        // Settima serie: la causa e' la riga «Non hai un account? Registrati». Quattro rimedi
+        29: 'modulo dichiarato come accesso',
+        30: '«Registrati» come collegamento',
+        31: 'riga disegnata dallo stile',
+        32: 'con altre parole',
       };
       const sito = Number(new URLSearchParams(location.search).get('n'));
       // gira dentro il sito, prima del suo codice
@@ -89,6 +94,37 @@ Password: vuota</div>
             const layer = f.closest('.go-modal-backdrop');
             if (n === 26) layer.querySelector('.go-modal__foot').remove();
             if (n === 27) layer.querySelectorAll('.go-af__google, .go-af__or').forEach((x) => x.remove());
+            const riga = layer.querySelector('.go-af__switch');
+            const reg = riga?.querySelector('button');
+            if (n === 29) {
+              f.id = 'login-form';
+              f.setAttribute('name', 'login');
+              f.setAttribute('action', '/login');
+              f.setAttribute('method', 'post');
+              f.setAttribute('aria-label', 'Accedi');
+              f.querySelector('button[type=submit]').name = 'login';
+            }
+            if (n === 30) {
+              const a = document.createElement('a');
+              a.className = reg.className;
+              a.href = '#registrazione';
+              a.textContent = reg.textContent;
+              a.onclick = (e) => { e.preventDefault(); reg.click(); };
+              reg.replaceWith(a);
+            }
+            if (n === 31) {
+              const st = document.createElement('style');
+              st.textContent = '[data-scritta]::after { content: attr(data-scritta); }';
+              document.head.append(st);
+              for (const x of [riga.querySelector('span'), reg]) {
+                x.dataset.scritta = x.textContent;
+                x.textContent = '';
+              }
+            }
+            if (n === 32) {
+              riga.querySelector('span').textContent = 'Prima volta qui?';
+              reg.textContent = 'Crea il tuo profilo';
+            }
             if (n === 28) {
               const copia = document.createElement('div');
               copia.innerHTML = layer.outerHTML;
@@ -101,7 +137,7 @@ Password: vuota</div>
         if (n === 21 || tutto) window.requestAnimationFrame = (f) => (fermo ? 0 : raf(f));
         const strip = document.createElement('div');
         strip.style.cssText = 'position:fixed;z-index:99999;left:0;right:0;top:env(safe-area-inset-top);padding:6px 10px;background:#0a040b;color:#ffe29a;font:700 13px/1.5 system-ui;text-align:center';
-        const nav = (n < 18 ? [13, 14, 15, 16, 17] : n < 23 ? [18, 19, 20, 21, 22] : [23, 24, 25, 26, 27, 28]).map((k) => `<a href="/prova-accesso.html?n=${k}" style="display:inline-block;padding:2px 9px;margin:0 2px;border-radius:9px;text-decoration:none;color:${k == n ? '#120814;background:#f2c14e' : '#ffe29a'}">${k}</a>`).join('');
+        const nav = (n < 18 ? [13, 14, 15, 16, 17] : n < 23 ? [18, 19, 20, 21, 22] : n < 29 ? [23, 24, 25, 26, 27, 28] : [29, 30, 31, 32]).map((k) => `<a href="/prova-accesso.html?n=${k}" style="display:inline-block;padding:2px 9px;margin:0 2px;border-radius:9px;text-decoration:none;color:${k == n ? '#120814;background:#f2c14e' : '#ffe29a'}">${k}</a>`).join('');
         strip.innerHTML = `<div>${n} · ${nomi[n]}</div><div>${nav}</div><div id="prova-esito" style="color:#f8f0e3">premi «Accedi» nel sito</div>`;
         const conta = (i) => (i.value ? `${i.value.length} lettere${i.value.includes('@') ? ' (con la @)' : ''}` : 'vuota');
         setInterval(() => {
