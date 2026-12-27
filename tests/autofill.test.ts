@@ -2,50 +2,83 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AUTO_MS, watchAutoSubmit } from '@/ui/dom/autofill';
 
+/** Un bersaglio finto: qui si decide se un tasto e' vero (`isTrusted`), con quelli del browser no. */
+class Fake {
+  private on: Record<string, ((e: unknown) => void)[]> = {};
+  addEventListener(t: string, f: (e: unknown) => void): void {
+    (this.on[t] ??= []).push(f);
+  }
+  send(type: string, e: object = {}): void {
+    for (const f of this.on[type] ?? []) f({ type, isTrusted: true, ...e });
+  }
+}
+
 let time: number;
-let form: EventTarget;
-let submit: EventTarget;
+let form: Fake;
+let submit: Fake;
 let isAuto: () => boolean;
-const fill = () => form.dispatchEvent(new Event('input'));
-const key = (k: string) => form.dispatchEvent(Object.assign(new Event('keydown'), { key: k }));
+const input = () => form.send('input');
+const key = (k: string, isTrusted = true) => form.send('keydown', { key: k, isTrusted });
+/** Come nel registro dell'iPhone (27/12): una lettera ogni 30 ms, con il tasto "dal sito". */
+const phoneTypes = (letters = 20) => {
+  for (let i = 0; i < letters; i++) {
+    key('a', false);
+    time += 2;
+    input();
+    time += 28;
+  }
+};
 
 beforeEach(() => {
   time = 1000;
-  form = new EventTarget();
-  submit = new EventTarget();
-  isAuto = watchAutoSubmit(form, submit, () => time);
+  form = new Fake();
+  submit = new Fake();
+  isAuto = watchAutoSubmit(form as unknown as EventTarget, submit as unknown as EventTarget, () => time);
 });
 
 describe('invio automatico del portachiavi', () => {
-  it('riempito e inviato subito, senza toccare niente: si ignora', () => {
-    fill();
+  it("l'iPhone scrive la password e preme Invio da solo: si ignora", () => {
+    phoneTypes();
+    key('Enter');
+    time += 8;
+    expect(isAuto()).toBe(true);
+  });
+  it("dopo il riempimento il giocatore preme Invio: si entra", () => {
+    phoneTypes();
+    key('Enter');
+    time += 900;
+    key('Enter');
+    expect(isAuto()).toBe(false);
+  });
+  it('dopo il riempimento il giocatore tocca subito il pulsante: si entra', () => {
+    phoneTypes();
+    submit.send('pointerdown');
+    expect(isAuto()).toBe(false);
+  });
+  it('caselle riempite in un colpo e inviate senza toccare niente: si ignora', () => {
+    input();
     time += 200;
     expect(isAuto()).toBe(true);
   });
-  it('riempito e poi toccato il pulsante: si entra', () => {
-    fill();
-    time += 200;
-    submit.dispatchEvent(new Event('pointerdown'));
-    expect(isAuto()).toBe(false);
-  });
   it('scritto a mano e premuto Invio, anche nello stesso istante: si entra', () => {
-    fill();
+    key('a');
+    input();
     key('Enter');
     expect(isAuto()).toBe(false);
   });
   it('un altro tasto non vale come conferma', () => {
     key('a');
-    fill();
+    input();
     expect(isAuto()).toBe(true);
   });
   it('un tocco di prima non vale per un riempimento nuovo', () => {
-    submit.dispatchEvent(new Event('pointerdown'));
+    submit.send('pointerdown');
     time += 5000;
-    fill();
+    input();
     expect(isAuto()).toBe(true);
   });
   it('dopo un attimo non si blocca piu\' niente (lettori di schermo)', () => {
-    fill();
+    phoneTypes();
     time += AUTO_MS;
     expect(isAuto()).toBe(false);
   });
