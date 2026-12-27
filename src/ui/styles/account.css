@@ -130,6 +130,8 @@
 .go-af__error:empty { display: none; }
 .go-af__submit { width: 100%; }
 .go-af__switch { margin: 0 auto; font-size: var(--fs-xs); color: var(--text-soft); }
+/* Scritta che il portachiavi dell'iPhone non deve leggere (LoginModal, P46). */
+.go-af__drawn::after { content: attr(data-text); }
 
 /* ══════════════════════════════════════════════════════ FINESTRE DELL'ACCOUNT COMPATTE (D56)
  * Da computer tutto deve stare nella card, senza scorrere: spazi e

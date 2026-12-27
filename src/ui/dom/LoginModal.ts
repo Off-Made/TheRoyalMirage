@@ -137,15 +137,19 @@ export function openLogin(h: LoginHandlers): void {
     refreshSubmit();
   });
 
+  // Questa riga la scrive lo stile (`.go-af__drawn`): se l'iPhone (iOS 26) legge "Registrati"
+  // vicino alle caselle non riconosce l'accesso, e dalla chiave mette la password in "Email o
+  // username" (3.18h, P46). Niente aria-label: lo leggerebbe; i lettori di schermo leggono
+  // gia' il testo dello stile.
   const footer = el(
     'p',
     { class: 'go-af__switch' },
-    el('span', { i18n: 'login.noAccount' }),
+    el('span', { class: 'go-af__drawn', i18nAttr: { 'data-text': 'login.noAccount' } }),
     ' ',
     el('button', {
-      class: 'go-link go-af__link',
+      class: 'go-link go-af__link go-af__drawn',
       attrs: { type: 'button' },
-      i18n: 'login.register',
+      i18nAttr: { 'data-text': 'login.register' },
       on: {
         click: () => {
           closeModal();
