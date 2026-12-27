@@ -158,6 +158,7 @@
 .go-af__hint:empty { display: none; }
 .go-af__hint.is-ok { color: var(--win-light); }
 .go-af__hint.is-err { color: var(--loss-light); }
+.go-af__input.is-quiet:focus { border-color: rgba(var(--plum-line-rgb), 0.9); box-shadow: none; outline: none; caret-color: transparent; transition: none; } /* cursore rimesso dal portachiavi, sta per sparire (autofill.ts) */
 .go-af__input.is-ok { border-color: rgba(var(--win-core-rgb), 0.75); }
 .go-af__input.is-err { border-color: rgba(var(--loss-core-rgb), 0.85); }
 /* La frase rossa appare con un piccolo tremolio destra-sinistra, poi si ferma (Mirko, 23/12).

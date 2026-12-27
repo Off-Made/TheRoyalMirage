@@ -20,6 +20,8 @@ export const AUTO_MS = 1500;
 const ENTER_MS = 500;
 /** Il cursore si toglie quando l'iPhone ha smesso di scrivere. */
 const SETTLE_MS = 250;
+/** Intanto la casella non si vede selezionata (account.css). */
+const QUIET = 'is-quiet';
 
 /** Una lettera scritta dal portachiavi, non da chi gioca. */
 const byKeychain = (e: Event): boolean => !e.isTrusted && (e as KeyboardEvent).key !== 'Enter';
@@ -43,9 +45,12 @@ export function restAfterFill(fields: HTMLInputElement[]): void {
   if (!matchMedia('(pointer: coarse)').matches) return;
   let until = 0; // fino a quando un cursore che torna da solo si toglie
   let timer = 0;
+  const full = (): boolean => fields.every((f) => f.value !== '');
+  const show = (): void => fields.forEach((f) => f.classList.remove(QUIET));
   const rest = (): void => {
     const a = document.activeElement;
-    if (fields.some((f) => f === a) && fields.every((f) => f.value)) (a as HTMLInputElement).blur();
+    if (fields.some((f) => f === a) && full()) (a as HTMLInputElement).blur();
+    show();
   };
   const settle = (): void => {
     window.clearTimeout(timer);
@@ -64,12 +69,15 @@ export function restAfterFill(fields: HTMLInputElement[]): void {
       if (document.activeElement !== f) filling();
     });
     f.addEventListener('focus', () => {
-      if (performance.now() < until) settle();
+      if (performance.now() >= until) return;
+      if (full()) f.classList.add(QUIET);
+      settle();
     });
     // Se la tocca il giocatore, il cursore resta.
     f.addEventListener('pointerdown', () => {
       until = 0;
       window.clearTimeout(timer);
+      show();
     });
   }
 }
