@@ -32,7 +32,7 @@ import { installAccountGate } from './ui/accountGate';
 import { installTabGuard, tabGuardReady } from './ui/tabGuard';
 import { pauseSaving } from './state/save';
 import { installInputMode } from './ui/inputMode';
-import { initKeyboardFit } from './ui/keyboardFit';
+import { closeKeyboardOutside, initKeyboardFit } from './ui/keyboardFit';
 import { installTapRescue } from './ui/tapRescue';
 import { isCloudEnabled } from './cloud/supabase';
 import { setLanguage, rememberedLanguage } from './i18n';
@@ -144,6 +144,7 @@ async function boot(): Promise<void> {
 
 installInputMode();
 initKeyboardFit();
+closeKeyboardOutside();
 installTapRescue();
 void boot();
 

@@ -65,3 +65,28 @@ export function initKeyboardFit(): void {
     if (quiet >= 2 || (shifted && !keyboardGone())) putBack();
   }, 400);
 }
+
+/** Oltre, il dito sta scorrendo o tiene premuto: non e' un tocco. */
+const TAP_MOVE = 10;
+const TAP_MS = 700;
+/** Toccando questi la tastiera resta com'e': ci pensano loro. */
+const KEEPS = 'input, textarea, select, label, button, a[href], [role="button"], [contenteditable]';
+
+/**
+ * Toccando fuori dalle caselle la tastiera si chiude (Mirko, 28/12). Safari da solo non lo
+ * fa, e dopo il portachiavi in iOS 26 a volte non basta neanche la spunta.
+ */
+export function closeKeyboardOutside(): void {
+  let down: { id: number; x: number; y: number; at: number } | null = null;
+  window.addEventListener('pointerdown', (e) => {
+    const field = e.target instanceof Element && e.target.closest(KEEPS);
+    down = e.pointerType === 'touch' && !field && typing() ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp } : null;
+  }, true);
+  window.addEventListener('pointercancel', () => (down = null), true);
+  window.addEventListener('pointerup', (e) => {
+    const d = down;
+    down = null;
+    if (!d || d.id !== e.pointerId || e.timeStamp - d.at > TAP_MS || Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_MOVE) return;
+    if (typing()) (document.activeElement as HTMLElement).blur();
+  }, true);
+}

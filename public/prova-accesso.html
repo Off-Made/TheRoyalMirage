@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Pagina di prova del collaudo (3.18h, P49): DA TOGLIERE. Il sito vero, con quattro modi
-     diversi di chiudere la tastiera toccando fuori dalle caselle. -->
+<!-- Pagina di prova del collaudo (3.18h, P49): DA TOGLIERE. Il sito vero, con scritto
+     in alto cosa succede premendo la spunta della tastiera. -->
 <html lang="it">
   <head>
     <meta charset="utf-8" />
@@ -11,44 +11,34 @@
   <body>
     <script>
       'use strict';
-      const NOMI = { 1: 'come il sito adesso', 2: 'il cursore va sulla X', 3: 'casella spenta e riaccesa', 4: 'casella tolta e rimessa', 5: 'uscita semplice' };
-      const n = Number(new URLSearchParams(location.search).get('n')) || 1;
-      const prova = (n, nomi) => {
+      const prova = () => {
         const v = window.visualViewport;
         const box = document.createElement('div');
         box.style.cssText = 'position:fixed;z-index:99999;left:0;right:0;top:0;padding:calc(4px + env(safe-area-inset-top)) 8px 5px;background:#0a040b;color:#ffe29a;font:700 13px/1.5 system-ui;text-align:center;pointer-events:none';
-        const nav = Object.keys(nomi).map((k) => `<a href="/prova-accesso.html?n=${k}" style="pointer-events:auto;display:inline-block;padding:3px 13px;margin:0 3px;border-radius:9px;text-decoration:none;color:${k == n ? '#120814;background:#f2c14e' : '#ffe29a;border:1px solid #a87622'}">${k}</a>`).join('');
-        box.innerHTML = `<div>${nav}</div><div>${n} · ${nomi[n]}</div><div id="prova-stato" style="color:#f8f0e3">premi «Accedi» nel sito</div>`;
-        let tocchi = 0;
-        const aperta = () => document.documentElement.clientHeight - v.height > 100;
+        box.innerHTML = '<div id="prova-stato">premi «Accedi» nel sito</div><div id="prova-ultimi" style="color:#f8f0e3;font-weight:500"></div>';
+        const ultimi = [];
+        let portachiavi = 0;
         const casella = (x) => x instanceof HTMLInputElement && /^(username|password)$/.test(x.name);
-        let ultima = null;
-        window.addEventListener('focus', (e) => { if (casella(e.target)) ultima = e.target; }, true);
-        window.addEventListener('pointerup', (e) => {
-          if (!ultima?.isConnected || !(e.target instanceof Element) || e.target.closest('input, label, button, a')) return;
-          tocchi++;
-          const f = ultima;
-          if (n === 2) document.querySelector('.go-modal__x')?.focus();
-          if (n === 3) {
-            f.disabled = true;
-            setTimeout(() => (f.disabled = false), 300);
-          }
-          if (n === 4) {
-            const [padre, dopo] = [f.parentNode, f.nextSibling];
-            f.remove();
-            setTimeout(() => padre.insertBefore(f, dopo), 300);
-          }
-          if (n === 5) f.blur();
-        }, true);
+        const nome = (x) => (casella(x) ? (x.name === 'username' ? 'email' : 'password') : 'nessuna');
+        const segna = (r) => {
+          ultimi.push(r);
+          box.querySelector('#prova-ultimi').textContent = ultimi.slice(-4).join(' · ');
+        };
+        window.addEventListener('focus', (e) => casella(e.target) && segna(`entra ${nome(e.target)}`), true);
+        window.addEventListener('blur', (e) => casella(e.target) && segna(`esce ${nome(e.target)}`), true);
+        window.addEventListener('keydown', (e) => !e.isTrusted && e.key !== 'Enter' && (portachiavi = 1), true);
+        window.addEventListener('pointerup', (e) => e.target instanceof Element && !e.target.closest('input, label, button, a') && segna('tocco fuori'), true);
         setInterval(() => {
           if (!box.isConnected && document.body) document.body.append(box);
           box.style.transform = `translateY(${v.offsetTop}px)`;
-          if (document.querySelector('form input[name=password]')) box.querySelector('#prova-stato').textContent = `tastiera ${aperta() ? 'APERTA' : 'chiusa'} · tocchi fuori: ${tocchi}`;
+          if (!document.querySelector('form input[name=password]')) return;
+          const aperta = document.documentElement.clientHeight - v.height > 100;
+          box.querySelector('#prova-stato').textContent = `tastiera ${aperta ? 'APERTA' : 'chiusa'} · casella attiva: ${nome(document.activeElement)}${portachiavi ? ' · portachiavi usato' : ''}`;
         }, 200);
       };
       fetch('/').then((x) => x.text()).then((html) => {
         document.open();
-        document.write(html.replace(/<head>/i, () => `<head><script>(${prova})(${n}, ${JSON.stringify(NOMI)})<\/script>`));
+        document.write(html.replace(/<head>/i, () => `<head><script>(${prova})()<\/script>`));
         document.close();
       });
     </script>
