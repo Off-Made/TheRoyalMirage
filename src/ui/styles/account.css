@@ -675,6 +675,14 @@
 .go-home-steps small { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 400; color: var(--text-mute); }
 .go-home-steps__i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); border: 1px solid var(--border-soft); background: var(--plum-base); color: var(--gold-light); }
 .go-home-note { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); border: 1px solid var(--border-gold); background: rgba(var(--gold-core-rgb), 0.08); font-size: var(--fs-sm); line-height: 1.45; color: var(--text-soft); }
+@media (max-height: 460px) { /* in orizzontale i passi su due colonne: la finestra non deve scorrere */
+  .go-modal:has(.go-home-steps) { width: min(720px, 94vw) !important; }
+  .go-af:has(> .go-home-steps) { gap: var(--sp-2); }
+  .go-home-steps { grid-template-columns: 1.35fr 1fr; gap: 6px var(--sp-3); }
+  .go-home-steps li { grid-template-columns: 32px minmax(0, 1fr); gap: var(--sp-2); line-height: 1.25; font-size: var(--fs-sm); }
+  .go-home-steps__i { width: 32px; height: 32px; }
+  .go-home-note { padding: 3px 10px; font-size: var(--fs-xs); }
+}
 
 /* ══════════════════════════════════════════════════════ CARD CON IL SIMBOLO: MAI DA SCORRERE (Mirko, 26/12)
  * Telefono in verticale con poco spazio (barre del browser): la X sta nell'angolo senza

@@ -555,7 +555,7 @@ export const en: Record<keyof typeof it, string> = {
   'home.step1Hint': 'If you already see the symbol below, start from there',
   'home.step2': 'Tap “Share”',
   'home.step3': 'Choose “Add to Home Screen”',
-  'home.step3Hint': 'If you can’t see it, scroll the list',
+  'home.step3Hint': 'If you can’t see it, scroll or tap “More” (•••)',
   'home.step4': 'Tap “Add”',
   'home.note': 'The first time you open it you’ll need to log in again: your progress is waiting in your account.',
   'home.ok': 'Got it',

@@ -553,7 +553,7 @@ export const it = {
   'home.step1Hint': 'Se vedi già il simbolo qui sotto, parti da lì',
   'home.step2': 'Tocca «Condividi»',
   'home.step3': 'Scegli «Aggiungi alla schermata Home»',
-  'home.step3Hint': 'Se non la vedi, scorri l’elenco',
+  'home.step3Hint': 'Se non la vedi, scorri o premi «Altro» (•••)',
   'home.step4': 'Tocca «Aggiungi»',
   'home.note': 'La prima volta che la apri dovrai accedere di nuovo: i tuoi progressi ti aspettano nell’account.',
   'home.ok': 'Ho capito',
