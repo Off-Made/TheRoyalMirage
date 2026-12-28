@@ -19,6 +19,7 @@ import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
+import { keychainUser } from './keychainUser';
 import { checkRow } from './checkRow';
 import { holdButton, resetHold } from './holdButton';
 import { guidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
@@ -519,11 +520,8 @@ const PASSWORD_ERRORS: Record<string, TranslationKey> = {
 
 function changePassword(a: AccountInfo, h: AccountHandlers): void {
   let others = false; // spento all'inizio (Mirko, 20/12)
-  // Username nascosto: cosi' il portachiavi aggiorna la password di questo account (D27).
-  const user = el('input', {
-    class: 'go-acc__hidden-user',
-    attrs: { type: 'text', name: 'username', autocomplete: 'username', value: a.username, readonly: true, tabindex: '-1', 'aria-hidden': true },
-  });
+  // Nascosta: cosi' il portachiavi aggiorna la password di questo account (D27).
+  const user = keychainUser(a.email);
   const cur = input({ type: 'password', name: 'current-password', autocomplete: 'current-password' }, '');
   const pw = input({ type: 'password', name: 'new-password', autocomplete: 'new-password' }, '');
   const pw2 = input({ type: 'password', name: 'new-password-2', autocomplete: 'new-password' }, '');

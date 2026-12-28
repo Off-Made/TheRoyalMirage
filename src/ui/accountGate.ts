@@ -293,12 +293,12 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     // Dopo che la finestra del codice si e' chiusa.
     void codeSettled().then(() => window.setTimeout(() =>
       openNewPassword({
-        username: async () => {
+        who: async () => {
           const c = await client();
           const { data: u } = await c.auth.getUser();
           if (!u.user) return null;
           const { data } = await c.from('profiles').select('username').eq('id', u.user.id).maybeSingle();
-          return (data as { username?: string } | null)?.username ?? null;
+          return { username: (data as { username?: string } | null)?.username ?? null, email: u.user.email ?? '' };
         },
         save: async (pw, others) => {
           const r = await (await sess()).setNewPassword(pw, others);

@@ -20,6 +20,7 @@ import { checkRow } from './checkRow';
 import { openCodeScreen } from './CodeScreen';
 import type { CodeResult } from './CodeScreen';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
+import { keychainUser } from './keychainUser';
 import { passwordChecks, passwordOk } from '@/cloud/registerRules';
 import type { NewPasswordResult } from '@/cloud/session';
 
@@ -101,7 +102,7 @@ function checkEmail(h: ForgotHandlers, identifier: string): void {
 }
 
 export interface NewPasswordHandlers {
-  username: () => Promise<string | null>;
+  who: () => Promise<{ username: string | null; email: string } | null>;
   save: (password: string, signOutOthers: boolean) => Promise<NewPasswordResult>;
   /** Chiusa senza salvare: si esce dal recupero. */
   onCancel: () => void;
@@ -118,6 +119,8 @@ const SAVE_ERRORS: Record<Exclude<NewPasswordResult, 'ok'>, TranslationKey> = {
 export function openNewPassword(h: NewPasswordHandlers): void {
   let others = true;
   let saved = false;
+  // Nascosta: dice al portachiavi di quale account aggiornare la password (P51).
+  const user = keychainUser('');
   const pw = input({ type: 'password', name: 'new-password', autocomplete: 'new-password' }, '');
   const pw2 = input({ type: 'password', name: 'new-password-2', autocomplete: 'new-password' }, '');
   const pwH = hint();
@@ -125,7 +128,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
   const paintMatch = matchHint(pw, pw2, pw2H);
   const rules = el('ul', { class: 'go-af__rules' }, ...RULES.map(([k, key]) => el('li', { attrs: { 'data-rule': k }, i18n: key })));
   const who = el('b', { class: 'go-af__strong' });
-  const save = button({ i18n: 'newpw.save' }, { variant: 'primary', size: 'md' });
+  const save = button({ i18n: 'newpw.save' }, { variant: 'primary', size: 'md', attrs: { type: 'submit' } });
   const saveLabel = save.querySelector<HTMLElement>('.go-btn__label')!;
   const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
 
@@ -148,7 +151,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
   pw2.addEventListener('input', refresh);
   pw2.addEventListener('keydown', (e) => e.key === 'Enter' && !save.disabled && save.click());
 
-  save.addEventListener('click', async () => {
+  const submit = async () => {
     if (save.disabled) return;
     save.disabled = true;
     setBusy(saveLabel, t('newpw.saving'));
@@ -169,10 +172,13 @@ export function openNewPassword(h: NewPasswordHandlers): void {
       error.textContent = t(SAVE_ERRORS[r]);
     }
     refresh();
-  });
+  };
 
-  const body = div(
-    'go-af',
+  // Un modulo vero, inviato davvero: senza, l'iPhone non propone di aggiornare la password.
+  const body = el(
+    'form',
+    { class: 'go-af', attrs: { autocomplete: 'on', novalidate: true } },
+    user,
     el('p', { class: 'go-af__lead' }, el('span', { i18n: 'newpw.hello' }), ' ', who, el('span', { i18n: 'newpw.helloPost' })),
     field('newpw.password', wrap(pw, true), pwH),
     rules,
@@ -183,6 +189,14 @@ export function openNewPassword(h: NewPasswordHandlers): void {
     ),
     error
   );
+  body.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void submit();
+  });
+  save.addEventListener('click', (e) => {
+    e.preventDefault();
+    body.requestSubmit();
+  });
   const footer = div('go-af__foot go-af__foot--end', save);
   applyTranslations(body);
   applyTranslations(footer);
@@ -199,5 +213,8 @@ export function openNewPassword(h: NewPasswordHandlers): void {
   });
   body.closest('.go-modal')?.classList.add('go-account-modal');
   pw.focus();
-  void h.username().then((u) => (who.textContent = u ? `@${u}` : ''));
+  void h.who().then((u) => {
+    who.textContent = u?.username ? `@${u.username}` : '';
+    user.value = u?.email ?? '';
+  });
 }

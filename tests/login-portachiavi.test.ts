@@ -23,3 +23,16 @@ describe("Accedi e il portachiavi dell'iPhone", () => {
     expect(css).toMatch(/\.go-af__drawn::after \{ content: attr\(data-text\); \}/);
   });
 });
+
+describe('cambiando la password il portachiavi sa di quale account si tratta (P51)', () => {
+  const recovery = readFileSync('src/ui/dom/PasswordModals.ts', 'utf8').split('export function openNewPassword')[1]!;
+  const account = readFileSync('src/ui/dom/AccountModal.ts', 'utf8').split('function changePassword')[1]!;
+  it('dopo "Password dimenticata" e\' un modulo vero, inviato, con l\'email', () => {
+    expect(recovery).toMatch(/'form',\s*\{ class: 'go-af', attrs: \{ autocomplete: 'on', novalidate: true \} \},\s*user,/);
+    expect(recovery).toContain('body.requestSubmit()');
+    expect(recovery).toContain("user.value = u?.email ?? ''");
+  });
+  it('anche nell\'Account si usa l\'email, quella salvata alla registrazione', () => {
+    expect(account).toContain('keychainUser(a.email)');
+  });
+});
