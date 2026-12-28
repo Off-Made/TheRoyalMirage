@@ -6,17 +6,16 @@
  *   2. "Controlla la tua email": codice di 8 cifre (o il link dell'email).
  *      Il testo non dice mai se l'account esiste.
  *   3. "Scegli una nuova password": scritta due volte, controlli uno sotto
- *      l'altro, avviso se e' l'attuale o una delle ultime 3, "Esci da tutti
- *      gli altri dispositivi" acceso.
+ *      l'altro, avviso se e' l'attuale o una delle ultime 3. Gli altri
+ *      dispositivi escono sempre, e la finestra lo dice (P60).
  */
 
-import { div, el, button, toggle } from './el';
+import { div, el, button } from './el';
 import { setBusy, setIdle } from './busy';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
-import { checkRow } from './checkRow';
 import { openCodeScreen } from './CodeScreen';
 import type { CodeResult } from './CodeScreen';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
@@ -106,7 +105,7 @@ function checkEmail(h: ForgotHandlers, identifier: string): void {
 
 export interface NewPasswordHandlers {
   who: () => Promise<{ username: string | null; email: string } | null>;
-  save: (password: string, signOutOthers: boolean) => Promise<NewPasswordResult>;
+  save: (password: string) => Promise<NewPasswordResult>;
   /** Chiusa senza salvare: si esce dal recupero. */
   onCancel: () => void;
 }
@@ -120,7 +119,6 @@ const SAVE_ERRORS: Record<Exclude<NewPasswordResult, 'ok'>, TranslationKey> = {
 
 /** "Scegli una nuova password" (bozza 17). */
 export function openNewPassword(h: NewPasswordHandlers): void {
-  let others = true;
   let saved = false;
   // Nascosta: dice al portachiavi di quale account aggiornare la password (P51).
   const user = keychainUser('');
@@ -158,7 +156,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
     if (save.disabled) return;
     save.disabled = true;
     setBusy(saveLabel, t('newpw.saving'));
-    const r = await h.save(pw.value, others);
+    const r = await h.save(pw.value);
     if (r === 'ok') {
       saved = true;
       closeModal();
@@ -187,10 +185,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
     field('newpw.password', wrap(pw, true), pwH),
     rules,
     field('reg.password2', wrap(pw2, true), pw2H),
-    checkRow(
-      toggle(others, (v) => (others = v)),
-      el('span', { class: 'go-af__check-text' }, el('span', { i18n: 'newpw.others' }), el('small', { i18n: 'newpw.othersHint' }))
-    ),
+    el('p', { class: 'go-af__small go-af__mute', i18n: 'newpw.othersNote' }),
     error
   );
   body.addEventListener('submit', (e) => {

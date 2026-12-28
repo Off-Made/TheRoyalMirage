@@ -21,7 +21,6 @@ import { toast } from './Toasts';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
 import { restAfterFill } from './autofill';
 import { askToSavePassword, keychainUser } from './keychainUser';
-import { checkRow } from './checkRow';
 import { holdButton, resetHold } from './holdButton';
 import { guidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
 import { paintAvatar, type AvatarView } from '../accountEntry';
@@ -59,7 +58,7 @@ export interface AccountHandlers {
   /** "Esci" / "Esci da tutti": risultato di director.leave. */
   leave: (everywhere: boolean, force: boolean) => Promise<string>;
   /** Cambio password (3.6b): password attuale, nuova, "Esci dagli altri". */
-  changePassword: (current: string, password: string, signOutOthers: boolean) => Promise<string>;
+  changePassword: (current: string, password: string) => Promise<string>;
   /** "Non la ricordi?": apre "Password dimenticata" con lo username. */
   onForgot: (username: string) => void;
   /** Elimina account (3.6c): con la password attuale; "ok" se fatto. */
@@ -520,7 +519,6 @@ const PASSWORD_ERRORS: Record<string, TranslationKey> = {
 };
 
 function changePassword(a: AccountInfo, h: AccountHandlers): void {
-  let others = false; // spento all'inizio (Mirko, 20/12)
   // Nascosta: cosi' il portachiavi aggiorna la password di questo account (D27).
   const user = keychainUser(a.email);
   const cur = input({ type: 'password', name: 'current-password', autocomplete: 'current-password' }, '');
@@ -576,10 +574,7 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
     field('newpw.password', wrap(pw, true), pwH),
     rules,
     field('reg.password2', wrap(pw2, true), pw2H),
-    checkRow(
-      toggle(others, (v) => (others = v)),
-      el('span', { class: 'go-af__check-text' }, el('span', { i18n: 'newpw.others' }), el('small', { i18n: 'newpw.othersHint' }))
-    ),
+    el('p', { class: 'go-af__small go-af__mute', i18n: 'newpw.othersNote' }),
     error
   ) as HTMLFormElement;
   form.addEventListener('submit', async (e) => {
@@ -587,7 +582,7 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
     if (save.disabled) return;
     save.disabled = true;
     setBusy(saveLabel, t('newpw.saving'));
-    const r = await h.changePassword(cur.value, pw.value, others);
+    const r = await h.changePassword(cur.value, pw.value);
     setIdle(saveLabel, t('newpw.save'));
     if (r === 'ok') {
       toast(t('newpw.done'), 'win');

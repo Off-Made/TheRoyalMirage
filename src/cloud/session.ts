@@ -96,6 +96,9 @@ export function createSession(deps: SessionDeps) {
   // Recupero della password in corso (link o codice): finche' non si salva la
   // nuova password si resta in "recovery", anche se Supabase rinnova il pass.
   let recovering = false;
+  // Quante volte si e' usciti: una risposta partita prima di un'uscita e arrivata dopo non
+  // vale piu', altrimenti si rientrerebbe senza un accesso valido (P59).
+  let exits = 0;
   let started: Promise<void> | null = null;
 
   function set(next: SessionState): void {
@@ -138,9 +141,11 @@ export function createSession(deps: SessionDeps) {
   }
 
   /** Aggiorna lo stato a partire dalla sessione di Supabase. */
-  async function apply(session: AuthSessionLike, event?: string): Promise<void> {
+  async function apply(session: AuthSessionLike, event?: string, since = exits): Promise<void> {
     if (!client) return;
+    if (session && since !== exits) return;
     if (!session) {
+      exits++;
       recovering = false;
       writeCache(null);
       set({ status: 'signed-out', userId: null, profile: null, offline: false });
@@ -153,6 +158,7 @@ export function createSession(deps: SessionDeps) {
       return;
     }
     const { data, error } = await client.from('profiles').select('username, display_name, avatar').eq('id', userId).maybeSingle();
+    if (since !== exits) return; // nel frattempo e' uscito
     if (error) {
       // Rete assente o Supabase irraggiungibile: si usa l'ultimo profilo conosciuto.
       const cached = readCache();
@@ -191,7 +197,8 @@ export function createSession(deps: SessionDeps) {
         // Supabase sconsiglia altre chiamate dentro questo ascoltatore: si rimanda.
         client.auth.onAuthStateChange((event, session) => {
           if (event === 'INITIAL_SESSION') return;
-          setTimeout(() => void apply(session, event), 0);
+          const since = exits;
+          setTimeout(() => void apply(session, event, since), 0);
         });
         const { data } = await client.auth.getSession();
         await apply(data.session);
@@ -289,10 +296,10 @@ export function createSession(deps: SessionDeps) {
 
     /**
      * Nuova password dopo il recupero (D32): prima il controllo delle ultime 3,
-     * poi il cambio; "Esci da tutti gli altri dispositivi" se scelto.
+     * poi il cambio. Gli altri dispositivi escono sempre: lo fa gia' Supabase (P60).
      * Se va bene il recupero finisce e si entra nel gioco.
      */
-    async setNewPassword(password: string, signOutOthers: boolean): Promise<NewPasswordResult> {
+    async setNewPassword(password: string): Promise<NewPasswordResult> {
       if (!client) return 'unavailable';
       const check = await client.rpc('password_recently_used', { p_password: password });
       const status = (check.data as { status?: string } | null)?.status;
@@ -307,7 +314,7 @@ export function createSession(deps: SessionDeps) {
         if (error.status === 429) return 'too_many';
         return 'unavailable';
       }
-      if (signOutOthers) await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
+      await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
       recovering = false;
       const { data } = await client.auth.getSession();
       await apply(data.session);
@@ -316,9 +323,10 @@ export function createSession(deps: SessionDeps) {
 
     /**
      * "Cambia password" dall'Account (3.6b, D12, D32): serve la password
-     * attuale; prima il controllo delle ultime 3, poi il cambio.
+     * attuale; prima il controllo delle ultime 3, poi il cambio. Gli altri
+     * dispositivi escono sempre (P60).
      */
-    async changePassword(current: string, password: string, signOutOthers: boolean): Promise<ChangePasswordResult> {
+    async changePassword(current: string, password: string): Promise<ChangePasswordResult> {
       if (!client) return 'unavailable';
       const check = await client.rpc('password_recently_used', { p_password: password });
       if (check.error) return 'unavailable';
@@ -345,7 +353,7 @@ export function createSession(deps: SessionDeps) {
         if (error.status === 429) return 'too_many';
         return 'unavailable';
       }
-      if (signOutOthers) await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
+      await client.auth.signOut({ scope: 'others' }).catch(() => undefined);
       return 'ok';
     },
 

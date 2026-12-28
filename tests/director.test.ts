@@ -213,7 +213,7 @@ describe('accesso', () => {
     t.emit({ status: 'signed-out', userId: null, profile: null, offline: false });
     finish({ action: 'nothing', status: 'ok' });
     await tick();
-    expect(t.director.get()).toEqual({ kind: 'signed-out' });
+    expect(t.director.get()).toEqual({ kind: 'signed-out', elsewhere: true });
     expect(t.log.some((l) => l.startsWith('auto.start'))).toBe(false);
   });
 });
@@ -253,7 +253,7 @@ describe('uscita', () => {
     mem.set(SAVE_KEY, JSON.stringify({ version: 3, savedAt: 1, data: {} }));
     markSynced('mirko', 3);
     t.emit({ status: 'signed-out', userId: null, profile: null, offline: false });
-    expect(t.director.get()).toEqual({ kind: 'signed-out' });
+    expect(t.director.get()).toEqual({ kind: 'signed-out', elsewhere: true });
     expect(mem.has(SAVE_KEY)).toBe(false);
   });
 

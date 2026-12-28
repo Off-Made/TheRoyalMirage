@@ -25,6 +25,8 @@ interface FakeOpts {
   session?: { user: { id: string } } | null;
   /** Profili esistenti, per id. */
   profiles?: Record<string, { username: string; display_name: string }>;
+  /** La risposta del profilo aspetta questo (rete lenta). */
+  hold?: () => Promise<void>;
   /** La lettura del profilo fallisce (rete assente). */
   offline?: boolean;
   /** Utenti per l'accesso con email: email -> { id, password, confirmed }. */
@@ -72,12 +74,18 @@ function fakeClient(o: FakeOpts = {}) {
         eq: (_col: string, id: string) => ({
           maybeSingle: async () => {
             calls.push(`select:${table}`);
+            const row = o.profiles?.[id] ?? null;
+            await o.hold?.();
             if (o.offline) return { data: null, error: { message: 'Failed to fetch' } };
-            return { data: o.profiles?.[id] ?? null, error: null };
+            return { data: row, error: null };
           },
         }),
       }),
     }),
+    /** Tornando sulla scheda Supabase dice "sei dentro" guardando solo il browser. */
+    backToTab() {
+      emit('SIGNED_IN');
+    },
     /** Simula l'arrivo dal link di "Password dimenticata?". */
     recovery(userId: string) {
       session = { user: { id: userId } };
@@ -388,5 +396,45 @@ describe('archivio della sessione: "Ricordami" (D26)', () => {
     const store = rememberStorage(null, null);
     expect(() => store.setItem('k', 'v')).not.toThrow();
     expect(store.getItem('k')).toBeNull();
+  });
+});
+
+describe('risposte arrivate dopo l\'uscita (P59)', () => {
+  const enter = async (hold: () => Promise<void>) => {
+    let slow = false;
+    const { client } = fakeClient({ session: { user: { id: 'u1' } }, profiles: { u1: MIRKO }, hold: () => (slow ? hold() : Promise.resolve()) });
+    const s = createSession({
+      getClient: async () => client as unknown as SessionClient,
+      config: { url: 'https://p.supabase.co', key: 'sb_publishable_x' },
+      storage: memoryStorage(),
+      setRemember: () => undefined,
+      fetch: fakeFetch([]),
+    } as unknown as SessionDeps);
+    await s.start();
+    expect(s.get().status).toBe('ready');
+    slow = true;
+    return { s, client, fast: () => (slow = false) };
+  };
+  it('"sei dentro" partito prima e arrivato dopo non fa rientrare', async () => {
+    let answer = (): void => undefined;
+    const { s, client } = await enter(() => new Promise<void>((r) => (answer = r)));
+    client.backToTab();
+    await tick(); // la domanda sul profilo e' partita
+    await s.signOut(); // intanto si scopre che l'accesso non vale piu'
+    await tick();
+    expect(s.get().status).toBe('signed-out');
+    answer();
+    await tick();
+    expect(s.get()).toMatchObject({ status: 'signed-out', userId: null });
+  });
+
+  it('un accesso nuovo dopo l\'uscita vale', async () => {
+    const { s, client, fast } = await enter(() => new Promise<void>(() => undefined));
+    client.backToTab();
+    await tick();
+    await s.signOut();
+    fast();
+    expect(await s.signIn('mendooooo', 'Giusta.1x')).toBe('ok');
+    expect(s.get()).toMatchObject({ status: 'ready', userId: 'u1' });
   });
 });

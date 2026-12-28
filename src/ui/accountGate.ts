@@ -21,6 +21,7 @@ import { toast } from './dom/Toasts';
 import { openSettings } from './dom/SettingsModal';
 import { StartScreen } from './dom/StartScreen';
 import { openLogin } from './dom/LoginModal';
+import { closeModal } from './dom/Modal';
 import { openCheckEmail, openRegister } from './dom/RegisterModal';
 import type { RegisterHandlers } from './dom/RegisterModal';
 import { openAlreadyConfirmed, openEmailConfirmed, openLinkExpired, openLinkInvalid, openRecoveryLinkInvalid } from './dom/EmailCards';
@@ -300,8 +301,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
           const { data } = await c.from('profiles').select('username').eq('id', u.user.id).maybeSingle();
           return { username: (data as { username?: string } | null)?.username ?? null, email: u.user.email ?? '' };
         },
-        save: async (pw, others) => {
-          const r = await (await sess()).setNewPassword(pw, others);
+        save: async (pw) => {
+          const r = await (await sess()).setNewPassword(pw);
           if (r === 'ok') newPasswordOpen = false;
           return r;
         },
@@ -453,7 +454,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         },
         setBirthdayEmails: async (on) => !(await (await client()).auth.updateUser({ data: { birthday_emails: on } })).error,
         leave: async (everywhere, force) => (director ? director.leave({ everywhere, force }) : 'ok'),
-        changePassword: async (current, pw, others) => (await sess()).changePassword(current, pw, others),
+        changePassword: async (current, pw) => (await sess()).changePassword(current, pw),
         onForgot: (username) => forgot(username),
         deleteAccount: async (password) => {
           const c = await client();
@@ -528,6 +529,10 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         break;
       case 'signed-out':
         greet = false;
+        // Usciti da un altro dispositivo con una finestra aperta (es. Account): si chiude.
+        if (last === 'playing' || last === 'waiting-network' || last === 'problem') closeModal();
+        // Si dice sempre il perche', comunque se ne sia accorto il sito (P59).
+        if (s.elsewhere) notice({ title: t('session.revokedTitle'), text: t('session.revokedText'), kind: 'info', ms: 12000 });
         setAccountEntry(null, null);
         setSettingsAccount(null);
         shell.refreshViews();
@@ -651,7 +656,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       if (r === 'ok' || r === 'unknown') return;
       if (r === 'deleted') director?.afterDeleted();
       await s.signOut(false).catch(() => undefined);
-      notice({ title: t(r === 'deleted' ? 'session.deletedTitle' : 'session.revokedTitle'), text: t(r === 'deleted' ? 'session.deletedText' : 'session.revokedText'), kind: 'info', ms: 12000 });
+      if (r === 'deleted') notice({ title: t('session.deletedTitle'), text: t('session.deletedText'), kind: 'info', ms: 12000 });
     };
     void verifySession(true);
     document.addEventListener('visibilitychange', () => {

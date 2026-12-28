@@ -27,7 +27,8 @@ export type DirectorState =
   /** Sito non collegato a Supabase: il gioco va come prima. */
   | { kind: 'disabled' }
   /** Nessun accesso: schermata iniziale (fase 3). */
-  | { kind: 'signed-out' }
+  /** `elsewhere`: non e' stato il giocatore a uscire da qui (l'interfaccia lo dice). */
+  | { kind: 'signed-out'; elsewhere?: true }
   /** Accesso con Google da completare, o nuova password dal link. */
   | { kind: 'needs-profile' }
   | { kind: 'recovery' }
@@ -136,12 +137,12 @@ export function createDirector(deps: DirectorDeps): Director {
     set({ kind: 'playing', sync: auto.get() });
   };
 
-  const toSignedOut = () => {
+  const toSignedOut = (elsewhere = false) => {
     run++;
     stopAuto();
     deps.pauseSaving(true);
     user = null;
-    set({ kind: 'signed-out' });
+    set(elsewhere ? { kind: 'signed-out', elsewhere: true } : { kind: 'signed-out' });
   };
 
   const onSession = (s: SessionState) => {
@@ -166,7 +167,7 @@ export function createDirector(deps: DirectorDeps): Director {
           // Uscita scoperta (es. "Esci da tutti" da un altro dispositivo): regola D40.
           signedOutElsewhere(deps.leaveDeps(was, auto));
         }
-        toSignedOut();
+        toSignedOut(!!was && !leaving);
         return;
       }
       case 'ready': {

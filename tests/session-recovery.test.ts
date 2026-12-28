@@ -135,7 +135,7 @@ describe('nuova password', () => {
     const { s, calls } = setup({ recentStatus: 'used' });
     await s.start();
     await s.recoverWithCode('mirko@esempio.it', GOOD);
-    expect(await s.setNewPassword('Nuova.2026', true)).toBe('recent');
+    expect(await s.setNewPassword('Nuova.2026')).toBe('recent');
     expect(calls.some((c) => c.startsWith('update:'))).toBe(false);
     expect(s.get().status).toBe('recovery');
   });
@@ -143,23 +143,23 @@ describe('nuova password', () => {
     const { s } = setup({ updateError: { status: 422, code: 'same_password' } });
     await s.start();
     await s.recoverWithCode('mirko@esempio.it', GOOD);
-    expect(await s.setNewPassword('Nuova.2026', false)).toBe('recent');
+    expect(await s.setNewPassword('Nuova.2026')).toBe('recent');
   });
   it('va bene: password cambiata, esce dagli altri dispositivi e si entra nel gioco', async () => {
     const { s, calls } = setup();
     await s.start();
     await s.recoverWithCode('mirko@esempio.it', GOOD);
-    expect(await s.setNewPassword('Nuova.2026', true)).toBe('ok');
+    expect(await s.setNewPassword('Nuova.2026')).toBe('ok');
     expect(calls).toEqual(expect.arrayContaining(['rpc:password_recently_used', 'update:Nuova.2026', 'signOut:others']));
     await tick();
     expect(s.get()).toMatchObject({ status: 'ready', profile: { username: 'mirko.prova' } });
   });
-  it('senza "Esci dagli altri": nessuna uscita', async () => {
+  it('gli altri dispositivi escono sempre (P60)', async () => {
     const { s, calls } = setup();
     await s.start();
     await s.recoverWithCode('mirko@esempio.it', GOOD);
-    await s.setNewPassword('Nuova.2026', false);
-    expect(calls.some((c) => c.startsWith('signOut'))).toBe(false);
+    await s.setNewPassword('Nuova.2026');
+    expect(calls.filter((c) => c.startsWith('signOut'))).toEqual(['signOut:others']);
   });
 });
 
@@ -168,27 +168,25 @@ describe('cambia password dall Account (3.6b)', () => {
     const x = setup(o);
     await x.s.start();
     await x.s.recoverWithCode('mirko@esempio.it', GOOD); // un modo per avere una sessione nel finto Supabase
-    await x.s.setNewPassword('Prima.2026', false);
+    await x.s.setNewPassword('Prima.2026');
     x.calls.length = 0;
     return x;
   }
   it('password attuale sbagliata: la controlla il sito, e la password non cambia', async () => {
     const { s, calls } = await signedIn();
-    expect(await s.changePassword('Sbagliata.1', 'Nuova.2026', false)).toBe('wrong_current');
+    expect(await s.changePassword('Sbagliata.1', 'Nuova.2026')).toBe('wrong_current');
     expect(calls).toContain('verify-current');
     expect(calls.some((c) => c.startsWith('update:'))).toBe(false);
   });
   it('nuova uguale a una recente: rifiutata prima del cambio', async () => {
     const { s, calls } = await signedIn({ recentStatus: 'used' });
-    expect(await s.changePassword('Vecchia.2026', 'Nuova.2026', false)).toBe('recent');
+    expect(await s.changePassword('Vecchia.2026', 'Nuova.2026')).toBe('recent');
     expect(calls.some((c) => c.startsWith('update:'))).toBe(false);
   });
-  it('va bene; esce dagli altri solo se chiesto', async () => {
-    const a = await signedIn();
-    expect(await a.s.changePassword('Vecchia.2026', 'Nuova.2026', false)).toBe('ok');
-    expect(a.calls.some((c) => c.startsWith('signOut'))).toBe(false);
-    const b = await signedIn();
-    expect(await b.s.changePassword('Vecchia.2026', 'Nuova.2026', true)).toBe('ok');
-    expect(b.calls).toContain('signOut:others');
+  it('va bene; gli altri dispositivi escono sempre, questo no (P60)', async () => {
+    const { s, calls } = await signedIn();
+    expect(await s.changePassword('Vecchia.2026', 'Nuova.2026')).toBe('ok');
+    expect(calls.filter((c) => c.startsWith('signOut'))).toEqual(['signOut:others']);
+    expect(s.get().status).toBe('ready');
   });
 });
