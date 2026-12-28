@@ -12,11 +12,13 @@
 /** Il difetto vale 24px: con piu' di cosi' la tastiera e' aperta o si sta muovendo. */
 const STUCK_MAX = 40;
 
-function typing(): boolean {
-  const a = document.activeElement;
+/** Una casella che apre la tastiera. */
+function isText(a: Element | null): boolean {
   if (a instanceof HTMLTextAreaElement) return true;
   return a instanceof HTMLInputElement && !/^(checkbox|radio|range|button|submit|file|color)$/.test(a.type);
 }
+
+const typing = (): boolean => isText(document.activeElement);
 
 export function initKeyboardFit(): void {
   const v = window.visualViewport;
@@ -70,7 +72,12 @@ export function initKeyboardFit(): void {
 const TAP_MOVE = 10;
 const TAP_MS = 700;
 /** Toccando questi la tastiera resta com'e': ci pensano loro. */
-const KEEPS = 'input, textarea, select, label, button, a[href], [role="button"], [contenteditable]';
+const KEEPS = 'input, textarea, select, button, a[href], [role="button"], [contenteditable]';
+/** Anche le scritte degli interruttori e delle spunte; quelle sopra le caselle invece la chiudono. */
+const keeps = (t: Element): boolean => {
+  const control = t.closest('label')?.control ?? null;
+  return !!t.closest(KEEPS) || (!!control && !isText(control));
+};
 
 /**
  * Toccando fuori dalle caselle la tastiera si chiude (Mirko, 28/12). Safari da solo non lo
@@ -78,15 +85,23 @@ const KEEPS = 'input, textarea, select, label, button, a[href], [role="button"],
  */
 export function closeKeyboardOutside(): void {
   let down: { id: number; x: number; y: number; at: number } | null = null;
+  let closedAt = -Infinity;
   window.addEventListener('pointerdown', (e) => {
-    const field = e.target instanceof Element && e.target.closest(KEEPS);
-    down = e.pointerType === 'touch' && !field && typing() ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp } : null;
+    const stays = e.target instanceof Element && keeps(e.target);
+    down = e.pointerType === 'touch' && !stays && typing() ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp } : null;
   }, true);
   window.addEventListener('pointercancel', () => (down = null), true);
   window.addEventListener('pointerup', (e) => {
     const d = down;
     down = null;
     if (!d || d.id !== e.pointerId || e.timeStamp - d.at > TAP_MS || Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_MOVE) return;
-    if (typing()) (document.activeElement as HTMLElement).blur();
+    if (!typing()) return;
+    (document.activeElement as HTMLElement).blur();
+    closedAt = e.timeStamp;
+  }, true);
+  // La scritta sopra una casella ci rimetterebbe il cursore, e la tastiera si riaprirebbe.
+  window.addEventListener('click', (e) => {
+    if (e.timeStamp - closedAt < TAP_MS && e.target instanceof Element && e.target.closest('label') && !keeps(e.target)) e.preventDefault();
+    closedAt = -Infinity;
   }, true);
 }
