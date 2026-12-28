@@ -345,3 +345,40 @@ describe('nome del dispositivo in inglese', () => {
   });
   it('senza nome resta senza nome', () => expect(deviceLabelIn(null, 'en')).toBeNull());
 });
+
+describe('nel browser c\'e\' un salvataggio di prima degli account mai giocato (P57)', () => {
+  const purse = (balance = 10_000, spins = 0, totalWagered = 0) => ({ balance, spins, totalWagered });
+  const save = (over: { career?: object; progression?: object; challenge?: object } = {}): LocalCopy => ({
+    envelope: {
+      version: 3,
+      savedAt: 1_000,
+      data: {
+        wallets: { career: over.career ?? purse(), freeplay: purse(), highroller: purse(250_000) },
+        progression: { xp: 0, level: 0, lastBonusDay: '', achievements: [], gamesPlayed: [], ...over.progression },
+        challenge: over.challenge ?? { attempts: [], introSeen: false },
+      },
+    },
+    extra: {},
+  });
+  const online = (): Cloud => ({ rows: { u1: { revision: 4, version: 3, data: game(10_029).envelope.data, extra: { [DEVICE_EXTRA_KEY]: 'Safari su iPhone' }, updated_at: new Date(2026, 11, 28).toISOString() } }, calls: [] });
+  const run = async (copy: LocalCopy) => {
+    const b = browser();
+    putLocal(b, copy);
+    const w = deps(b, online(), 'u1', { choose: 'local' });
+    const r = await runFirstSync(w.d);
+    return { r, asked: w.asked.length, saldo: balanceOf(b), copie: w.snapshots.length };
+  };
+
+  it('non chiede: scarica quello online, e tiene comunque una copia', async () => {
+    expect(await run(save())).toMatchObject({ r: { action: 'download', status: 'ok' }, asked: 0, saldo: 10_029, copie: 1 });
+  });
+  it.each<[string, LocalCopy]>([
+    ['una puntata, anche a saldo pari', save({ career: purse(10_000, 1, 100) })],
+    ['un bonus del giorno preso', save({ progression: { lastBonusDay: '2026-12-19' } })],
+    ['un riconoscimento', save({ progression: { achievements: ['first_bet'] } })],
+    ['un tentativo della sfida', save({ challenge: { attempts: [{}], introSeen: true } })],
+    ['dati che non si capiscono', game(10_000)],
+  ])('chiede ancora se c\'e\' %s', async (_, copy) => {
+    expect((await run(copy)).asked).toBe(1);
+  });
+});

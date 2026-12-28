@@ -421,6 +421,14 @@
 .go-savedot__tip small { font-size: var(--fs-xs); color: var(--text-mute); white-space: nowrap; }
 @media (hover: hover) { .go-savedot:hover .go-savedot__tip, .go-savedot:focus-visible .go-savedot__tip { display: grid; } }
 .go-savecard-info { gap: var(--sp-3); }
+/* Cambiando stato a card aperta la finestra non deve saltare. */
+.go-savecard-info__text { min-height: 3.3em; }
+@media (max-height: 460px) { /* in orizzontale pallino e titolo sulla stessa riga: la card non deve scorrere */
+  .go-af.go-savecard-info { display: flex; flex-flow: row wrap; align-items: center; justify-content: center; gap: var(--sp-1) var(--sp-2); }
+  .go-savecard-info .go-savedot__dot--big { flex: none; width: 14px; height: 14px; }
+  .go-savecard-info__text { flex: 0 0 100%; min-height: 3.2em; }
+}
+.go-savecard-info .go-savedot__dot--big { transition: background-color var(--t-fast), box-shadow var(--t-fast); }
 /* Avvisi con titolo e collegamento (3.13, bozza 21) */
 .go-toast--notice { display: grid; gap: 2px; max-width: min(380px, calc(100vw - 32px)); text-align: left; }
 .go-toast__title { font-weight: 800; }

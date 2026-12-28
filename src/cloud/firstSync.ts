@@ -7,7 +7,8 @@
  *   download      online c'e' qualcosa di piu' recente: lo scarica (backup prima)
  *   nothing       le due copie sono uguali
  *   upload        nel browser ci sono giocate non ancora caricate: le carica
- *   choose        due salvataggi diversi: chiede al giocatore quale tenere
+ *   choose        due salvataggi diversi: chiede al giocatore quale tenere (se quello
+ *                 nel browser non e' mai stato giocato, scarica quello online)
  *
  * Copia di un altro account nel browser: se era tutta online si toglie,
  * altrimenti va nel "parcheggio" (royal-mirage:parked) e si carichera' al
@@ -157,6 +158,19 @@ export function summarize(data: Record<string, unknown>, when: number | null, de
   return { balance: num(wallets?.career?.balance), level: num(progression?.level), when, device };
 }
 
+/** Mai una puntata, un bonus, un riconoscimento o una sfida. Nel dubbio risponde di no. */
+export function neverPlayed(data: Record<string, unknown> | undefined): boolean {
+  const wallets = Object.values((data?.wallets ?? {}) as Record<string, Record<string, unknown> | undefined>);
+  const p = data?.progression as Record<string, unknown> | undefined;
+  const attempts = (data?.challenge as Record<string, unknown> | undefined)?.attempts ?? [];
+  const empty = (v: unknown) => Array.isArray(v) && v.length === 0;
+  return (
+    wallets.length > 0 &&
+    wallets.every((w) => w?.spins === 0 && w.totalWagered === 0) &&
+    p?.xp === 0 && p.lastBonusDay === '' && empty(p.achievements) && empty(attempts)
+  );
+}
+
 function withoutDevice(extra: Record<string, string> | null | undefined): Record<string, string> {
   const out = { ...(extra ?? {}) };
   delete out[DEVICE_EXTRA_KEY];
@@ -206,7 +220,10 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
   }
 
   const meta = readSyncMeta(s);
-  const action = decide(kind, meta, cloud);
+  let action = decide(kind, meta, cloud);
+  // Nel browser solo un salvataggio mai giocato, di prima degli account: non c'e' niente
+  // da scegliere, vale quello online (P57). La copia di sicurezza si fa lo stesso.
+  if (action === 'choose' && kind === 'legacy' && neverPlayed(deps.readLocal()?.envelope.data)) action = 'download';
 
   const upload = async (fn: SaveRpc, expected: number): Promise<string> => {
     const copy = deps.readLocal();

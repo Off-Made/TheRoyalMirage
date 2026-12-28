@@ -33,26 +33,36 @@ const DETAIL: Record<Exclude<SaveStatus, 'hidden'>, { title: TranslationKey; tex
 
 const kindOf = (s: SaveStatus) => (s.startsWith('problem') ? 'problem' : s);
 
-/** La card con la spiegazione dello stato. */
-export function openSaveDetails(s: SaveStatus = getSaveStatus()): void {
-  if (s === 'hidden') return;
-  const d = DETAIL[s];
-  const body = div(
-    'go-af go-af--center go-savecard-info',
-    el('span', { class: `go-savedot__dot go-savedot__dot--big is-${kindOf(s)}`, attrs: { 'aria-hidden': true } }),
-    el('h2', { class: 'go-layer__title', i18n: d.title }),
-    el('p', { class: 'go-af__lead', i18n: d.text })
-  );
-  const footer = div(
-    'go-af__foot go-af__foot--end',
-    s === 'problem-version'
-      ? button({ i18n: 'save.reload' }, { variant: 'primary', size: 'md', onClick: () => location.reload() })
-      : button({ i18n: 'menu.close' }, { variant: 'secondary', size: 'md', onClick: () => closeModal() })
-  );
-  applyTranslations(body);
-  applyTranslations(footer);
-  showModal({ titleKey: 'save.title', body, footer, footerCloses: s !== 'problem-version', width: 440 });
+/**
+ * La card con la spiegazione dello stato. Se il pallino cambia mentre e' aperta, cambia
+ * il contenuto della stessa card (Mirko, 28/12); uscendo dall'account si chiude.
+ */
+export function openSaveDetails(first: SaveStatus = getSaveStatus()): void {
+  if (first === 'hidden') return;
+  const dot = el('span', { attrs: { 'aria-hidden': true } });
+  const title = el('h2', { class: 'go-layer__title' });
+  const text = el('p', { class: 'go-af__lead go-savecard-info__text' });
+  const body = div('go-af go-af--center go-savecard-info', dot, title, text);
+  body.setAttribute('aria-live', 'polite');
+  const reload = button({ i18n: 'save.reload' }, { variant: 'primary', size: 'md', onClick: () => location.reload() });
+  const shut = button({ i18n: 'menu.close' }, { variant: 'secondary', size: 'md', onClick: () => closeModal() });
+  const footer = div('go-af__foot go-af__foot--end');
+  const paint = (s: Exclude<SaveStatus, 'hidden'>) => {
+    const old = s === 'problem-version';
+    dot.className = `go-savedot__dot go-savedot__dot--big is-${kindOf(s)}`;
+    title.dataset.i18n = DETAIL[s].title; // cosi' segue anche il cambio di lingua
+    text.dataset.i18n = DETAIL[s].text;
+    applyTranslations(body);
+    footer.replaceChildren(old ? reload : shut);
+    // Il pulsante "Chiudi" in orizzontale si toglie (c'e' la X); "Ricarica" no.
+    footer.closest('.go-modal__foot')?.classList.toggle('go-modal__foot--close', !old);
+  };
+  for (const b of [reload, shut]) applyTranslations(b);
+  paint(first);
+  let stop = (): void => undefined;
+  showModal({ titleKey: 'save.title', body, footer, footerCloses: first !== 'problem-version', width: 440, onClose: () => stop() });
   body.closest('.go-modal')?.classList.add('go-account-modal');
+  stop = onSaveStatus((s) => (s === 'hidden' ? closeModal() : paint(s)));
 }
 
 /** Il pallino, da mettere nell'intestazione. Si aggiorna da solo. */
