@@ -104,6 +104,12 @@ class GameApp {
     this.app.renderer.on('resize', () => this.layout());
     this.layout();
 
+    // Safari a volte avvisa del cambio di misura prima di averla cambiata, o non avvisa
+    // affatto (barra nascosta dalla sala giochi, col telefono in orizzontale): il gioco
+    // restava in una fascia con la misura vecchia (P56). Si ricontrolla da soli.
+    window.visualViewport?.addEventListener('resize', () => this.syncSize());
+    window.setInterval(() => this.syncSize(), 500);
+
     this.initialized = true;
   }
 
@@ -143,6 +149,14 @@ class GameApp {
     }
     this.app.stage.filters = [this.grade];
     this.app.stage.filterArea = new Rectangle(0, 0, this.viewport.screenWidth, this.viewport.screenHeight);
+  }
+
+  /** Il gioco grande quanto la finestra, anche se il browser non ha avvisato. */
+  syncSize(): void {
+    // Con la pagina ingrandita a due dita la finestra "misura" meno: non e' un cambio vero.
+    if ((window.visualViewport?.scale ?? 1) > 1.01) return;
+    const { width, height } = this.app.renderer.screen;
+    if (Math.abs(width - window.innerWidth) >= 1 || Math.abs(height - window.innerHeight) >= 1) this.app.resize();
   }
 
   /** Ricalcola scala e letterbox del design space. */
