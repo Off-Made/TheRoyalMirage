@@ -471,6 +471,7 @@
 .go-why { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1.5px solid var(--text-mute); background: none; color: var(--text-soft); font: 800 10px/1 var(--font-ui); cursor: pointer; }
 .go-why:hover, .go-why:focus-visible, .go-why.is-open { border-color: var(--gold-core); color: var(--gold-light); }
 .go-why__tip { position: absolute; bottom: calc(100% + 8px); left: -10px; z-index: 40; display: none; width: 260px; gap: 4px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border-soft); background: var(--plum-lifted); box-shadow: 0 12px 30px rgba(var(--plum-abyss-rgb), 0.6); text-align: left; font: 500 var(--fs-xs)/1.4 var(--font-ui); color: var(--text-soft); white-space: normal; cursor: default; }
+.go-why__veil { position: fixed; inset: 0; z-index: 60; padding: 0; border: 0; background: none; cursor: default; }
 .go-why__tip b { color: var(--text-strong); font-weight: 800; }
 .go-why.is-open .go-why__tip { display: grid; }
 @media (hover: hover) { .go-why:hover .go-why__tip { display: grid; } }

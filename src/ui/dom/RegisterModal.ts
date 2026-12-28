@@ -164,13 +164,41 @@ function withWhy(f: HTMLElement): HTMLElement {
     // Dentro l'etichetta del campo: il clic non deve finire nella casella.
     e.preventDefault();
     e.stopPropagation();
-    const open = btn.classList.toggle('is-open');
-    btn.setAttribute('aria-expanded', String(open));
+    if (btn.classList.contains('is-open')) close();
+    else open();
   });
-  btn.addEventListener('blur', () => {
-    btn.classList.remove('is-open');
-    btn.setAttribute('aria-expanded', 'false');
+  btn.addEventListener('blur', () => close());
+  // Finche' e' aperta, un velo trasparente copre la finestra: il primo tocco la chiude. Se
+  // era su una casella ci va anche il cursore; sulle scritte e nel resto chiude e basta
+  // (Mirko, 28/12). Il `blur` da solo non bastava: sull'iPhone toccando un pulsante il
+  // cursore non ci va.
+  const veil = el('button', { class: 'go-why__veil', attrs: { type: 'button', tabindex: '-1', 'aria-hidden': 'true' } });
+  const set = (on: boolean) => {
+    btn.classList.toggle('is-open', on);
+    btn.setAttribute('aria-expanded', String(on));
+    btn.toggleAttribute('data-esc-layer', on); // Esc chiude lei, non la finestra
+  };
+  const open = () => {
+    set(true);
+    btn.closest('.go-modal-backdrop')?.append(veil);
+  };
+  const close = () => {
+    set(false);
+    veil.remove();
+  };
+  veil.addEventListener('pointerdown', (e) => e.preventDefault());
+  veil.addEventListener('mousedown', (e) => e.preventDefault()); // chi sta scrivendo non perde il cursore
+  veil.addEventListener('click', (e) => {
+    veil.remove();
+    // Prima di chiudere: toccando la spiegazione non si apre la casella che copre.
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    close();
+    // Dentro il tocco, altrimenti l'iPhone non apre la tastiera.
+    if (under instanceof HTMLInputElement && under.classList.contains('go-input')) under.focus();
   });
+  veil.addEventListener('wheel', close, { passive: true });
+  veil.addEventListener('touchmove', close, { passive: true });
+  btn.addEventListener('esc-close', close);
   // La traduzione riscrive il testo dell'etichetta: il testo va in un pezzo a parte.
   const label = f.querySelector<HTMLElement>('.go-af__label');
   if (label) {
