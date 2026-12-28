@@ -1,5 +1,6 @@
 /** Si entra solo premendo "Accedi" (D84): l'invio automatico dell'iPhone si ignora. */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { AUTO_MS, watchAutoSubmit } from '@/ui/dom/autofill';
 
 /** Un bersaglio finto: qui si decide se un tasto e' vero (`isTrusted`), con quelli del browser no. */
@@ -81,5 +82,14 @@ describe('invio automatico del portachiavi', () => {
     phoneTypes();
     time += AUTO_MS;
     expect(isAuto()).toBe(false);
+  });
+});
+
+describe('anche dove si scrive solo l\'email (P53)', () => {
+  it('"Password dimenticata" e "link non valido" ignorano l\'Invio dell\'iPhone', () => {
+    const forgot = readFileSync('src/ui/dom/PasswordModals.ts', 'utf8').split('export function openForgot')[1]!.split('\nfunction checkEmail')[0]!;
+    const link = readFileSync('src/ui/dom/EmailCards.ts', 'utf8').split('export function openLinkInvalid')[1]!;
+    expect(forgot).toContain('send.disabled || isAuto()');
+    expect(link).toContain('send.disabled || isAuto()');
   });
 });

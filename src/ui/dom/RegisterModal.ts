@@ -23,6 +23,7 @@ import { eyeButton } from './eyeButton';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal, confirmModal } from './Modal';
+import { askToSavePassword, keychainUser } from './keychainUser';
 import { checkRow } from './checkRow';
 import { noSpaces } from './noSpaces';
 import {
@@ -444,7 +445,8 @@ function step1(st: State, h: RegisterHandlers): void {
     ...top,
     div('go-af__grid2', field('reg.first', wrap(first), firstH), field('reg.last', wrap(last), lastH)),
     el('div', { class: 'go-af__field' }, el('span', { class: 'go-af__label', i18n: 'reg.birth' }), div('go-af__date', day, month, year), birthH),
-    g ? null : field('reg.email', wrap(email), emailH),
+    // Con Google l'email non si scrive: nascosta, per il portachiavi.
+    g ? keychainUser(g.email) : field('reg.email', wrap(email), emailH),
     // Con Google, sotto la password: a cosa serve (bozza 14).
     div('go-af__grid2 go-af__pwgrid', g ? withWhy(field('reg.password', wrap(pw, true))) : field('reg.password', wrap(pw, true)), field('reg.password2', wrap(pw2, true), pw2H)),
     rules,
@@ -631,6 +633,7 @@ function step2(st: State, h: RegisterHandlers): void {
       if (g === 'ok') {
         move(st);
         closeModal();
+        askToSavePassword();
         return h.onGoogleDone?.(st.username);
       }
       if (g === 'underage') {

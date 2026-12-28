@@ -55,6 +55,8 @@ export function restAfterFill(fields: HTMLInputElement[]): void {
   let timer = 0;
   let typed: HTMLInputElement | null = null; // l'ultima casella scritta in questo riempimento
   const full = (): boolean => fields.every((f) => f.value !== '');
+  // L'iPhone ha scritto l'ultima casella ed e' tornato su `f` (o c'e' solo quella).
+  const done = (f: HTMLInputElement): boolean => full() && typed === fields[fields.length - 1] && (f !== typed || fields.length === 1);
   const show = (): void => fields.forEach((f) => f.classList.remove(QUIET));
   const rest = (): void => {
     typed = null; // riempimento finito: scegliendo un altro account si ricomincia
@@ -89,8 +91,12 @@ export function restAfterFill(fields: HTMLInputElement[]): void {
       if (full()) f.classList.add(QUIET);
       // Dopo l'ultima casella (la password) l'iPhone torna sull'email e la evidenzia. Solo in
       // quel caso: mentre passa alla password la evidenzia apposta, per riscriverla.
-      if (full() && typed === fields[fields.length - 1] && f !== typed) window.setTimeout(() => document.activeElement === f && unselect(f));
+      if (done(f)) window.setTimeout(() => document.activeElement === f && unselect(f));
       settle();
+    });
+    // Con una casella sola il cursore non si sposta: la evidenzia e basta.
+    f.addEventListener('select', () => {
+      if (performance.now() < until && done(f) && f.selectionStart !== f.selectionEnd) unselect(f);
     });
     // Se la tocca il giocatore, il cursore resta.
     f.addEventListener('pointerdown', () => {

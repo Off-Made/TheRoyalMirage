@@ -19,7 +19,8 @@ import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
-import { keychainUser } from './keychainUser';
+import { restAfterFill } from './autofill';
+import { askToSavePassword, keychainUser } from './keychainUser';
 import { checkRow } from './checkRow';
 import { holdButton, resetHold } from './holdButton';
 import { guidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
@@ -562,6 +563,7 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
     refresh();
   });
   pw2.addEventListener('input', refresh);
+  restAfterFill([cur]);
 
   const form = el(
     'form',
@@ -589,7 +591,8 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
     setIdle(saveLabel, t('newpw.save'));
     if (r === 'ok') {
       toast(t('newpw.done'), 'win');
-      return openAccount(h);
+      openAccount(h);
+      return askToSavePassword();
     }
     if (r === 'wrong_current') {
       cur.classList.add('is-err');
@@ -672,6 +675,7 @@ function deleteStep2(a: AccountInfo, h: AccountHandlers): void {
   go.classList.add('go-hold--sm');
   const goLabel = go.querySelector<HTMLElement>('.go-hold__label')!;
   go.disabled = true;
+  restAfterFill([pw]);
   pw.addEventListener('input', () => {
     go.disabled = pw.value === '';
     pw.classList.remove('is-err');

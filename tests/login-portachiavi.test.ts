@@ -35,4 +35,11 @@ describe('cambiando la password il portachiavi sa di quale account si tratta (P5
   it('anche nell\'Account si usa l\'email, quella salvata alla registrazione', () => {
     expect(account).toContain('keychainUser(a.email)');
   });
+  it('a password salvata l\'iPhone chiede subito di salvarla, a finestra chiusa', () => {
+    const google = readFileSync('src/ui/dom/RegisterModal.ts', 'utf8');
+    expect(recovery).toMatch(/closeModal\(\);\s*askToSavePassword\(\);/);
+    expect(account).toMatch(/openAccount\(h\);\s*return askToSavePassword\(\);/);
+    expect(google).toMatch(/closeModal\(\);\s*askToSavePassword\(\);\s*return h\.onGoogleDone/);
+    expect(google).toContain('keychainUser(g.email)');
+  });
 });

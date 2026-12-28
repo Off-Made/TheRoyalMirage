@@ -20,7 +20,8 @@ import { checkRow } from './checkRow';
 import { openCodeScreen } from './CodeScreen';
 import type { CodeResult } from './CodeScreen';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
-import { keychainUser } from './keychainUser';
+import { restAfterFill, watchAutoSubmit } from './autofill';
+import { askToSavePassword, keychainUser } from './keychainUser';
 import { passwordChecks, passwordOk } from '@/cloud/registerRules';
 import type { NewPasswordResult } from '@/cloud/session';
 
@@ -43,9 +44,11 @@ export function openForgot(h: ForgotHandlers, prefill = ''): void {
   const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
   const refresh = () => (send.disabled = idInput.value.trim().length < 3);
   idInput.addEventListener('input', () => ((error.textContent = ''), refresh()));
+  const isAuto = watchAutoSubmit(idInput, send); // l'Invio dell'iPhone dopo Face ID (P53)
+  restAfterFill([idInput]);
   idInput.addEventListener('keydown', (e) => e.key === 'Enter' && !send.disabled && send.click());
   send.addEventListener('click', async () => {
-    if (send.disabled) return;
+    if (send.disabled || isAuto()) return;
     const id = idInput.value.trim();
     send.disabled = true;
     setBusy(sendLabel, t('forgot.sending'));
@@ -159,6 +162,7 @@ export function openNewPassword(h: NewPasswordHandlers): void {
     if (r === 'ok') {
       saved = true;
       closeModal();
+      askToSavePassword();
       toast(t('newpw.done'), 'win');
       return;
     }

@@ -10,6 +10,7 @@
  * Il simbolo nel cerchio si disegna all'apertura (spunta) o gira (orologio).
  */
 
+import { restAfterFill, watchAutoSubmit } from './autofill';
 import { div, el, button } from './el';
 import { applyTranslations, t } from '@/i18n';
 import { emailOk } from '@/cloud/registerRules';
@@ -206,7 +207,8 @@ export function openLinkExpired(maskedEmail: string, onResend: () => Promise<voi
  * o gia' usato. "Accedi" oppure si scrive l'email per riceverne una nuova.
  */
 export function openLinkInvalid(onLogin: () => void, onResend: (email: string) => Promise<boolean>, prefill = ''): void {
-  const email = el('input', { class: 'go-input go-af__input', attrs: { type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email' } });
+  // Tipo "text": in una casella "email" non si puo' togliere l'evidenziazione (P53). La tastiera resta quella con la @.
+  const email = el('input', { class: 'go-input go-af__input', attrs: { type: 'text', name: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' } });
   email.value = prefill;
   const send = button('', { variant: 'ghost', size: 'md', class: 'go-af__full' });
   // In orizzontale c'e' poco posto: "Invia" accanto alla casella (bozza 36, Mirko 26/12).
@@ -214,9 +216,11 @@ export function openLinkInvalid(onLogin: () => void, onResend: (email: string) =
   const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
   const refresh = () => (send.disabled = !emailOk(email.value));
   email.addEventListener('input', () => ((error.textContent = ''), refresh()));
+  const isAuto = watchAutoSubmit(email, send); // l'Invio dell'iPhone dopo Face ID (P53)
+  restAfterFill([email]);
   email.addEventListener('keydown', (e) => e.key === 'Enter' && !send.disabled && send.click());
   send.addEventListener('click', async () => {
-    if (send.disabled) return;
+    if (send.disabled || isAuto()) return;
     send.disabled = true;
     if (!(await onResend(email.value.trim()))) error.textContent = t('reg.err.unavailable');
     refresh();
