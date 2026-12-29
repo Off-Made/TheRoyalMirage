@@ -104,7 +104,11 @@ function checkEmail(h: ForgotHandlers, identifier: string): void {
 }
 
 export interface NewPasswordHandlers {
-  who: () => Promise<{ username: string | null; email: string } | null>;
+  /**
+   * Di chi e' la password. Va saputo PRIMA di aprire la finestra: accettando la password
+   * complessa l'iPhone guarda subito l'email, e se manca non aggiorna la voce giusta (P64).
+   */
+  who: { username: string | null; email: string } | null;
   save: (password: string) => Promise<NewPasswordResult>;
   /** Chiusa senza salvare: si esce dal recupero. */
   onCancel: () => void;
@@ -121,14 +125,14 @@ const SAVE_ERRORS: Record<Exclude<NewPasswordResult, 'ok'>, TranslationKey> = {
 export function openNewPassword(h: NewPasswordHandlers): void {
   let saved = false;
   // Nascosta: dice al portachiavi di quale account aggiornare la password (P51).
-  const user = keychainUser('');
+  const user = keychainUser(h.who?.email ?? '');
   const pw = input({ type: 'password', name: 'new-password', autocomplete: 'new-password' }, '');
   const pw2 = input({ type: 'password', name: 'new-password-2', autocomplete: 'new-password' }, '');
   const pwH = hint();
   const pw2H = hint();
   const paintMatch = matchHint(pw, pw2, pw2H);
   const rules = el('ul', { class: 'go-af__rules' }, ...RULES.map(([k, key]) => el('li', { attrs: { 'data-rule': k }, i18n: key })));
-  const who = el('b', { class: 'go-af__strong' });
+  const who = el('b', { class: 'go-af__strong', text: h.who?.username ? `@${h.who.username}` : '' });
   const save = button({ i18n: 'newpw.save' }, { variant: 'primary', size: 'md', attrs: { type: 'submit' } });
   const saveLabel = save.querySelector<HTMLElement>('.go-btn__label')!;
   const error = el('p', { class: 'go-af__error', attrs: { role: 'alert' } });
@@ -212,8 +216,4 @@ export function openNewPassword(h: NewPasswordHandlers): void {
   });
   body.closest('.go-modal')?.classList.add('go-account-modal');
   pw.focus();
-  void h.who().then((u) => {
-    who.textContent = u?.username ? `@${u.username}` : '';
-    user.value = u?.email ?? '';
-  });
 }

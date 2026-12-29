@@ -30,7 +30,9 @@ describe('cambiando la password il portachiavi sa di quale account si tratta (P5
   it('dopo "Password dimenticata" e\' un modulo vero, inviato, con l\'email', () => {
     expect(recovery).toMatch(/'form',\s*\{ class: 'go-af', attrs: \{ autocomplete: 'on', novalidate: true \} \},\s*user,/);
     expect(recovery).toContain('body.requestSubmit()');
-    expect(recovery).toContain("user.value = u?.email ?? ''");
+    // L'email c'e' gia' quando la finestra si apre, non un attimo dopo (P64).
+    expect(recovery).toContain("keychainUser(h.who?.email ?? '')");
+    expect(recovery).not.toContain('user.value =');
   });
   it('anche nell\'Account si usa l\'email, quella salvata alla registrazione', () => {
     expect(account).toContain('keychainUser(a.email)');

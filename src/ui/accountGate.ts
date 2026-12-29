@@ -291,16 +291,20 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   const newPassword = () => {
     if (newPasswordOpen) return;
     newPasswordOpen = true;
+    // Di chi e' la password: si chiede subito, mentre finisce la finestra del codice. Dopo 4
+    // secondi si apre lo stesso, senza nome.
+    const owner = async () => {
+      const c = await client();
+      const { data: u } = await c.auth.getUser();
+      if (!u.user) return null;
+      const { data } = await c.from('profiles').select('username').eq('id', u.user.id).maybeSingle();
+      return { username: (data as { username?: string } | null)?.username ?? null, email: u.user.email ?? '' };
+    };
+    const known = Promise.race([owner().catch(() => null), new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]);
     // Dopo che la finestra del codice si e' chiusa.
-    void codeSettled().then(() => window.setTimeout(() =>
+    void Promise.all([known, codeSettled()]).then(([who]) => window.setTimeout(() =>
       openNewPassword({
-        who: async () => {
-          const c = await client();
-          const { data: u } = await c.auth.getUser();
-          if (!u.user) return null;
-          const { data } = await c.from('profiles').select('username').eq('id', u.user.id).maybeSingle();
-          return { username: (data as { username?: string } | null)?.username ?? null, email: u.user.email ?? '' };
-        },
+        who,
         save: async (pw) => {
           const r = await (await sess()).setNewPassword(pw);
           if (r === 'ok') newPasswordOpen = false;
