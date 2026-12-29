@@ -384,7 +384,7 @@
 .go-crop { position: relative; width: min(300px, 100%); aspect-ratio: 1; margin: 0 auto; border-radius: var(--r-md); overflow: hidden; background: var(--plum-abyss); cursor: grab; touch-action: none; user-select: none; }
 .go-crop.is-dragging { cursor: grabbing; }
 .go-crop__img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
-.go-crop__mask { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at center, transparent 43.3%, rgba(var(--plum-abyss-rgb), 0.68) 43.5%); }
+.go-crop__mask { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle closest-side at center, transparent 86.5%, rgba(var(--plum-abyss-rgb), 0.68) 86.9%); }
 .go-crop__ring { position: absolute; left: 50%; top: 50%; width: 86.7%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid var(--gold-core); box-shadow: 0 0 18px rgba(var(--gold-core-rgb), 0.45); pointer-events: none; }
 .go-crop__zoom { display: flex; align-items: center; gap: var(--sp-3); width: min(300px, 100%); margin: 0 auto; }
 .go-crop__zicon { width: 18px; text-align: center; font: 800 var(--fs-lg) var(--font-ui); color: var(--text-soft); }

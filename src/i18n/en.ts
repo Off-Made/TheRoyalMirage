@@ -686,7 +686,7 @@ export const en: Record<keyof typeof it, string> = {
   'avatar.gridLead': 'Tap an avatar: it is saved right away. You see it at the top, in your profile and in your account, on all your devices.',
   'avatar.back': '← Back to account',
   'avatar.cropTitle': 'Adjust the photo',
-  'avatar.cropLead': 'Drag the photo to move it and use the bar to zoom in: what you see in the circle is what stays.',
+  'avatar.cropLead': 'Drag the photo to move it and use the bar or two fingers to zoom in: what you see in the circle is what stays.',
   'avatar.zoom': 'Zoom',
   'avatar.usePhoto': 'Use this photo',
   'avatar.other': 'Choose another',

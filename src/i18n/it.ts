@@ -684,7 +684,7 @@ export const it = {
   'avatar.gridLead': 'Tocca un avatar: viene salvato subito. Lo vedi in alto, nel profilo e nell’account, su tutti i tuoi dispositivi.',
   'avatar.back': '← Torna all’account',
   'avatar.cropTitle': 'Sistema la foto',
-  'avatar.cropLead': 'Trascina la foto per spostarla e usa la barra per ingrandirla: resta quello che si vede nel cerchio.',
+  'avatar.cropLead': 'Trascina la foto per spostarla e usa la barra o due dita per ingrandirla: resta quello che si vede nel cerchio.',
   'avatar.zoom': 'Ingrandisci',
   'avatar.usePhoto': 'Usa questa foto',
   'avatar.other': 'Scegline un’altra',

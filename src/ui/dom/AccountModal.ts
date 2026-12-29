@@ -14,6 +14,7 @@
 
 import { div, el, button, toggle } from './el';
 import { setBusy, setIdle } from './busy';
+import { pinch, type Point } from './pinch';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
@@ -275,7 +276,7 @@ function openAvatarGrid(a: AccountInfo, h: AccountHandlers): void {
   body.closest('.go-modal')?.classList.add('go-account-modal');
 }
 
-/** "Sistema la foto": trascinare per spostare, barra per ingrandire (regolabile, Mirko 20/12). */
+/** "Sistema la foto": trascinare per spostare, barra o due dita per ingrandire (Mirko 20/12, 29/12). */
 function openCrop(file: File, a: AccountInfo, h: AccountHandlers): void {
   const url = URL.createObjectURL(file);
   const img = el('img', { class: 'go-crop__img', attrs: { alt: '', draggable: 'false' } }) as HTMLImageElement;
@@ -335,19 +336,44 @@ function openCrop(file: File, a: AccountInfo, h: AccountHandlers): void {
     { passive: false }
   );
   let drag: { px: number; py: number; x: number; y: number } | null = null;
+  // Dita appoggiate, misurate dal centro del riquadro.
+  const fingers = new Map<number, Point>();
+  const at = (e: PointerEvent): Point => {
+    const r = stage.getBoundingClientRect();
+    return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 };
+  };
   stage.addEventListener('pointerdown', (e) => {
     stage.setPointerCapture(e.pointerId);
-    drag = { px: e.clientX, py: e.clientY, x, y };
+    if (fingers.size < 2) fingers.set(e.pointerId, at(e));
+    drag = fingers.size === 1 ? { px: e.clientX, py: e.clientY, x, y } : null;
     stage.classList.add('is-dragging');
   });
   stage.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    const before = [...fingers.values()];
+    fingers.set(e.pointerId, at(e));
+    if (before.length === 2) {
+      const c = pinch({ zoom, x, y }, before as [Point, Point], [...fingers.values()] as [Point, Point]);
+      ({ zoom, x, y } = c);
+      range.value = String(zoom);
+      draw();
+      return;
+    }
     if (!drag) return;
     x = drag.x + (e.clientX - drag.px);
     y = drag.y + (e.clientY - drag.py);
     draw();
   });
-  const end = () => {
+  const end = (e: PointerEvent) => {
+    if (!fingers.delete(e.pointerId)) return;
     drag = null;
+    const left = [...fingers.values()][0];
+    if (left) {
+      // Resta un dito: si continua a trascinare da li', senza salti.
+      const r = stage.getBoundingClientRect();
+      drag = { px: left.x + r.left + r.width / 2, py: left.y + r.top + r.height / 2, x, y };
+      return;
+    }
     stage.classList.remove('is-dragging');
   };
   stage.addEventListener('pointerup', end);
