@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chipShow } from '../src/art/chipShow';
+import { guestShow } from '../src/art/guestShow';
 import { keyShow, letterShow, printShow } from '../src/art/mailShows';
 
 const read = (f: string) => readFileSync(`src/ui/dom/${f}.ts`, 'utf8');
@@ -10,6 +11,16 @@ describe('"Registrazione completata!" con Google (3.18l)', () => {
     expect(read('EmailCards')).toMatch(/show: chipShow,\s*titleKey: 'reg\.g\.doneTitle'/);
     expect(chipShow.rise).toBeLessThanOrEqual(2100);
     expect(chipShow.shake(5000)).toEqual([0, 0]);
+  });
+  it('chi si e\' appena registrato non riceve anche "Bentornato", che copriva le fiches (P71)', () => {
+    expect(readFileSync('src/ui/accountGate.ts', 'utf8')).toContain("else if (director.get().kind !== 'needs-profile') greetSoon();");
+  });
+});
+
+describe('"Questa email e\' gia\' registrata" (3.18l)', () => {
+  it('il registro degli ospiti, e il testo entro 2 secondi', () => {
+    expect(read('EmailCards')).toMatch(/show: guestShow,\s*titleKey: 'reg\.taken\.title'/);
+    expect(guestShow.rise).toBeLessThanOrEqual(2000);
   });
 });
 

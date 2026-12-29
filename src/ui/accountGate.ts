@@ -680,7 +680,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     if (flow === 'google') {
       history.replaceState(null, '', location.pathname);
       if (linkResult === 'expired') toast(t('google.cancelled'), 'info');
-      else greetSoon();
+      // Appena registrato: il benvenuto e' la card "Registrazione completata!", non "Bentornato" (P71).
+      else if (director.get().kind !== 'needs-profile') greetSoon();
     }
     if (linkResult === 'confirmed') {
       history.replaceState(null, '', location.pathname);

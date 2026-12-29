@@ -205,6 +205,20 @@ describe('accesso', () => {
     expect(t.paused()).toBe(true);
   });
 
+  it('"Password dimenticata" da dentro l\'account: salvata la nuova si torna a giocare (P70)', async () => {
+    const t = setup();
+    await t.director.start();
+    t.emit(t.ready('mirko'));
+    await tick();
+    t.emit({ status: 'recovery', userId: 'mirko', profile: null, offline: false });
+    expect(t.director.get()).toEqual({ kind: 'recovery' });
+    expect(t.paused()).toBe(true);
+    t.emit(t.ready('mirko')); // stesso account di prima
+    await tick();
+    expect(t.director.get()).toEqual({ kind: 'playing', sync: 'running' });
+    expect(t.paused()).toBe(false);
+  });
+
   it('esce mentre il primo accesso e ancora in corso: il risultato viene ignorato', async () => {
     let finish: (r: FirstSyncResult) => void = () => {};
     const t = setup({ firstSync: () => new Promise((r) => (finish = r)) });

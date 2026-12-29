@@ -172,7 +172,9 @@ export function createDirector(deps: DirectorDeps): Director {
       }
       case 'ready': {
         if (!s.userId) return;
-        if (user === s.userId) return; // stesso account: niente da rifare
+        // Stesso account: niente da rifare. Ma dopo "Password dimenticata" da dentro l'account il
+        // gioco si e' fermato: si riparte, senno' si resta sulla schermata iniziale (P70).
+        if (user === s.userId && state.kind !== 'recovery' && state.kind !== 'needs-profile') return;
         user = s.userId;
         void begin(s.userId);
         return;

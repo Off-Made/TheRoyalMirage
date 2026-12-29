@@ -22,6 +22,7 @@ import { fromCenter, handOff, type CodeHandoff } from './codeAnimation';
 import { playShow } from './cardShow';
 import { sandShow, slotShow, ticketShow, type CardShow } from '@/art/cardShows';
 import { chipShow } from '@/art/chipShow';
+import { guestShow } from '@/art/guestShow';
 
 interface CardOptions {
   badge: BadgeKind;
@@ -137,6 +138,7 @@ export function openGoogleWelcome(username: string, onPlay: () => void): void {
 export function openEmailTaken(maskedEmail: string, onLogin: () => void, onForgot: () => void): void {
   card({
     badge: 'used',
+    show: guestShow,
     titleKey: 'reg.taken.title',
     lines: [el('span', {}, span('reg.taken.pre'), ' ', el('b', { class: 'go-af__strong', text: maskedEmail }), ' ', span('reg.taken.post')), span('reg.taken.how')],
     action: { key: 'reg.taken.login', onClick: () => (closeModal(), onLogin()) },
