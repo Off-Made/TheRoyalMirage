@@ -302,9 +302,10 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     };
     const known = Promise.race([owner().catch(() => null), new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]);
     // Dopo che la finestra del codice si e' chiusa.
-    void Promise.all([known, codeSettled()]).then(([who]) => window.setTimeout(() =>
+    void Promise.all([known, codeSettled()]).then(([who, from]) => window.setTimeout(() =>
       openNewPassword({
         who,
+        from,
         save: async (pw) => {
           const r = await (await sess()).setNewPassword(pw);
           if (r === 'ok') newPasswordOpen = false;

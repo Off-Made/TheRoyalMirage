@@ -578,6 +578,7 @@ export const it = {
   'forgot.sentPre': 'Se esiste un account con',
   'forgot.sentPost': ', ti abbiamo mandato un’email.',
   'forgot.continue': 'Continua',
+  'forgot.checking': 'Controllo il codice…',
   'forgot.wrong': 'Ho sbagliato',
   'newpw.title': 'Scegli una nuova password',
   'newpw.hello': 'Ciao',

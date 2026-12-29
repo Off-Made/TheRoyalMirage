@@ -33,6 +33,9 @@ describe('cambiando la password il portachiavi sa di quale account si tratta (P5
     // L'email c'e' gia' quando la finestra si apre, non un attimo dopo (P64).
     expect(recovery).toContain("keychainUser(h.who?.email ?? '')");
     expect(recovery).not.toContain('user.value =');
+    // La finestra del codice non si chiude prima che questa sia pronta (P50).
+    expect(recovery).toContain('openFromRing(modal, from)');
+    expect(readFileSync('src/ui/dom/PasswordModals.ts', 'utf8')).toContain('celebrate: true');
   });
   it('anche nell\'Account si usa l\'email, quella salvata alla registrazione', () => {
     expect(account).toContain('keychainUser(a.email)');

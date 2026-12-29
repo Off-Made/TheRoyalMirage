@@ -580,6 +580,7 @@ export const en: Record<keyof typeof it, string> = {
   'forgot.sentPre': 'If there is an account with',
   'forgot.sentPost': ', we sent you an email.',
   'forgot.continue': 'Continue',
+  'forgot.checking': 'Checking the code…',
   'forgot.wrong': 'I made a mistake',
   'newpw.title': 'Choose a new password',
   'newpw.hello': 'Hi',

@@ -18,6 +18,7 @@ import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { openCodeScreen } from './CodeScreen';
 import type { CodeResult } from './CodeScreen';
+import { openFromRing, type CodeHandoff } from './codeAnimation';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
 import { restAfterFill, watchAutoSubmit } from './autofill';
 import { askToSavePassword, keychainUser } from './keychainUser';
@@ -92,11 +93,17 @@ function checkEmail(h: ForgotHandlers, identifier: string): void {
       el('span', { i18n: 'reg.codeLead' })
     ),
     confirmKey: 'forgot.continue',
-    checkingKey: 'reg.code.checking',
+    checkingKey: 'forgot.checking',
     wrongKey: 'reg.code.wrong',
     verify: (code) => h.verify(identifier, code),
     // La finestra "Scegli una nuova password" la apre chi segue lo stato "recovery".
-    onOk: () => undefined,
+    // Intanto resta il cerchio con la spunta; se non arrivasse nessuno, non si resta bloccati li'.
+    celebrate: true,
+    onOk: (from) => {
+      if (!from) return;
+      const mine = document.querySelector('.go-code__mark');
+      window.setTimeout(() => mine?.isConnected && closeModal(), 8000);
+    },
     resend: async () => (await h.request(identifier)) === 'ok',
     backKey: 'forgot.wrong',
     onBack: () => openForgot(h, identifier),
@@ -110,6 +117,8 @@ export interface NewPasswordHandlers {
    */
   who: { username: string | null; email: string } | null;
   save: (password: string) => Promise<NewPasswordResult>;
+  /** Arriva dal codice: la finestra si apre dal cerchio con la spunta. */
+  from?: CodeHandoff | null;
   /** Chiusa senza salvare: si esce dal recupero. */
   onCancel: () => void;
 }
@@ -204,6 +213,8 @@ export function openNewPassword(h: NewPasswordHandlers): void {
   applyTranslations(body);
   applyTranslations(footer);
   refresh();
+  // Solo se il cerchio e' ancora li': la finestra ne prende il posto.
+  const from = document.querySelector('.go-code__mark') ? h.from : null;
   showModal({
     titleKey: 'newpw.title',
     body,
@@ -214,6 +225,8 @@ export function openNewPassword(h: NewPasswordHandlers): void {
       if (!saved) h.onCancel();
     },
   });
-  body.closest('.go-modal')?.classList.add('go-account-modal');
-  pw.focus();
+  const modal = body.closest<HTMLElement>('.go-modal');
+  modal?.classList.add('go-account-modal');
+  if (from && modal) openFromRing(modal, from);
+  pw.focus({ preventScroll: !!from });
 }

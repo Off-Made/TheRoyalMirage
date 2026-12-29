@@ -197,3 +197,38 @@ export function handOff(modal: HTMLElement, from: CodeHandoff): void {
   const end = () => modal.classList.remove('is-code-anim');
   size.finished.then(end, end);
 }
+
+/**
+ * Dal codice di "Password dimenticata" (bozza 40 B, Mirko 29/12): il cerchio con la spunta si
+ * richiude nel punto da cui era nato, e da li' si apre "Scegli una nuova password". Nella
+ * registrazione invece il cerchio sale (`handOff`).
+ */
+export function openFromRing(modal: HTMLElement, from: CodeHandoff): void {
+  modal.style.animation = 'none';
+  if (modal.parentElement) modal.parentElement.style.animation = 'none';
+  const to = modal.getBoundingClientRect();
+  modal.classList.add('is-code-anim');
+  const mark = badge('ok');
+  mark.classList.add('go-badge--drawn');
+  const host = div('go-code__mark', mark);
+  modal.append(host);
+  mark.animate(
+    [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.3 }, { transform: 'scale(0.05)', opacity: 0 }],
+    { duration: 380, easing: 'ease-in', fill: 'forwards' }
+  );
+  const rest = [...modal.querySelectorAll<HTMLElement>('.go-panel__head > *, .go-panel__body .go-af > :not(.go-acc__hidden-user), .go-modal__foot > *')];
+  const last = rest.map((n, i) =>
+    n.animate([{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 300 + i * 45, easing: EASE, fill: 'backwards' })
+  );
+  const size = modal.animate([{ width: `${from.panel.width}px`, height: `${from.panel.height}px` }, { width: `${to.width}px`, height: `${to.height}px` }], {
+    duration: 560,
+    delay: 200,
+    easing: EASE,
+    fill: 'backwards',
+  });
+  const end = () => {
+    host.remove();
+    modal.classList.remove('is-code-anim');
+  };
+  Promise.all([size, ...last].map((a) => a.finished)).then(end, end);
+}

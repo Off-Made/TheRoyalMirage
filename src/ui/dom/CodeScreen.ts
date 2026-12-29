@@ -50,10 +50,13 @@ const ERRORS: Record<Exclude<CodeResult, 'ok' | 'wrong'>, TranslationKey> = {
   unavailable: 'reg.err.unavailable',
 };
 
-let settling: Promise<void> = Promise.resolve();
+let settling: Promise<CodeHandoff | null> = Promise.resolve(null);
 
-/** Si risolve quando le caselle verdi hanno finito (subito, se non c'e' un codice in corso). */
-export function codeSettled(): Promise<void> {
+/**
+ * Si risolve quando l'animazione del codice ha finito (subito, se non c'e' un codice in corso).
+ * Con le misure, la finestra del codice e' ancora aperta: la nuova ne prende il posto.
+ */
+export function codeSettled(): Promise<CodeHandoff | null> {
   return settling;
 }
 
@@ -116,7 +119,7 @@ export function openCodeScreen(o: CodeScreenOptions): void {
     setBusy(confirmLabel, t(o.checkingKey));
     lock(true);
     // Chi apre la finestra dopo (es. "Scegli una nuova password") aspetta le caselle verdi.
-    let settled = () => {};
+    let settled: (from: CodeHandoff | null) => void = () => {};
     settling = new Promise((res) => (settled = res));
     let r: CodeResult;
     try {
@@ -139,11 +142,11 @@ export function openCodeScreen(o: CodeScreenOptions): void {
         from = null; // l'animazione non deve mai bloccare la conferma
       }
       if (!from && mine?.isConnected) closeModal();
-      settled();
+      settled(from);
       o.onOk(from);
       return;
     }
-    settled();
+    settled(null);
     setIdle(confirmLabel, t(o.confirmKey));
     error.textContent = t(r === 'wrong' ? o.wrongKey : ERRORS[r]);
     if (r === 'wrong') {
