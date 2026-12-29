@@ -87,13 +87,15 @@ function swipeAway(node: HTMLElement, cb: { hold: () => void; release: () => voi
     x0 = e.clientX;
     dx = 0;
     t0 = performance.now();
-    node.setPointerCapture(e.pointerId);
     node.classList.add('is-dragging');
     cb.hold();
   });
   node.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
     dx = e.clientX - x0;
+    // Preso solo quando ci si sposta: preso subito, col mouse si mangiava il clic
+    // su "Cosa vuol dire?" (P66).
+    if (Math.abs(dx) > 6 && !node.hasPointerCapture(e.pointerId)) node.setPointerCapture(e.pointerId);
     node.style.transform = `translateX(${dx}px)`;
     node.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / (node.offsetWidth * 0.9)));
   });
@@ -119,6 +121,7 @@ function swipeAway(node: HTMLElement, cb: { hold: () => void; release: () => voi
   };
   node.addEventListener('pointerup', end);
   node.addEventListener('pointercancel', end);
+  node.addEventListener('pointerleave', end); // uscito senza trascinare
 }
 
 /** Collega i toast agli eventi di gioco. Chiamata una volta al boot. */

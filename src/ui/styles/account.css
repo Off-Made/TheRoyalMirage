@@ -433,6 +433,13 @@
 .go-toast--notice { display: grid; gap: 2px; max-width: min(380px, calc(100vw - 32px)); text-align: left; }
 .go-toast__title { font-weight: 800; }
 .go-toast__action { justify-self: start; padding: 0; border: 0; background: none; font: 700 var(--fs-xs) var(--font-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* Da computer: larghi quanto il testo e su meno righe, la domanda da premere sotto (P63). Il telefono resta com'era. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .go-toast--notice { justify-self: center; justify-items: center; max-width: 470px; padding: 9px var(--sp-5); line-height: 1.35; text-align: center; text-wrap: balance; }
+  .go-toast__action { justify-self: center; margin-top: 3px; font-size: var(--fs-sm); text-decoration: none; }
+  .go-toast__action::after { content: ' ›'; }
+  .go-toast__action:hover { text-decoration: underline; }
+}
 /* Backup e Cancella tutto (3.14, bozze 24 e 25) */
 .go-backupwin .go-acc__rows { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; }
 .go-backupwin__soon { display: inline-grid; justify-items: center; gap: 0; line-height: 1.1; }
