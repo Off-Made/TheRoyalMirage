@@ -501,6 +501,10 @@
   -webkit-box-shadow: 0 0 0 1000px var(--plum-base) inset;
   transition: background-color 9999s ease-out 0s;
 }
+/* Anche col suggerimento sotto il mouse la casella attiva tiene il bagliore d'oro (P69). */
+.go-af__input:not(.is-quiet):-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px var(--plum-base) inset, var(--glow-gold); }
+/* Durante l'anteprima Chrome mette il carattere di sistema; questo in alcune versioni lo evita. */
+.go-af__input:-webkit-autofill::first-line { font-family: var(--font-ui); font-weight: 600; color: var(--text-strong); }
 /* Profilo con l'account (bozza 32, Mirko 22/12): foto grande, nome e username
    a meta' della foto; a destra livello VIP e "Account", alti uguali. Da telefono:
    foto e nome su una riga, sotto livello e "Account", poi la barra degli XP. */
