@@ -1,8 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { chipShow } from '../src/art/chipShow';
 import { keyShow, letterShow, printShow } from '../src/art/mailShows';
 
 const read = (f: string) => readFileSync(`src/ui/dom/${f}.ts`, 'utf8');
+
+describe('"Registrazione completata!" con Google (3.18l)', () => {
+  it('le fiches fanno la pila e il testo arriva entro poco piu\' di 2 secondi', () => {
+    expect(read('EmailCards')).toMatch(/show: chipShow,\s*titleKey: 'reg\.g\.doneTitle'/);
+    expect(chipShow.rise).toBeLessThanOrEqual(2100);
+    expect(chipShow.shake(5000)).toEqual([0, 0]);
+  });
+});
 
 describe('arrivo della finestra del codice (3.18j)', () => {
   it('il testo compare presto, e mai dopo la fine del disegno', () => {

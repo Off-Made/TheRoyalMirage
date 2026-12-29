@@ -113,7 +113,7 @@ interface SparkOptions {
   /** Trattini invece di puntini. */
   streak?: boolean;
 }
-function sparks(c: C, t: number, from: number, n: number, o: SparkOptions = {}): void {
+export function sparks(c: C, t: number, from: number, n: number, o: SparkOptions = {}): void {
   const { ms = 900, speed = 150, gravity = 260, radius = 2.4, seed = 0, colors = [LIGHT, GOLD, HOT], streak } = o;
   const k = (t - from) / ms;
   if (k <= 0 || k >= 1) return;
@@ -173,7 +173,7 @@ function flash(c: C, t: number, from: number, ms: number, r: number, color: numb
 }
 
 // ─────────────────────────────────────── Simboli finali (uguali a badge.ts)
-function ring(c: C, k: number, color = LIGHT, r = RING, width = 3.44, light = 8): void {
+export function ring(c: C, k: number, color = LIGHT, r = RING, width = 3.44, light = 8): void {
   if (k <= 0) return;
   c.save();
   c.lineCap = 'round';
@@ -185,8 +185,11 @@ function ring(c: C, k: number, color = LIGHT, r = RING, width = 3.44, light = 8)
   c.stroke();
   c.restore();
 }
-function check(c: C, color: string): void {
+/** `k`: quanta spunta e' gia' disegnata. */
+export function check(c: C, color: string, k = 1): void {
+  if (k <= 0) return;
   c.save();
+  if (k < 1) c.setLineDash([48.7 * k, 48.7]);
   c.lineCap = c.lineJoin = 'round';
   c.lineWidth = 4.59;
   c.strokeStyle = color;

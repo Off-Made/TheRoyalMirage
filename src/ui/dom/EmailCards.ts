@@ -21,6 +21,7 @@ import { motionOff } from '../motion';
 import { fromCenter, handOff, type CodeHandoff } from './codeAnimation';
 import { playShow } from './cardShow';
 import { sandShow, slotShow, ticketShow, type CardShow } from '@/art/cardShows';
+import { chipShow } from '@/art/chipShow';
 
 interface CardOptions {
   badge: BadgeKind;
@@ -125,6 +126,7 @@ export function openEmailConfirmed(username: string | null, onPlay: () => void, 
 export function openGoogleWelcome(username: string, onPlay: () => void): void {
   card({
     badge: 'ok',
+    show: chipShow,
     titleKey: 'reg.g.doneTitle',
     lines: [span('conf.ok.lead'), el('span', {}, span('conf.ok.welcome'), ' ', el('b', { class: 'go-af__strong', text: `@${username}` }), '!')],
     action: { key: 'conf.play', onClick: () => (closeModal(), onPlay()) },

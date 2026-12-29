@@ -310,66 +310,96 @@ function keyOutline(c: C): void {
   for (const [x, y] of [[5, 22], [18, 22], [18, 28], [12, 28], [12, 32], [18, 32], [18, 39], [5, 39], [5, 42], [-5, 42]] as const) c.lineTo(x, y);
   c.closePath();
 }
+function keyBody(c: C): void {
+  keyOutline(c);
+  c.arc(0, -24, 7.5, 0, TAU, true);
+  c.fillStyle = ramp(c, -18, 0, 18, 0, HOT, LIGHT, GOLD, DEEP);
+  c.fill('evenodd');
+  c.lineWidth = 1.6;
+  c.strokeStyle = DEEP;
+  keyOutline(c);
+  c.stroke();
+  disc(c, 0, -24, 7.5);
+  c.stroke();
+  c.fillStyle = MID;
+  box(c, -8, -6, 16, 4.5, 2);
+  c.fill();
+  box(c, -7, 0.5, 14, 3.4, 1.7);
+  c.fill();
+  c.fillStyle = rgba(PALETTE.gold.hot, 0.85);
+  box(c, -3, 6, 2.2, 30, 1);
+  c.fill();
+}
+/** Bordo sfumato dell'oro che scorre, in strisce alte `STRIP`. */
+const STRIPS = 14;
+const STRIP = 1.5;
 /**
  * La chiave d'oro in un riquadro `ICON` x `ICON`, origine al centro. `trace`: quanto contorno
- * e' gia' disegnato; `fill`: quanto e' piena. L'icona `golden-key.webp` e' questa, piena.
+ * e' gia' disegnato; `fill`: quanto oro e' gia' sceso, dalla testa alla punta (Mirko, 29/12:
+ * tutto insieme era troppo di colpo). L'icona `golden-key.webp` e' questa, piena.
  */
 export function drawKey(c: C, trace = 1, fill = 1): void {
   keep(c, () => {
     c.rotate(-Math.PI / 4);
-    if (fill > 0)
+    if (fill >= 1) return keyBody(c);
+    const soft = STRIPS * STRIP;
+    const front = mix(-44, 44 + soft, fill); // fin qui e' arrivato
+    const downTo = (y: number, a: number) =>
       keep(c, () => {
-        c.globalAlpha *= fill;
-        keyOutline(c);
-        c.arc(0, -24, 7.5, 0, TAU, true);
-        c.fillStyle = ramp(c, -18, 0, 18, 0, HOT, LIGHT, GOLD, DEEP);
-        c.fill('evenodd');
-        c.lineWidth = 1.6;
-        c.strokeStyle = DEEP;
-        keyOutline(c);
-        c.stroke();
-        disc(c, 0, -24, 7.5);
-        c.stroke();
-        c.fillStyle = MID;
-        box(c, -8, -6, 16, 4.5, 2);
-        c.fill();
-        box(c, -7, 0.5, 14, 3.4, 1.7);
-        c.fill();
-        c.fillStyle = rgba(PALETTE.gold.hot, 0.85);
-        box(c, -3, 6, 2.2, 30, 1);
-        c.fill();
+        c.beginPath();
+        c.rect(-44, -60, 88, Math.max(0, y + 60));
+        c.clip();
+        c.globalAlpha *= a;
+        keyBody(c);
       });
-    if (fill < 1)
-      keep(c, () => {
-        const LENGTH = 260;
-        c.globalAlpha *= 1 - fill;
-        c.shadowColor = GOLD;
-        c.shadowBlur = 14;
-        c.strokeStyle = LIGHT;
-        c.lineWidth = 2.2;
-        c.lineCap = 'round';
-        c.setLineDash([LENGTH * trace, LENGTH]);
-        keyOutline(c);
-        c.stroke();
-        c.setLineDash([48 * trace, 48]);
-        disc(c, 0, -24, 7.5);
-        c.stroke();
-      });
+    // Il contorno di luce resta finche' l'oro non e' quasi in fondo.
+    keep(c, () => {
+      const LENGTH = 260;
+      c.globalAlpha *= 1 - seg(fill, 0.6, 1);
+      c.shadowColor = GOLD;
+      c.shadowBlur = 14;
+      c.strokeStyle = LIGHT;
+      c.lineWidth = 2.2;
+      c.lineCap = 'round';
+      c.setLineDash([LENGTH * trace, LENGTH]);
+      keyOutline(c);
+      c.stroke();
+      c.setLineDash([48 * trace, 48]);
+      disc(c, 0, -24, 7.5);
+      c.stroke();
+    });
+    if (fill <= 0) return;
+    // Una sopra l'altra, sempre un po' piu' corte: affiancate si vedrebbero le giunture.
+    for (let i = 0; i < STRIPS; i++) downTo(front - i * STRIP, 0.24);
+    downTo(front - soft, 1);
+    // La luce che precede l'oro.
+    keep(c, () => {
+      keyOutline(c);
+      c.clip();
+      const y = front - soft / 2;
+      const g = c.createLinearGradient(0, y - 12, 0, y + 12);
+      g.addColorStop(0, rgba(PALETTE.gold.hot, 0));
+      g.addColorStop(0.5, rgba(PALETTE.gold.hot, 0.75 * Math.sin(fill * Math.PI)));
+      g.addColorStop(1, rgba(PALETTE.gold.hot, 0));
+      c.fillStyle = g;
+      c.fillRect(-44, y - 12, 88, 24);
+    });
   });
 }
 
 export const keyShow: MailShow = {
-  rise: 900,
-  end: 1400,
+  rise: 1080,
+  end: 1760,
   draw(c, t, _W, _H, ix, iy) {
-    const full = seg(t, 760, 1000);
-    const glint = seg(t, 960, 1340);
-    const pop = 1 + 0.1 * Math.sin(seg(t, 760, 1060) * Math.PI);
-    halo(c, ix, iy + 8, 70, full * (1 - 0.65 * seg(t, 1050, 1400)));
+    const flow = seg(t, 640, 1360);
+    const full = flow * flow * (3 - 2 * flow);
+    const glint = seg(t, 1330, 1700);
+    const pop = 1 + 0.06 * Math.sin(seg(t, 1200, 1560) * Math.PI);
+    halo(c, ix, iy + 8, 70, full * (1 - 0.65 * seg(t, 1360, 1760)));
     keep(c, () => {
       c.translate(ix, iy);
       c.scale(pop, pop);
-      drawKey(c, inOut(seg(t, 40, 800)), full);
+      drawKey(c, inOut(seg(t, 40, 720)), full);
     });
     if (glint <= 0 || glint >= 1) return;
     keep(c, () => {
