@@ -98,6 +98,7 @@ function checkEmail(h: ForgotHandlers, identifier: string): void {
     verify: (code) => h.verify(identifier, code),
     // La finestra "Scegli una nuova password" la apre chi segue lo stato "recovery".
     // Intanto resta il cerchio con la spunta; se non arrivasse nessuno, non si resta bloccati li'.
+    arrive: 'key',
     celebrate: true,
     onOk: (from) => {
       if (!from) return;

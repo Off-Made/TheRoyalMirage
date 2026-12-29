@@ -300,7 +300,7 @@ function move(st: State): void {
 }
 
 export function openCheckEmail(email: string, h: RegisterHandlers): void {
-  step3({ ...emptyState(), email }, h);
+  step3({ ...emptyState(), email }, h, true);
 }
 
 function emptyState(): State {
@@ -737,7 +737,8 @@ function step2(st: State, h: RegisterHandlers): void {
 
 // ── Passaggio 3: conferma la tua email (bozza 05, D52, D58) ──────────────────────
 
-function step3(st: State, h: RegisterHandlers): void {
+/** `again`: l'email e' stata rimandata, il benvenuto si e' gia' visto. */
+function step3(st: State, h: RegisterHandlers, again = false): void {
   openCodeScreen({
     titleKey: 'reg.titleEmail',
     // L'email in grassetto; la frase del codice a capo.
@@ -755,6 +756,7 @@ function step3(st: State, h: RegisterHandlers): void {
     checkingKey: 'reg.code.checking',
     wrongKey: 'reg.code.wrong',
     verify: (code) => h.verifyCode(st.email, code),
+    arrive: again ? 'print' : 'letter',
     celebrate: true,
     onOk: (from) => h.onConfirmed(from),
     resend: () => h.resend(st.email),

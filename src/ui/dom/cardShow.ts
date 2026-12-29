@@ -48,6 +48,7 @@ export async function playShow(modal: HTMLElement, show: CardShow, ready: Promis
 
   const started = performance.now();
   let risen = false;
+  let still: Promise<unknown> = Promise.resolve();
   // Si vede sempre tutta (Mirko, 26/12): intanto Invio non preme il pulsante ancora nascosto.
   const hold = (e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -64,7 +65,8 @@ export async function playShow(modal: HTMLElement, show: CardShow, ready: Promis
     const gone = () => {
       canvas.remove();
       mark.classList.remove('is-waiting');
-      modal.classList.remove('is-code-anim');
+      const free = () => modal.classList.remove('is-code-anim');
+      still.then(free, free);
     };
     canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWAP_MS, fill: 'forwards' }).finished.then(gone, gone);
   };
@@ -76,7 +78,7 @@ export async function playShow(modal: HTMLElement, show: CardShow, ready: Promis
       risen = true;
       release();
       for (const n of rest) n.style.opacity = '';
-      bringIn(rest);
+      still = bringIn(rest);
     }
     if (t >= show.rise + RISE_MS) return finish();
     const up = inOut(Math.min(1, Math.max(0, (t - show.rise) / RISE_MS)));

@@ -1,0 +1,29 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { keyShow, letterShow, printShow } from '../src/art/mailShows';
+
+const read = (f: string) => readFileSync(`src/ui/dom/${f}.ts`, 'utf8');
+
+describe('arrivo della finestra del codice (3.18j)', () => {
+  it('il testo compare presto, e mai dopo la fine del disegno', () => {
+    for (const s of [letterShow, printShow, keyShow]) {
+      expect(s.rise).toBeLessThanOrEqual(2000);
+      expect(s.end).toBeGreaterThan(s.rise);
+    }
+  });
+  it('ogni strada ha la sua: busta, biglietto ristampato, chiave', () => {
+    expect(read('RegisterModal')).toContain("arrive: again ? 'print' : 'letter'");
+    expect(read('RegisterModal')).toContain('step3({ ...emptyState(), email }, h, true)');
+    expect(read('PasswordModals')).toContain("arrive: 'key'");
+    expect(existsSync('public/assets/icons/golden-key.webp')).toBe(true);
+  });
+  it('la finestra torna a scorrere solo quando le scritte sono ferme (P68)', () => {
+    expect(read('codeAnimation')).toMatch(/Promise\.all\(\[rise\.finished, still\]\)/);
+    expect(read('codeAnimation')).toMatch(/Promise\.all\(\[size\.finished, still\]\)/);
+    expect(read('cardShow')).toContain('still.then(free, free)');
+    expect(read('mailShow')).toContain('.then(free, free)');
+  });
+  it('con "Riduci il movimento" la finestra arriva ferma', () => {
+    expect(read('CodeScreen')).toContain('if (modal && !motionOff()) void playMail(');
+  });
+});

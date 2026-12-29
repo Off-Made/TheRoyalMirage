@@ -116,11 +116,16 @@ async function openRing(mark: HTMLElement): Promise<void> {
 export const othersOf = (modal: HTMLElement, mark: HTMLElement): HTMLElement[] =>
   [...modal.querySelectorAll<HTMLElement>('.go-modal__x'), ...[...mark.parentElement!.children].filter((n) => n !== mark)] as HTMLElement[];
 
-/** Il resto della card arriva dal basso, un pezzo dopo l'altro. */
-export function bringIn(rest: HTMLElement[]): void {
-  rest.forEach((n, i) =>
+/**
+ * Il resto della card arriva dal basso, un pezzo dopo l'altro. Si risolve quando e' tutto fermo:
+ * prima di allora la card non deve poter scorrere, senno' sul computer la barra compare per un
+ * attimo e sposta tutto di lato (P68).
+ */
+export function bringIn(rest: HTMLElement[]): Promise<unknown> {
+  const all = rest.map((n, i) =>
     n.animate([{ opacity: 0, transform: 'translateY(34px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160 + i * 60, easing: EASE, fill: 'backwards' })
   );
+  return Promise.all(all.map((a) => a.finished));
 }
 
 /** La fiche gira veloce, rallenta e si stringe in un punto (bozza 33 B). */
@@ -169,10 +174,10 @@ export async function fromCenter(modal: HTMLElement, ready: Promise<void>): Prom
   mark.classList.replace('go-badge--opening', 'go-badge--drawn');
   mark.style.transform = '';
   for (const n of rest) n.style.opacity = '';
-  bringIn(rest);
+  const still = bringIn(rest);
   const rise = mark.animate([{ transform: center }, { transform: 'none' }], { duration: 560, easing: EASE });
   const end = () => modal.classList.remove('is-code-anim');
-  rise.finished.then(end, end);
+  Promise.all([rise.finished, still]).then(end, end);
 }
 
 /**
@@ -193,9 +198,9 @@ export function handOff(modal: HTMLElement, from: CodeHandoff): void {
   const dy = from.panel.height / 2 - (m.top + m.height / 2 - to.top);
   mark.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], o);
   const size = modal.animate([{ width: `${from.panel.width}px`, height: `${from.panel.height}px` }, { width: `${to.width}px`, height: `${to.height}px` }], o);
-  bringIn(othersOf(modal, mark));
+  const still = bringIn(othersOf(modal, mark));
   const end = () => modal.classList.remove('is-code-anim');
-  size.finished.then(end, end);
+  Promise.all([size.finished, still]).then(end, end);
 }
 
 /**

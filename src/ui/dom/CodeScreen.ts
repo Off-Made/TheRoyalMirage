@@ -17,7 +17,9 @@ import { toast } from './Toasts';
 import { cleanCode } from '@/cloud/emailLink';
 import { setBusy, setIdle } from './busy';
 import { greenBoxes, codeToCheck, type CodeHandoff } from './codeAnimation';
+import { playMail } from './mailShow';
 import { motionOff } from '../motion';
+import { keyShow, letterShow, printShow, type MailShow } from '@/art/mailShows';
 
 export const CODE_LENGTH = 8;
 
@@ -36,6 +38,8 @@ export interface CodeScreenOptions {
    * l'animazione resta aperta e la card nuova ne prende il posto.
    */
   onOk: (from: CodeHandoff | null) => void;
+  /** Come arriva la finestra (3.18j): con la chiave, l'icona e' la chiave. */
+  arrive: 'letter' | 'print' | 'key';
   /** Dopo le caselle verdi, l'animazione fino alla spunta (D78). */
   celebrate?: boolean;
   resend: () => Promise<boolean>;
@@ -49,6 +53,8 @@ const ERRORS: Record<Exclude<CodeResult, 'ok' | 'wrong'>, TranslationKey> = {
   too_many: 'reg.err.tooMany',
   unavailable: 'reg.err.unavailable',
 };
+
+const SHOWS: Record<CodeScreenOptions['arrive'], MailShow> = { letter: letterShow, print: printShow, key: keyShow };
 
 let settling: Promise<CodeHandoff | null> = Promise.resolve(null);
 
@@ -188,9 +194,13 @@ export function openCodeScreen(o: CodeScreenOptions): void {
     await o.onBack();
   });
 
+  const icon = el('img', {
+    class: 'go-af__mail',
+    attrs: { src: `/assets/icons/${o.arrive === 'key' ? 'golden-key' : 'admission-tickets'}.webp`, alt: '', 'aria-hidden': true, width: 88, height: 88 },
+  }) as HTMLImageElement;
   const body = div(
     'go-af go-af--center',
-    el('img', { class: 'go-af__mail', attrs: { src: '/assets/icons/admission-tickets.webp', alt: '', 'aria-hidden': true, width: 88, height: 88 } }),
+    icon,
     o.lead,
     row,
     error,
@@ -201,6 +211,8 @@ export function openCodeScreen(o: CodeScreenOptions): void {
   tick();
   refresh();
   showModal({ titleKey: o.titleKey, body, footer: div('go-af__nofoot'), width: 520, dismissable: false, onClose: () => window.clearTimeout(timer) });
-  body.closest('.go-modal')?.classList.add('go-account-modal');
-  boxes[0]!.focus();
+  const modal = body.closest<HTMLElement>('.go-modal');
+  modal?.classList.add('go-account-modal');
+  boxes[0]!.focus({ preventScroll: true });
+  if (modal && !motionOff()) void playMail(modal, icon, SHOWS[o.arrive]);
 }

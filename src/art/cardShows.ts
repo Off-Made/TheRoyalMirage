@@ -44,14 +44,14 @@ const DARK = css(PALETTE.plum.abyss);
 
 // ─────────────────────────────────────── Tempo
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const outCubic = (k: number) => 1 - (1 - k) ** 3;
-const inCubic = (k: number) => k ** 3;
-const inOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
-const outBack = (k: number) => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;
+export const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+export const outCubic = (k: number) => 1 - (1 - k) ** 3;
+export const inCubic = (k: number) => k ** 3;
+export const inOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
+export const outBack = (k: number) => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;
 /** Caso "finto", uguale ogni volta: l'animazione e' sempre la stessa. */
-const rnd = (i: number) => {
+export const rnd = (i: number) => {
   const x = Math.sin(i * 127.1 + 11.7) * 43758.5453;
   return x - Math.floor(x);
 };
@@ -92,7 +92,7 @@ const noGlow = (c: C) => {
   c.shadowBlur = 0;
 };
 /** `roundRect` manca nei Safari piu' vecchi. */
-function box(c: C, x: number, y: number, w: number, h: number, r: number): void {
+export function box(c: C, x: number, y: number, w: number, h: number, r: number): void {
   c.beginPath();
   c.moveTo(x + r, y);
   c.arcTo(x + w, y, x + w, y + h, r);
