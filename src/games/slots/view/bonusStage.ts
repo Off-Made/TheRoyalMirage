@@ -48,6 +48,13 @@ export interface BonusStage {
   auto(): boolean;
   reducedMotion(): boolean;
   disposed(): boolean;
+  /** Mette un pannello accanto alla macchina; al telefono lo stringe se serve. */
+  placeSide(view: Container, width: number, y: number): void;
+  /**
+   * Lo spazio vero dello schermo, nelle misure del mondo: bordo alto, sotto i
+   * pulsanti in alto, e sopra il messaggio dell'HUD. I bonus ci stanno dentro.
+   */
+  area(): { top: number; underButtons: number; bottom: number };
   shake(amp: number, dur: number): void;
   titleCard(text: string, sub: string, tint: number, hold: number): Promise<void>;
   /**

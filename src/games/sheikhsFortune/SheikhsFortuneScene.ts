@@ -108,6 +108,11 @@ export class SheikhsFortuneScene extends SlotScene {
     });
   }
 
+  protected override leftEdge(): number {
+    return this.jackpotsX;
+  }
+  private jackpotsX = 0;
+
   /** Colonna dei jackpot a sinistra della macchina. */
   protected afterBuild(): void {
     const plaqueW = 250;
@@ -136,6 +141,7 @@ export class SheikhsFortuneScene extends SlotScene {
     });
     const colH = 30 + list.length * (plaqueH + gapY) - gapY;
     const x = Math.max(24, this.ox - this.geo.pad - 40 - plaqueW);
+    this.jackpotsX = x;
     col.position.set(x, this.oy + (this.m.rows * this.geo.cellH - colH) / 2 + 10);
     this.world.addChild(col);
     this.refreshJackpots();

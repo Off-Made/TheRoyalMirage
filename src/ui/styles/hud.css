@@ -96,6 +96,11 @@
 .go-hud--marquee .go-hud__title {
   visibility: hidden;
 }
+/* Slot col telefono in orizzontale: l'insegna sale fra i pulsanti, e la
+   sfumatura scura la coprirebbe. */
+.is-compact:not(.is-portrait) .go-hud--marquee .go-hud__top::before {
+  opacity: 0;
+}
 
 /* ══════════════════════════════════════════════════════ CONSOLE */
 .go-hud__bar {

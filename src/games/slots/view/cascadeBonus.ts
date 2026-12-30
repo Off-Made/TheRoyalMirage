@@ -14,8 +14,6 @@
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { gsap } from 'gsap';
-import { DESIGN_WIDTH } from '@/core/App';
-import { HUD_TOP } from '@/games/common/GameHud';
 import { PALETTE } from '@/art/palette';
 import { makeText } from '@/games/common/text';
 import { formatMoney } from '@/state/wallet';
@@ -43,11 +41,7 @@ export async function playCascade(st: BonusStage, rule: CascadeRule, o: CascadeO
 
   // ── Pannello laterale.
   const panel = sidePanel([ss('cascadeSpins'), ss('cascadeMult'), ss('cascadeWin')]);
-  const px = st.ox + w + st.geo.pad + 40;
-  if (px + 300 > DESIGN_WIDTH - 20) {
-    panel.view.position.set(DESIGN_WIDTH - 300 * 0.8 - 24, HUD_TOP + 10);
-    panel.view.scale.set(0.8);
-  } else panel.view.position.set(px, st.oy + 20);
+  st.placeSide(panel.view, 300, st.oy + 20);
   panel.set(0, String(o.spins));
   panel.set(1, `×${o.steps[0]?.multiplier ?? rule.ladder[0]}`);
   panel.set(2, formatMoney(0));

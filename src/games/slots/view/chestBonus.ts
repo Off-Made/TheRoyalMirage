@@ -77,7 +77,11 @@ export async function playChests(st: BonusStage, o: ChestOutcome, bet: number): 
   const fullH = h + st.geo.pad * 2 + FRAME_CREST;
   const scaleTo = 0.5;
   const home = { x: st.machine.x, y: st.machine.y };
-  const upY = HUD_TOP - 16 + (fullH * scaleTo) / 2 + FRAME_CREST * scaleTo * 0.5;
+  // Mai con l'insegna fuori dallo schermo (al telefono la slot e' piu' grande).
+  const upY = Math.max(
+    HUD_TOP - 16 + (fullH * scaleTo) / 2 + FRAME_CREST * scaleTo * 0.5,
+    st.area().top + scaleTo * (h / 2 + st.geo.pad + FRAME_CREST)
+  );
   await new Promise<void>((res) =>
     gsap.to(st.machine, { y: upY, duration: T(0.55) || 0.01, ease: 'power3.inOut', onComplete: () => res() })
   );
@@ -94,7 +98,7 @@ export async function playChests(st: BonusStage, o: ChestOutcome, bet: number): 
   const rowW = 5 * CW + 4 * gapX;
   const x0 = (DESIGN_WIDTH - rowW) / 2 + CW / 2;
   // Sopra il pulsante APRI, che a sua volta sta sopra il messaggio dell'HUD.
-  const rowY = HUD_BOTTOM - 250 - CH / 2;
+  const rowY = Math.min(HUD_BOTTOM - 250, st.area().bottom - 54 - 82) - CH / 2;
   const chests = Array.from({ length: 5 }, (_, i) => {
     const c = new Container();
     c.position.set(x0 + i * (CW + gapX), rowY);

@@ -12,6 +12,7 @@
  */
 
 import { PALETTE, css, rgba } from './palette';
+import { glowScale } from './textureCache';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -97,7 +98,7 @@ export function gemFill(
 /** Alone luminoso attorno al tracciato successivo. Ricordati di resettarlo. */
 export function setGlow(ctx: Ctx, color: number, blur: number, alpha = 0.9): void {
   ctx.shadowColor = rgba(color, alpha);
-  ctx.shadowBlur = blur;
+  ctx.shadowBlur = blur * glowScale();
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
 }

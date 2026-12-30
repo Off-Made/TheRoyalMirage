@@ -19,7 +19,7 @@
 
 import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 import { gsap } from 'gsap';
-import { DESIGN_WIDTH, game } from '@/core/App';
+import { DESIGN_WIDTH, game, type Viewport } from '@/core/App';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
 import { HUD_BOTTOM, HUD_TOP } from '@/games/common/GameHud';
 import { makeText } from '@/games/common/text';
@@ -29,7 +29,7 @@ import { PALETTE, PAYLINE_COLORS, rgba } from '@/art/palette';
 import { preloadImages } from '@/art/images';
 import { t as tr, getLanguage } from '@/i18n';
 import { gameById } from '@/games/registry';
-import { bake } from '@/art/textureCache';
+import { bake, setSceneDensity } from '@/art/textureCache';
 import { wallet, settings, actions, store } from '@/state/store';
 import { demoCriterion, demoRound } from '../demo';
 import { formatMoney } from '@/state/wallet';
@@ -55,6 +55,7 @@ import {
 } from '@/games/common/rulesLayout';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
 import { wait, type BonusStage } from './bonusStage';
+import { SharpKeeper, artDensity, fitMachine, fitSide } from './fit';
 import { playWheel } from './wheelBonus';
 import { playCascade } from './cascadeBonus';
 import { playChests } from './chestBonus';
@@ -110,6 +111,9 @@ export interface SlotTheme {
 }
 
 const LINE_COLORS = PAYLINE_COLORS;
+
+/** Quanto occupa il messaggio dell'HUD sopra la plancia, sul telefono (px dello schermo). */
+const MSG_PX = 36;
 
 /**
  * Tempi del giro, in secondi, contando dal click all'ultimo rullo fermo:
@@ -213,6 +217,26 @@ export class SlotScene extends GameScene {
     this.backdropEnv = 'strip';
   }
 
+  /** Uno per tutta la visita: se il telefono non ce la fa, non si riprova a ogni slot. */
+  private static readonly sharp = new SharpKeeper();
+  /** Definizione da cambiare appena i rulli sono fermi. */
+  private sharpNext: boolean | null = null;
+
+  /** Disegni e tela alla misura vera dello schermo, prima di preparare qualunque cosa (P74). */
+  private sharpen(): void {
+    const vp = game.viewport;
+    game.setSharp(SlotScene.sharp.state !== 'lowered');
+    setSceneDensity(
+      artDensity({
+        screenW: window.screen.width,
+        screenH: window.screen.height,
+        scale: vp.scale,
+        dpr: game.app.renderer.resolution,
+        compact: vp.compact,
+      })
+    );
+  }
+
   protected async preload(): Promise<void> {
     if (this.theme.images?.length) await preloadImages(this.theme.images);
   }
@@ -282,7 +306,7 @@ export class SlotScene extends GameScene {
     this.lineLayer.blendMode = 'add';
     this.overlayLayer.addChild(this.highlight, this.lineLayer, this.coinLabels);
 
-    this.buildFreePanel(w);
+    this.buildFreePanel();
 
     this.machine.addChild(halo, this.back, this.backFree, this.reelLayer, this.overlayLayer, this.frame);
     // Perno al centro della finestra: le posizioni dei figli non cambiano.
@@ -303,14 +327,90 @@ export class SlotScene extends GameScene {
     this.afterBuild();
   }
 
+  // ═══════════════════════════════════════════════ TELEFONO
+
+  /** Punto piu' a sinistra occupato dalla scena (la colonna dei jackpot, se c'e'). */
+  protected leftEdge(): number {
+    return this.ox - this.geo.pad;
+  }
+
+  /** Pannelli accanto alla macchina, da rimettere a posto se lo schermo cambia. */
+  private sides: { view: Container; width: number; y: number }[] = [];
+
+  /**
+   * In orizzontale sul telefono la macchina prende tutta l'altezza che c'e':
+   * l'insegna sale fra i pulsanti in alto invece di fermarsi sotto la barra.
+   */
+  protected override fitWorld(vp: Viewport): void {
+    if (!vp.compact || vp.portrait || !this.hud) {
+      super.fitWorld(vp);
+    } else {
+      const { w, h } = windowSize(this.geo);
+      const pad = this.geo.pad;
+      const c = this.hud.corners();
+      const sr = game.screenRect;
+      const centerX = sr.x + sr.width / 2;
+      const width = w + pad * 2;
+      // Con l'RTP acceso (la scritta si allunga giocando) l'insegna resta sotto.
+      const rtp = this.rtpEl !== null && !this.rtpEl.hidden;
+      const p = fitMachine(
+        {
+          top: this.oy - pad - FRAME_CREST,
+          width,
+          height: h + pad * 2 + FRAME_CREST,
+          crest: FRAME_CREST,
+          crestWidth: Math.min(width * 0.62, 640),
+          left: this.leftEdge(),
+          right: this.ox + w + pad,
+        },
+        {
+          centerX,
+          top: sr.y,
+          bottom: this.hud.band().bottom,
+          left: c.barLeft,
+          right: c.barRight,
+          buttonsLeft: c.left,
+          buttonsRight: rtp ? centerX : c.right,
+          buttonsBottom: c.bottom,
+          px: 1 / vp.scale,
+        }
+      );
+      this.placeWorld(p.k, p.x, p.y);
+    }
+    this.sides = this.sides.filter((s) => !s.view.destroyed);
+    for (const s of this.sides) this.layoutSide(s.view, s.width, s.y);
+  }
+
+  protected placeSide(view: Container, width: number, y: number): void {
+    this.sides.push({ view, width, y });
+    this.layoutSide(view, width, y);
+  }
+
+  private layoutSide(view: Container, width: number, y: number): void {
+    const frameRight = this.ox + windowSize(this.geo).w + this.geo.pad;
+    const vp = game.viewport;
+    if (vp.compact && !vp.portrait && this.hud) {
+      const edge = (this.hud.corners().barRight - this.world.x) / this.world.scale.x;
+      const p = fitSide(frameRight, edge, width);
+      view.scale.set(p.scale);
+      view.position.set(p.x, y);
+    } else if (frameRight + 40 + width > DESIGN_WIDTH - 20) {
+      // Finestra troppo larga per il pannello laterale: va sopra la cresta.
+      view.scale.set(0.8);
+      view.position.set(DESIGN_WIDTH - width * 0.8 - 24, HUD_TOP + 10);
+    } else {
+      view.scale.set(1);
+      view.position.set(frameRight + 40, y);
+    }
+  }
+
   /** Estensione per le sottoclassi (contatori jackpot, ecc.). */
   protected afterBuild(): void {}
 
-  private buildFreePanel(w: number): void {
+  private buildFreePanel(): void {
     const p = this.fsPanel;
     p.visible = false;
     const panelW = 300;
-    const x = this.ox + w + this.geo.pad + 40;
     const bg = new Graphics()
       .roundRect(0, 0, panelW, 300, 24)
       .fill({ color: PALETTE.plum.raised, alpha: 0.92 })
@@ -326,16 +426,11 @@ export class SlotScene extends GameScene {
     wl.position.set(panelW / 2, 236);
     this.fsWin.position.set(panelW / 2, 270);
     p.addChild(title, this.fsCount, ml, this.fsMult, wl, this.fsWin);
-    // Se la finestra e' troppo larga per il pannello laterale, va sopra la cresta.
-    if (x + panelW > DESIGN_WIDTH - 20) {
-      p.position.set(DESIGN_WIDTH - panelW - 24, HUD_TOP + 10);
-      p.scale.set(0.8);
-    } else {
-      p.position.set(x, this.oy + 40);
-    }
+    this.placeSide(p, panelW, this.oy + 40);
   }
 
   async enter(): Promise<void> {
+    this.sharpen();
     await super.enter();
     // Controlli extra nell'HUD: auto e turbo.
     this.autoBtn = button(ss('auto'), { variant: 'secondary', size: 'sm', onClick: () => this.toggleAuto() });
@@ -355,6 +450,7 @@ export class SlotScene extends GameScene {
       if (settings().showSlotRtp === shown) return;
       shown = settings().showSlotRtp;
       this.updateRtp();
+      this.fitWorld(game.viewport);
     });
     // Il nome del gioco sta gia' sull'insegna del cabinet: in alto sarebbe un doppione.
     this.hud.root.classList.add('go-hud--marquee');
@@ -558,6 +654,18 @@ export class SlotScene extends GameScene {
       auto: () => self.auto,
       reducedMotion: () => settings().reducedMotion,
       disposed: () => self.disposed,
+      area: () => {
+        const vp = game.viewport;
+        const px = 1 / vp.scale;
+        const toWorld = (y: number) => (y - self.world.y) / self.world.scale.y;
+        const compact = vp.compact && !vp.portrait;
+        return {
+          top: toWorld(game.screenRect.y + 5 * px),
+          underButtons: compact ? toWorld(self.hud.corners().bottom + 8 * px) : HUD_TOP,
+          bottom: compact ? toWorld(self.hud.band().bottom - MSG_PX * px) : HUD_BOTTOM - 64,
+        };
+      },
+      placeSide: (view, width, y) => self.placeSide(view, width, y),
       shake: (a, d) => self.shake(a, d),
       titleCard: (t, s, tint, hold) => self.titleCard(t, s, tint, hold),
       waitPress: (label, enabled) => self.waitBonusPress(label, enabled),
@@ -1211,10 +1319,7 @@ export class SlotScene extends GameScene {
     // ── Contatore dei respin: tre "pip" che si spengono e si riaccendono.
     const panel = new Container();
     const panelW = 260;
-    const { w } = windowSize(this.geo);
-    const px = this.ox + w + this.geo.pad + 40;
-    if (px + panelW > DESIGN_WIDTH - 20) panel.position.set(DESIGN_WIDTH - panelW - 24, HUD_TOP + 10);
-    else panel.position.set(px, this.oy + 40);
+    this.placeSide(panel, panelW, this.oy + 40);
     panel.addChild(
       new Graphics()
         .roundRect(0, 0, panelW, 230, 24)
@@ -1504,6 +1609,7 @@ export class SlotScene extends GameScene {
 
   protected tick(dt: number): void {
     for (const r of this.reels) r.update(dt);
+    this.watchSharpness();
 
     // A riposo, le combinazioni vincenti scorrono una alla volta.
     if (this.phase === 'idle' && this.idleWins.length > 1) {
@@ -1515,6 +1621,23 @@ export class SlotScene extends GameScene {
         this.drawWins([w], true);
         this.hud.message(this.winText(w), 'win');
       }
+    }
+  }
+
+  private lastFrame = 0;
+
+  /** Solo sul telefono a definizione piena: se i rulli scattano, si torna a quella normale. */
+  private watchSharpness(): void {
+    const now = performance.now();
+    const dt = (now - this.lastFrame) / 1000;
+    this.lastFrame = now;
+    if (!game.viewport.compact || window.devicePixelRatio <= 2) return;
+    if (this.phase === 'spinning') {
+      const change = SlotScene.sharp.frame(dt);
+      if (change) this.sharpNext = change === 'restore';
+    } else if (this.phase === 'idle' && this.sharpNext !== null) {
+      game.setSharp(this.sharpNext);
+      this.sharpNext = null;
     }
   }
 
@@ -1656,6 +1779,8 @@ export class SlotScene extends GameScene {
     this.stopAuto();
     this.hideWildColumns();
     for (const r of this.reels) gsap.killTweensOf(r);
+    setSceneDensity(null);
+    game.setSharp(false);
     super.dispose();
   }
 }

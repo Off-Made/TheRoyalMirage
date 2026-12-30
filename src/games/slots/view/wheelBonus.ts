@@ -13,7 +13,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { gsap } from 'gsap';
 import { DESIGN_WIDTH } from '@/core/App';
-import { HUD_BOTTOM, HUD_TOP } from '@/games/common/GameHud';
+import { HUD_TOP } from '@/games/common/GameHud';
 import { bake } from '@/art/textureCache';
 import { PALETTE } from '@/art/palette';
 import {
@@ -138,16 +138,18 @@ export async function playWheel(st: BonusStage, rule: WheelRule, o: WheelOutcome
   const btnH = 88;
   // La ruota e' un po' piu' piccola della finestra della slot: sotto deve
   // restare posto per il pulsante GIRA! e per il messaggio dell'HUD.
-  const WS = 0.97;
-  const cy = HUD_TOP + 6 + (RIM * WS) / 2;
+  const area = st.area();
+  const top = Math.max(HUD_TOP + 6, area.top);
+  const WS = Math.min(0.97, (area.bottom - top - btnH - 12) / RIM);
+  const cy = top + (RIM * WS) / 2;
   const cx = DESIGN_WIDTH / 2;
   group.position.set(cx, cy);
   group.scale.set(0, 0.97 * WS);
   const button = bonusButton(ss('wheelSpin'), () => st.press(), 340, btnH + 8);
-  button.view.position.set(cx, Math.min(HUD_BOTTOM - btnH / 2 - 64, cy + (RIM * WS) / 2 + 12 + btnH / 2));
+  button.view.position.set(cx, Math.min(area.bottom - btnH / 2, cy + (RIM * WS) / 2 + 12 + btnH / 2));
   button.view.alpha = 0;
   const panel = sidePanel([ss('wheelSpinsLeft'), ss('wheelTotal'), ss('wheelWin')]);
-  panel.view.position.set(cx + (RIM * WS) / 2 + 60, HUD_TOP + 70);
+  panel.view.position.set(cx + (RIM * WS) / 2 + 60, Math.max(HUD_TOP + 70, area.underButtons));
   panel.view.alpha = 0;
   panel.set(0, String(rule.spins));
   // Finche' non esce un moltiplicatore la vincita e' zero.

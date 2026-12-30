@@ -11,7 +11,7 @@
  * frame crolla a una singola draw call in batch.
  */
 
-import { CanvasSource, Texture } from 'pixi.js';
+import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import type { Ctx } from './materials';
 
 /** Funzione che dipinge un'icona dentro un canvas `size x size` (o w x h). */
@@ -29,6 +29,39 @@ export function setBakeResolution(r: number): void {
 export function getBakeResolution(): number {
   return bakeResolution;
 }
+
+/**
+ * Densita' decisa dalla scena in corso, al posto di quella della qualita'.
+ *
+ * La scheda grafica rimpicciolisce un disegno leggendo solo i 4 punti vicini:
+ * preparato a 2x e mostrato a un terzo, ne salta la maggior parte e le scritte
+ * si sgranano (P74). Le slot chiedono la misura a cui si vedranno davvero
+ * (`artDensity`). `null` = si torna alla densita' della qualita' scelta.
+ */
+let sceneDensity: number | null = null;
+
+export function setSceneDensity(d: number | null): void {
+  sceneDensity = d;
+}
+
+export function getSceneDensity(): number | null {
+  return sceneDensity;
+}
+
+/** Quanto allargare gli aloni del disegno in corso (vedi `glowScale`). */
+let glowK = 1;
+
+/**
+ * `shadowBlur` e' in pixel del canvas e ignora `ctx.scale`: cambiando densita'
+ * gli aloni diventerebbero piu' larghi o piu' stretti. Con questo fattore
+ * restano com'erano alla densita' della qualita' scelta.
+ */
+export function glowScale(): number {
+  return glowK;
+}
+
+/** Densita' di ogni disegno in cache: uno troppo lontano da quella chiesta si rifa'. */
+const densities = new WeakMap<Texture, number>();
 
 /**
  * Cuoce una funzione di disegno in una Texture, con cache per chiave.
@@ -49,15 +82,30 @@ export interface BakeOptions {
 }
 
 export function bake(key: string, w: number, h: number, draw: DrawFn, opts: BakeOptions = {}): Texture {
-  const cached = cache.get(key);
-  if (cached) return cached;
-
+  // Gli sfondi (`env/`) sono sfocati e condivisi col menu: restano com'erano.
+  const scene = key.startsWith('env/') ? null : sceneDensity;
   // Mai sopra la risoluzione globale: se l'utente ha scelto la qualita'
   // bassa, un livello non deve poterla scavalcare.
-  const res = Math.min(bakeResolution, opts.res ?? bakeResolution);
+  const base = Math.min(bakeResolution, opts.res ?? bakeResolution);
+  const res = scene === null ? base : Math.min(scene, opts.res ?? scene);
+
+  const cached = cache.get(key);
+  if (cached) {
+    // Preparato per un altro schermo o un altro gioco: si rifa' solo se si
+    // vedrebbe. Il vecchio non si distrugge, qualcuno potrebbe averlo ancora.
+    const ratio = (densities.get(cached) ?? res) / res;
+    if (scene === null || (ratio > 0.77 && ratio < 1.3)) return cached;
+  }
+
+  // Con una densita' in ottavi il canvas si allunga fino al multiplo di 8: i
+  // pixel tornano interi. Se non tornassero, Pixi ridimensionerebbe il canvas,
+  // e ridimensionarlo lo cancella.
+  const whole = Number.isInteger(res);
+  const lw = whole ? w : Math.ceil(w / 8) * 8;
+  const lh = whole ? h : Math.ceil(h / 8) * 8;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.ceil(w * res));
-  canvas.height = Math.max(1, Math.ceil(h * res));
+  canvas.width = Math.max(1, Math.ceil(lw * res));
+  canvas.height = Math.max(1, Math.ceil(lh * res));
 
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas2D non disponibile: impossibile generare le texture.');
@@ -65,7 +113,13 @@ export function bake(key: string, w: number, h: number, draw: DrawFn, opts: Bake
   ctx.scale(res, res);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  draw(ctx, w, h);
+  if (scene !== null) ctx.imageSmoothingQuality = 'high';
+  glowK = res / base;
+  try {
+    draw(ctx, w, h);
+  } finally {
+    glowK = 1;
+  }
 
   // ATTENZIONE: la risoluzione va dichiarata alla CREAZIONE della sorgente.
   // `Texture.from(canvas)` assume resolution 1 e calcola subito frame/orig in
@@ -74,14 +128,15 @@ export function bake(key: string, w: number, h: number, draw: DrawFn, opts: Bake
   // insieme a resolution, Pixi sa che il canvas e' a densita' doppia.
   const source = new CanvasSource({
     resource: canvas,
-    width: w,
-    height: h,
+    width: lw,
+    height: lh,
     resolution: res,
     scaleMode: 'linear',
     antialias: true,
     autoDensity: false,
   });
-  const texture = new Texture({ source });
+  const texture = whole ? new Texture({ source }) : new Texture({ source, frame: new Rectangle(0, 0, w, h) });
+  densities.set(texture, res);
   cache.set(key, texture);
   return texture;
 }

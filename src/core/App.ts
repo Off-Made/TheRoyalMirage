@@ -151,6 +151,19 @@ class GameApp {
     this.app.stage.filterArea = new Rectangle(0, 0, this.viewport.screenWidth, this.viewport.screenHeight);
   }
 
+  /**
+   * Definizione piena sul telefono: 3 pixel per punto invece di 2, quanti ne ha
+   * lo schermo. La chiedono le slot, che al telefono sono piccole e piene di
+   * dettagli (P74); altrove il tetto resta 2.
+   */
+  setSharp(on: boolean): void {
+    if (!this.initialized) return;
+    const res = Math.min(window.devicePixelRatio || 1, on && this.viewport.compact ? 3 : 2);
+    const r = this.app.renderer;
+    if (Math.abs(r.resolution - res) < 0.01) return;
+    r.resize(r.screen.width, r.screen.height, res);
+  }
+
   /** Il gioco grande quanto la finestra, anche se il browser non ha avvisato. */
   syncSize(): void {
     // Con la pagina ingrandita a due dita la finestra "misura" meno: non e' un cambio vero.

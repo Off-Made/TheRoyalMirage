@@ -265,7 +265,7 @@ export abstract class GameScene extends Scene {
    * libera: nessun gioco deve conoscere le misure dell'HUD.
    * Mai ingrandito oltre 1: la composizione di ogni gioco e' pensata a quella scala.
    */
-  private fitWorld(vp: Viewport): void {
+  protected fitWorld(vp: Viewport): void {
     let k = 1;
     let x = 0;
     let y = 0;
@@ -276,6 +276,10 @@ export abstract class GameScene extends Scene {
       x = (DESIGN_WIDTH * (1 - k)) / 2;
       y = (band.top + band.bottom) / 2 - (k * (HUD_TOP + HUD_BOTTOM)) / 2;
     }
+    this.placeWorld(k, x, y);
+  }
+
+  protected placeWorld(k: number, x: number, y: number): void {
     this.worldBase = { x, y };
     this.world.scale.set(k);
     this.world.position.set(x, y);

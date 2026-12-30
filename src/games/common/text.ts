@@ -20,6 +20,7 @@
 import { FillGradient, Text, TextStyle, type TextStyleOptions } from 'pixi.js';
 import { FONT_STACK } from '@/core/fonts';
 import { PALETTE } from '@/art/palette';
+import { getSceneDensity } from '@/art/textureCache';
 
 /** Gradiente oro verticale, condiviso: un FillGradient costruisce una texture. */
 let goldGradient: FillGradient | null = null;
@@ -122,5 +123,8 @@ export function textStyle(kind: TextPreset, size: number, extra: Partial<TextSty
 export function makeText(text: string, kind: TextPreset, size: number, extra: Partial<TextStyleOptions> = {}): Text {
   const t = new Text({ text, style: textStyle(kind, size, extra) });
   t.anchor.set(0.5);
+  // Nelle slot il testo si prepara alla misura a cui si vede, come i disegni (P74).
+  const density = getSceneDensity();
+  if (density !== null) t.resolution = density;
   return t;
 }

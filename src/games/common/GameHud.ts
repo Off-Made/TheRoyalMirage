@@ -422,6 +422,21 @@ export class GameHud {
     };
   }
 
+  /** I pulsanti in alto e i bordi della plancia, in px di design (per `fitMachine`). */
+  corners(): { left: number; right: number; bottom: number; barLeft: number; barRight: number } {
+    const top = this.root.querySelector<HTMLElement>('.go-hud__top')!;
+    const exit = this.root.querySelector<HTMLElement>('.go-hud__exit')!;
+    const right = this.root.querySelector<HTMLElement>('.go-hud__top-right')!;
+    const bar = this.root.querySelector<HTMLElement>('.go-hud__bar')!;
+    return {
+      left: top.offsetLeft + exit.offsetLeft + exit.offsetWidth,
+      right: top.offsetLeft + right.offsetLeft,
+      bottom: top.offsetTop + exit.offsetTop + exit.offsetHeight,
+      barLeft: bar.offsetLeft,
+      barRight: bar.offsetLeft + bar.offsetWidth,
+    };
+  }
+
   destroy(): void {
     this.unsub();
     window.removeEventListener('keydown', this.onKey);
