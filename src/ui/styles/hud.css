@@ -600,6 +600,11 @@
 .is-compact .go-hud__top-extra {
   gap: calc(6 * var(--vp-u));
 }
+/* Icone in alto tutte della stessa grandezza, con o senza scritta accanto. */
+.is-compact .go-hud__top .go-btn__icon svg {
+  width: calc(16 * var(--vp-u));
+  height: calc(16 * var(--vp-u));
+}
 /* I comandi del tavolo in alto (Ripeti, Annulla, Cancella) restano solo
    icona, se ne hanno una: il nome resta per i lettori di schermo. */
 .is-compact .go-hud__top-extra .go-btn:has(.go-btn__icon) .go-btn__label {

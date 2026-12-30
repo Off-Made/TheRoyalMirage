@@ -428,9 +428,15 @@ export class GameHud {
     const exit = this.root.querySelector<HTMLElement>('.go-hud__exit')!;
     const right = this.root.querySelector<HTMLElement>('.go-hud__top-right')!;
     const bar = this.root.querySelector<HTMLElement>('.go-hud__bar')!;
+    // Il primo pulsante a destra, non la sua cella: sugli schermi stretti i
+    // pulsanti sporgono dalla cella verso il centro.
+    const box = this.root.getBoundingClientRect();
+    const k = box.width / this.root.offsetWidth || 1;
+    const first = [...right.querySelectorAll('.go-btn')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+    const cell = top.offsetLeft + right.offsetLeft;
     return {
       left: top.offsetLeft + exit.offsetLeft + exit.offsetWidth,
-      right: top.offsetLeft + right.offsetLeft,
+      right: Math.min(cell, ...first.map((r) => (r.left - box.left) / k)),
       bottom: top.offsetTop + exit.offsetTop + exit.offsetHeight,
       barLeft: bar.offsetLeft,
       barRight: bar.offsetLeft + bar.offsetWidth,

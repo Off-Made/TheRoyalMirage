@@ -127,6 +127,21 @@ export class WinPresenter extends Container {
     }, 1400);
   }
 
+  /**
+   * Festa senza cartello, per i giochi che mostrano gia' la vincita da soli
+   * (roulette): suono, scintille e, se la vincita e' grande, monete.
+   */
+  celebrate(payout: number, bet: number, x: number, y: number): void {
+    if (payout <= 0) return;
+    const tier = classifyWin(payout, bet);
+    const idx = TIER_INDEX[tier];
+    sfxWin(idx);
+    this.sparks(x, y, 44 + idx * 20, WIN_TIER_COLOR[tier] as number);
+    if (idx === 0 || settings().reducedMotion) return;
+    this.coinRate = (30 + idx * 25) * this.profile.particleScale;
+    gsap.delayedCall(1.2, () => (this.coinRate = 0));
+  }
+
   async present(payout: number, bet: number, opts: PresentOptions = {}): Promise<void> {
     if (payout <= 0) return;
     this.skip();

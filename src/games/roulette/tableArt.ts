@@ -19,7 +19,7 @@ import { PALETTE, css, rgba } from '@/art/palette';
 import { type Ctx, goldFill, roundRectPath } from '@/art/materials';
 import { FONT_STACK } from '@/core/fonts';
 import { velvet, embossedText, FELT_EMERALD } from '@/games/cards/table';
-import { POCKETS, WHEEL_ORDER, colorOf, type NumColor } from './rules';
+import { POCKETS, WHEEL_ORDER, colorOf, type CallBetId, type NumColor } from './rules';
 import {
   CH,
   CW,
@@ -216,14 +216,10 @@ function stadiumPath(ctx: Ctx, r: number): void {
   ctx.closePath();
 }
 
-const SECTION_LABEL: Record<(typeof RT_SECTIONS)[number], string> = {
-  tiers: 'TIERS',
-  orphelins: 'ORPHELINS',
-  voisins: 'VOISINS',
-  zero: 'ZÉRO',
-};
+/** Le zone dicono in che cosa consistono: nome e quante fiche costano. */
+export type SectionLabels = Record<CallBetId, readonly string[]>;
 
-export function drawRacetrack(ctx: Ctx, w: number, h: number): void {
+export function drawRacetrack(ctx: Ctx, w: number, h: number, labels: SectionLabels): void {
   const outer = RT_RC + RT_BAND / 2;
   const inner = RT_RC - RT_BAND / 2;
 
@@ -268,10 +264,22 @@ export function drawRacetrack(ctx: Ctx, w: number, h: number): void {
 
   for (const id of RT_SECTIONS) {
     const p = rtSectionCenter(id);
-    embossedText(ctx, SECTION_LABEL[id], p.x, p.y, id === 'orphelins' ? 17 : 20, { spacing: 0.12 });
+    const lines = labels[id];
+    const step = 24;
+    lines.forEach((line, i) => {
+      const y = p.y + (i - (lines.length - 1) / 2) * step;
+      const last = i === lines.length - 1;
+      ctx.save();
+      ctx.font = `${last ? 700 : 800} ${last ? 17 : 21}px ${FONT_STACK.ui}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = last ? rgba(PALETTE.text.strong, 0.85) : css(PALETTE.gold.light);
+      ctx.fillText(line, p.x, y);
+      ctx.restore();
+    });
   }
 }
 
-export function racetrackTexture(): Texture {
-  return bake('roulette/racetrack', RT_W, RT_H, drawRacetrack);
+export function racetrackTexture(lang: string, labels: SectionLabels): Texture {
+  return bake(`roulette/racetrack-${lang}`, RT_W, RT_H, (ctx, w, h) => drawRacetrack(ctx, w, h, labels));
 }

@@ -79,6 +79,12 @@ export interface BakeOptions {
    * livelli si passa `res: 1`.
    */
   res?: number;
+  /**
+   * Prepara anche le copie piu' piccole. Per cio' che si vede a grandezze
+   * molto diverse (il cilindro della roulette, le fiche): rimpicciolito
+   * resta liscio invece di sfarfallare.
+   */
+  mip?: boolean;
 }
 
 export function bake(key: string, w: number, h: number, draw: DrawFn, opts: BakeOptions = {}): Texture {
@@ -134,6 +140,7 @@ export function bake(key: string, w: number, h: number, draw: DrawFn, opts: Bake
     scaleMode: 'linear',
     antialias: true,
     autoDensity: false,
+    autoGenerateMipmaps: opts.mip ?? false,
   });
   const texture = whole ? new Texture({ source }) : new Texture({ source, frame: new Rectangle(0, 0, w, h) });
   densities.set(texture, res);

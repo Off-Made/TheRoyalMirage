@@ -139,6 +139,7 @@ export const it = {
     'Se esci adesso la giocata in corso verrà chiusa: le vincite già determinate vengono pagate, le puntate ancora aperte sono perse.',
   'game.leaveConfirm': 'Esci comunque',
   'game.rules': 'Regole e vincite',
+  'game.rouletteStats': 'Uscite di questa partita',
 
   // ─────────────────────────────── HUD
   'hud.balance': 'Saldo',

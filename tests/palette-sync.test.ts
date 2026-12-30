@@ -35,7 +35,7 @@ const NON_COLOR = [
   /^--font-/, /^--vp-/, /^--shadow-/, /^--glow-/, /^--t-/, /^--ease-/, /^--r-/, /^--sp-/, /^--fs-/, /^--lh-/,
   /^--surface-/, /^--text-/, /^--border-/, /^--action-/, /^--danger-/, /^--play-/, /^--grad-/, /^--sheen-/,
   /^--bg$/, /^--content-max$/, /^--gutter$/, /^--tone-(a|b|glow)$/,
-  /^--card-accent(-rgb)?$/, /^--mode-accent(-rgb)?$/, /^--tier-color$/, /^--chip(-ink)?$/,
+  /^--card-accent(-rgb)?$/, /^--mode-accent(-rgb)?$/, /^--tier-color$/, /^--chip(-ink)?$/, /^--rl-/,
 ];
 
 const STYLES = 'src/ui/styles';

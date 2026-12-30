@@ -190,7 +190,7 @@ export function drawRotor(ctx: Ctx): void {
 }
 
 export function rotorTexture(): Texture {
-  return bake('roulette/rotor', SIZE, SIZE, (ctx) => drawRotor(ctx));
+  return bake('roulette/rotor', SIZE, SIZE, (ctx) => drawRotor(ctx), { mip: true });
 }
 
 // ─────────────────────────────────────────────── CATINO
@@ -270,7 +270,7 @@ export function drawBowl(ctx: Ctx): void {
 }
 
 export function bowlTexture(): Texture {
-  return bake('roulette/bowl', SIZE, SIZE, (ctx) => drawBowl(ctx));
+  return bake('roulette/bowl', SIZE, SIZE, (ctx) => drawBowl(ctx), { mip: true });
 }
 
 /**
@@ -398,7 +398,7 @@ export class WheelView extends Container {
 
   /** Punto nel mondo della scena di (angolo, raggio): per scintille e aloni. */
   pointAt(angle: number, radius: number): { x: number; y: number } {
-    return { x: this.x + Math.cos(angle) * radius, y: this.y + Math.sin(angle) * radius * WHEEL_SQUASH };
+    return { x: this.x + Math.cos(angle) * radius * this.scale.x, y: this.y + Math.sin(angle) * radius * WHEEL_SQUASH * this.scale.y };
   }
 
   /** Centro sullo schermo della casella del numero `n`, per evidenziarlo. */

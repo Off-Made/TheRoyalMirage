@@ -1,0 +1,261 @@
+/* ══════════════════════════════════════════════════════ ROULETTE
+ * Scritte e pulsanti attorno al tavolo (`roulette/stageView.ts`). Sta dentro
+ * il design space: `--rl-u` e' l'unita' (un pixel dello schermo al telefono).
+ */
+.go-rl {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.go-rl > * {
+  position: absolute;
+  pointer-events: auto;
+}
+.go-rl__stake,
+.go-rl__info {
+  pointer-events: none;
+}
+.go-rl__label,
+.go-rl__stake {
+  font-weight: 700;
+  font-size: calc(10.5 * var(--rl-u));
+  line-height: calc(13 * var(--rl-u));
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.go-rl__stake {
+  color: var(--gold-light);
+}
+.go-rl__last {
+  display: grid;
+  gap: calc(4 * var(--rl-u));
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+.go-rl__row {
+  display: flex;
+  gap: calc(4 * var(--rl-u));
+  width: calc(5 * var(--rl-cell) + 16 * var(--rl-u));
+  height: var(--rl-cell);
+  overflow: hidden;
+}
+.go-rl__none {
+  align-self: center;
+  font-size: calc(11.5 * var(--rl-u));
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.go-rl__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--rl-cell);
+  height: var(--rl-cell);
+  border-radius: calc(7 * var(--rl-u));
+  border: calc(1 * var(--rl-u)) solid rgba(var(--gold-core-rgb), 0.55);
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: calc(13.5 * var(--rl-u));
+  color: var(--text-strong);
+}
+.go-rl__n.is-red,
+.go-rl__big.is-red {
+  background: var(--red-core);
+}
+.go-rl__n.is-black,
+.go-rl__big.is-black {
+  background: var(--plum-abyss);
+}
+.go-rl__n.is-green,
+.go-rl__big.is-green {
+  background: var(--felt-core);
+}
+.go-rl__row.is-fresh .go-rl__n {
+  animation: rl-in 0.45s var(--ease-out) both;
+}
+@keyframes rl-in {
+  from {
+    transform: translateX(calc(-1 * (var(--rl-cell) + 4 * var(--rl-u))));
+  }
+}
+.go-rl .go-rl__track {
+  min-height: 0;
+  padding: 0 calc(8 * var(--rl-u));
+  font-size: calc(12.5 * var(--rl-u));
+}
+.go-rl__track.is-on {
+  border-color: var(--gold-core);
+}
+
+/* ── Quanti vicini puntare dalla pista */
+.go-rl__near {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(6 * var(--rl-u));
+}
+.go-rl__near-btn {
+  padding: 0;
+  border: calc(1 * var(--rl-u)) solid var(--border-soft);
+  border-radius: var(--r-pill);
+  background: rgba(var(--plum-abyss-rgb), 0.7);
+  color: var(--text-soft);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: calc(12.5 * var(--rl-u));
+  cursor: pointer;
+}
+.go-rl__near-btn.is-on {
+  border-color: var(--gold-core);
+  background: rgba(var(--gold-core-rgb), 0.16);
+  color: var(--gold-light);
+}
+
+/* ── Accanto al cilindro grande */
+.go-rl__info {
+  display: grid;
+  align-content: center;
+}
+.go-rl__wait,
+.go-rl__out {
+  display: grid;
+  justify-items: start;
+  transform-origin: 0 50%;
+}
+.go-rl__amount {
+  margin: calc(3 * var(--rl-u)) 0 calc(14 * var(--rl-u));
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: calc(25 * var(--rl-u));
+  line-height: 1.2;
+  color: var(--gold-light);
+  white-space: nowrap;
+}
+.go-rl__grid {
+  --rl-cell: calc(34 * var(--rl-u));
+  display: grid;
+  grid-template-columns: repeat(4, var(--rl-cell));
+  gap: calc(4 * var(--rl-u));
+  margin-top: calc(4 * var(--rl-u));
+}
+.go-rl__big {
+  display: grid;
+  place-items: center;
+  width: calc(92 * var(--rl-u));
+  height: calc(92 * var(--rl-u));
+  margin-bottom: calc(12 * var(--rl-u));
+  border: calc(2 * var(--rl-u)) solid var(--gold-core);
+  border-radius: calc(16 * var(--rl-u));
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: calc(56 * var(--rl-u));
+  line-height: 1;
+  color: var(--text-strong);
+}
+.go-rl__out {
+  animation: rl-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.go-rl__out.is-won .go-rl__big {
+  box-shadow: 0 0 calc(26 * var(--rl-u)) rgba(var(--gold-core-rgb), 0.45);
+}
+.go-rl__out.is-won .go-rl__amount {
+  color: var(--win-light);
+}
+.go-rl__out.is-lost .go-rl__big {
+  border-color: var(--gold-mid);
+}
+.go-rl__no {
+  margin-bottom: calc(3 * var(--rl-u));
+  font-weight: 800;
+  font-size: calc(17 * var(--rl-u));
+  color: var(--text-strong);
+}
+@keyframes rl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.is-still .go-rl__out,
+.is-still .go-rl__row.is-fresh .go-rl__n {
+  animation: none;
+}
+
+/* ── Il messaggio sta in alto, al posto del titolo: in basso copriva il tappeto */
+.go-hud--roulette .go-hud__msg,
+.is-compact .go-hud--roulette .go-hud__msg {
+  left: var(--rl-msg-x);
+  top: var(--rl-msg-y);
+  bottom: auto;
+  display: grid;
+  place-items: center;
+  width: var(--rl-msg-w);
+  max-width: none;
+  height: var(--rl-msg-h);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none;
+  font-size: calc(12.5 * var(--rl-u));
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+.go-hud--roulette .go-hud__msg:not(.is-win):not(.is-warn) {
+  color: var(--gold-light);
+}
+/* Telefoni piccoli: solo icona, il nome resta per gli screen reader. */
+.go-hud--roulette.is-tight .go-hud__top-right .go-btn__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.go-hud--roulette.is-tight .go-hud__top-right .go-btn {
+  min-width: calc(40 * var(--vp-u));
+  padding: 0;
+}
+.go-hud--roulette:has(.go-hud__msg.is-shown) .go-hud__title {
+  visibility: hidden;
+}
+
+/* ── Statistiche, toccando le ultime uscite */
+.go-rl-stats {
+  --rl-u: 1px;
+  --rl-cell: 38px;
+  display: grid;
+  gap: var(--sp-4);
+}
+.go-rl-stats__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.go-rl-stats__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--sp-2);
+}
+.go-rl-stats__cell {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+.go-rl-stats__cell b {
+  font-family: var(--font-num);
+  white-space: nowrap;
+}
+.go-rl-stats__cell.is-wide {
+  grid-column: span 2;
+}

@@ -28,23 +28,26 @@
  * moto muore con lei; e cio' che era gia' deciso lo paga `resolvePending()`.
  */
 
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { game, type Viewport } from '@/core/App';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
-import { makeText } from '@/games/common/text';
 import { ChipStack } from '@/games/cards/chips';
-import { PALETTE, rgba } from '@/art/palette';
-import { bake } from '@/art/textureCache';
-import { goldFill, roundRectPath } from '@/art/materials';
+import { PALETTE } from '@/art/palette';
+import { setSceneDensity } from '@/art/textureCache';
 import { betCeiling, settings, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { defaultRng } from '@/games/slots/engine/rng';
-import { button } from '@/ui/dom/el';
+import { button, div, el } from '@/ui/dom/el';
+import { showModal } from '@/ui/dom/Modal';
+import { getLanguage } from '@/i18n';
+import { sharpKeeper } from '@/games/slots/view/fit';
 import { sfxBallTick, sfxChip, sfxConfirm, sfxDenied, sfxLose, sfxBetConfirm } from '@/audio/synth';
 import {
   CALL_BETS,
   POCKETS,
   WHEEL_INDEX,
   colorOf,
+  coveredNumbers,
   expandCall,
   grossPayout,
   neighboursBet,
@@ -52,13 +55,16 @@ import {
   stats,
   totalStake,
   winningIds,
+  type CallBetId,
   type CallChip,
 } from './rules';
 import { bus } from '@/state/events';
 import { rouletteEvents } from '@/games/common/gameEvents';
-import { anchorOf, cellRect, hitRacetrack, hitTable } from './layout';
+import { RT_BAND, RT_CELL, RT_H, RT_W, TABLE_H, TABLE_W, anchorOf, cellRect, hitRacetrack, hitTable, rtPoint } from './layout';
 import { makeTable, racetrackTexture } from './tableArt';
 import { WheelView } from './wheelArt';
+import { ZOOM_TIME, ease, holdTime, stageLayout, type Stage } from './stage';
+import { RouletteStageView, type Neighbours } from './stageView';
 import {
   DEFLECTORS,
   POCKET_R,
@@ -77,23 +83,10 @@ import { rulesBullets, rulesHero, rulesOdds, rulesPage, rulesSection, rulesText 
 
 const TAU = Math.PI * 2;
 
-/** Composizione: ruota a sinistra, racetrack e tabellone a destra, tappeto sotto. */
-const WHEEL_X = 332;
-const WHEEL_Y = 278;
-const WHEEL_SCALE = 0.9;
-// Il tappeto finisce a y≈854: sotto, fino a 920, c'e' la striscia dei
-// messaggi dell'HUD, che altrimenti coprirebbe le chance semplici.
-const TABLE_SCALE = 0.92;
-const TABLE_X = 470;
-const TABLE_Y = 460;
-const RT_SCALE = 0.62;
-const RT_X = 702;
-const RT_Y = 178;
-const BOARD_X = 1356;
-const BOARD_Y = 150;
-const BOARD_W = 536;
-/** Altezza del tabellone: 16 uscite su due righe + quattro righe di statistiche. */
-const BOARD_H = 300;
+/** Unita' delle scritte sul computer, in px di design (al telefono e' un pixel dello schermo). */
+const UNIT = 2.77;
+/** Densita' dei disegni: il cilindro grande e' circa 1,8 volte la sua misura di progetto. */
+const BIG = 1.81;
 
 type Phase = 'bet' | 'spin' | 'result';
 
@@ -115,16 +108,31 @@ export class RouletteScene extends GameScene {
 
   private wheel!: WheelView;
   private table!: Sprite;
+  private track = new Container();
   private racetrack!: Sprite;
+  private trackMarks = new Graphics();
+  private tableLayer = new Container();
   private chips!: Container;
   private readonly stacks = new Map<string, ChipStack>();
   private marks!: Graphics;
-  private board!: Container;
-  private boardNumbers!: Container;
-  private boardLines: Text[] = [];
-  private plaqueText!: Text;
-  private plaqueBg!: Graphics;
-  private stakeLabel!: Text;
+
+  /** Scritte e pulsanti attorno al tavolo, e la disposizione corrente. */
+  private view: RouletteStageView | null = null;
+  private stage: Stage | null = null;
+  /** 0 = si punta (tappeto grande), 1 = gira (cilindro grande). */
+  private zoom = 0;
+  private zoomTo = 0;
+  /** Secondi che il numero uscito resta ancora in mostra. */
+  private hold = 0;
+  /** Pista al posto del tappeto, 0..1. */
+  private trackOpen = false;
+  private trackFade = 0;
+  private near: Neighbours = 2;
+  /** Fiche perse da portare via quando torna il tappeto. */
+  private losers: ChipStack[] = [];
+  /** Definizione da cambiare appena la pallina e' ferma (vedi `sharpKeeper`). */
+  private sharpNext: boolean | null = null;
+  private lastFrame = 0;
 
   private anim: { plan: SpinPlan; t: number } | null = null;
   /** Posizione della pallina nella casella, per tenerla dentro a giro finito. */
@@ -149,164 +157,224 @@ export class RouletteScene extends GameScene {
   // ═══════════════════════════════════════════════ COSTRUZIONE
 
   protected build(): void {
-    this.wheel = new WheelView();
-    this.wheel.position.set(WHEEL_X, WHEEL_Y);
-    this.wheel.scale.set(WHEEL_SCALE);
-    this.world.addChild(this.wheel);
-
     this.table = makeTable();
-    this.table.position.set(TABLE_X, TABLE_Y);
-    this.table.scale.set(TABLE_SCALE);
     this.table.eventMode = 'static';
     this.table.cursor = 'pointer';
     this.table.on('pointertap', (e) => {
       const p = e.getLocalPosition(this.table);
       this.onTableClick(p.x, p.y);
     });
-    this.world.addChild(this.table);
 
-    this.racetrack = new Sprite(racetrackTexture());
-    this.racetrack.position.set(RT_X, RT_Y);
-    this.racetrack.scale.set(RT_SCALE);
+    this.racetrack = new Sprite(racetrackTexture(getLanguage(), this.zoneLabels()));
     this.racetrack.eventMode = 'static';
     this.racetrack.cursor = 'pointer';
     this.racetrack.on('pointertap', (e) => {
       const p = e.getLocalPosition(this.racetrack);
       this.onRacetrackClick(p.x, p.y);
     });
-    this.world.addChild(this.racetrack);
+    this.trackMarks.eventMode = 'none';
+    this.track.addChild(this.racetrack, this.trackMarks);
 
     // Le fiche vivono nello stesso spazio del tappeto, quindi `anchorOf`
     // (misure di `layout.ts`) vale senza conversioni: una fiche non puo'
     // finire su una casella diversa da quella che il hit-test ha scelto.
     this.marks = new Graphics();
     this.chips = new Container();
+    // Le fiche non prendono il tocco: va alla casella sotto, che ne aggiunge
+    // un'altra. Prima lo fermavano loro, e toccarle non faceva niente (P78).
     const layer = new Container();
-    layer.position.set(TABLE_X, TABLE_Y);
-    layer.scale.set(TABLE_SCALE);
+    layer.eventMode = 'none';
     layer.addChild(this.marks, this.chips);
-    this.world.addChild(layer);
+    this.tableLayer.addChild(this.table, layer);
 
-    this.buildPlaque();
-    this.buildBoard();
-    this.refreshBoard();
-
+    this.wheel = new WheelView();
     this.wheel.setRotor(0);
+    this.world.addChild(this.tableLayer, this.track, this.wheel);
   }
 
-  /** Targa d'ottone sotto al cilindro: il numero uscito, grande e leggibile. */
-  private buildPlaque(): void {
-    const c = new Container();
-    c.position.set(236, 572);
-    this.plaqueBg = new Graphics();
-    this.plaqueText = makeText('—', 'numeric', 64);
-    this.plaqueText.position.set(0, 0);
-    c.addChild(this.plaqueBg, this.plaqueText);
-    this.world.addChild(c);
-    this.drawPlaque(null);
-
-    this.stakeLabel = makeText('', 'small', 24);
-    this.stakeLabel.position.set(236, 634);
-    this.world.addChild(this.stakeLabel);
+  /** Nome e costo delle quattro zone, scritti sulla pista. */
+  private zoneLabels(): Record<CallBetId, readonly string[]> {
+    const chips = (id: CallBetId) => rs('zChips', { k: CALL_BETS[id].reduce((a, c) => a + c.units, 0) });
+    return {
+      voisins: [rs('zVoisins'), chips('voisins')],
+      tiers: [rs('zTiers'), chips('tiers')],
+      orphelins: [rs('zOrphelins'), chips('orphelins')],
+      // Zona stretta: qui solo «Zero», il nome intero sta nel messaggio (Mirko).
+      zero: [rs('stZero'), chips('zero')],
+    };
   }
 
-  private drawPlaque(n: number | null): void {
-    const w = 300;
-    const h = 92;
-    // A riposo la targa e' la superficie del pannello: il COLORE arriva solo
-    // con l'uscita di un numero, ed e' il cambio a farla notare.
-    const tone = n === null ? PALETTE.plum.lifted : n === 0 ? PALETTE.felt.light : colorOf(n) === 'red' ? PALETTE.red.core : PALETTE.plum.abyss;
-    this.plaqueBg
-      .clear()
-      .roundRect(-w / 2, -h / 2, w, h, 14)
-      .fill({ color: tone, alpha: 0.95 })
-      .roundRect(-w / 2, -h / 2, w, h, 14)
-      .stroke({ color: PALETTE.gold.core, width: 3, alpha: 0.9 });
-    this.plaqueText.text = n === null ? '—' : String(n);
-    // Il preset `numeric` e' oro col contorno scuro: sulle tinte sature si
-    // legge, sul marmo a riposo il trattino va in oro profondo.
-    this.plaqueText.alpha = n === null ? 0.55 : 1;
-  }
+  // ═══════════════════════════════════════════════ DISPOSIZIONE
 
-  private static boardTexture() {
-    return bake(
-      'roulette/board',
-      BOARD_W,
-      BOARD_H,
-      (ctx, w, h) => {
-        roundRectPath(ctx, 2, 2, w - 4, h - 4, 16);
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, rgba(PALETTE.plum.lifted, 0.94));
-        g.addColorStop(1, rgba(PALETTE.plum.abyss, 0.94));
-        ctx.fillStyle = g;
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = goldFill(ctx, 0, 0, w, h, { polish: 0.7 });
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(18, 52);
-        ctx.lineTo(w - 18, 52);
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = rgba(PALETTE.gold.light, 0.4);
-        ctx.stroke();
-      },
-      { res: 1 }
-    );
-  }
-
-  private buildBoard(): void {
-    this.board = new Container();
-    this.board.position.set(BOARD_X, BOARD_Y);
-    const bg = new Sprite(RouletteScene.boardTexture());
-    const title = makeText(rs('history'), 'label', 22);
-    title.position.set(BOARD_W / 2, 28);
-    this.boardNumbers = new Container();
-    this.boardNumbers.position.set(0, 0);
-    this.board.addChild(bg, title, this.boardNumbers);
-    this.boardLines = [];
-    for (let i = 0; i < 4; i++) {
-      const t = makeText('', 'small', 21);
-      t.anchor.set(0, 0.5);
-      t.position.set(22, 204 + i * 24);
-      this.boardLines.push(t);
-      this.board.addChild(t);
+  /** Il mondo resta a misura intera: qui dispone tutto `stageLayout`. */
+  protected override fitWorld(vp: Viewport): void {
+    this.placeWorld(1, 0, 0);
+    if (!this.hud || !this.view) return;
+    const u = vp.compact ? 1 / vp.scale : UNIT;
+    // Telefoni piccoli: Guida e Vincite restano solo icona, o il messaggio non ci sta.
+    const tight = this.hud.root.classList;
+    tight.remove('is-tight');
+    let c = this.hud.corners();
+    if (vp.compact && c.right - c.left < 170 * u) {
+      tight.add('is-tight');
+      c = this.hud.corners();
     }
-    this.world.addChild(this.board);
+    this.stage = stageLayout(
+      { left: c.barLeft, right: c.barRight, top: c.bottom + 6 * u, bottom: this.hud.band().bottom - 6 * u, u },
+      { tableW: TABLE_W, tableH: TABLE_H, trackW: RT_W, trackH: RT_H, wheelW: WheelView.halfWidth * 2, wheelH: WheelView.halfHeight * 2 }
+    );
+    this.view.place(this.stage, u);
+    // Il messaggio sta fra i pulsanti in alto, dove c'e' il titolo.
+    const style = this.hud.root.style;
+    const top = this.hud.root.querySelector<HTMLElement>('.go-hud__exit')!;
+    style.setProperty('--rl-u', `${u}px`);
+    style.setProperty('--rl-msg-x', `${c.left + 6 * u}px`);
+    style.setProperty('--rl-msg-w', `${Math.max(0, c.right - c.left - 12 * u)}px`);
+    style.setProperty('--rl-msg-h', `${top.offsetHeight}px`);
+    style.setProperty('--rl-msg-y', `${c.bottom - top.offsetHeight}px`);
+    this.compose();
   }
 
-  /** Ultime uscite come gettoni colorati + riepilogo da `stats()`. */
-  private refreshBoard(): void {
-    this.boardNumbers.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const s = stats(this.history);
-    const cols = 8;
-    const size = 54;
-    const gap = 6;
-    const x0 = (BOARD_W - (cols * size + (cols - 1) * gap)) / 2;
-    this.history.slice(0, 16).forEach((n, i) => {
-      const gx = x0 + (i % cols) * (size + gap);
-      const gy = 72 + Math.floor(i / cols) * (size + gap);
-      const c = colorOf(n);
-      const g = new Graphics()
-        .roundRect(gx, gy, size, size, 8)
-        .fill({ color: c === 'red' ? PALETTE.red.core : c === 'black' ? PALETTE.plum.abyss : PALETTE.felt.core, alpha: i === 0 ? 1 : 0.78 })
-        .roundRect(gx, gy, size, size, 8)
-        .stroke({ color: i === 0 ? PALETTE.gold.core : PALETTE.gold.deep, width: i === 0 ? 2.5 : 1.2, alpha: 0.85 });
-      const t = makeText(String(n), 'value', 26, { fill: PALETTE.text.strong });
-      t.position.set(gx + size / 2, gy + size / 2);
-      this.boardNumbers.addChild(g, t);
-    });
-    const fmt = (xs: readonly number[]) => (xs.length ? xs.join(' · ') : '—');
-    const lines = [
-      rs('statsColor', { n: s.count, r: s.red, b: s.black, z: s.zero }),
-      rs('statsSplit', { e: s.even, o: s.odd, l: s.low, h: s.high }),
-      `${rs('hot')}: ${fmt(s.hot)}`,
-      `${rs('cold')}: ${fmt(s.cold)}`,
-    ];
-    this.boardLines.forEach((t, i) => (t.text = lines[i] ?? ''));
+  /** Posiziona tappeto, pista e cilindro secondo `zoom` e `trackFade`. */
+  private compose(): void {
+    const s = this.stage;
+    if (!s || !this.view) return;
+    const p = ease(this.zoom);
+    const mix = (a: number, b: number) => a + (b - a) * p;
+    this.wheel.position.set(mix(s.small.x, s.big.x), mix(s.small.y, s.big.y));
+    this.wheel.scale.set(mix(s.small.scale, s.big.scale));
+
+    // Il tappeto si scosta a destra e si spegne; al ritorno rientra da li'.
+    const away = Math.min(1, p * 1.7);
+    const shrink = 1 - 0.1 * away;
+    const shift = 0.13 * s.table.w * away;
+    const put = (o: Container, x: number, y: number, scale: number, w: number, h: number, alpha: number) => {
+      o.alpha = alpha;
+      o.visible = alpha > 0.001;
+      o.eventMode = alpha > 0.9 ? 'passive' : 'none';
+      o.scale.set(scale * shrink);
+      o.position.set(x + shift + (w * (1 - shrink)) / 2, y + (h * (1 - shrink)) / 2);
+    };
+    const t = this.trackFade;
+    put(this.tableLayer, s.table.x, s.table.y, s.table.scale, s.table.w, s.table.h, (1 - away) * (1 - t));
+    put(this.track, s.track.x, s.track.y, s.track.scale, RT_W * s.track.scale, RT_H * s.track.scale, (1 - away) * t);
+    this.view.fade(p, t);
+  }
+
+  /** Fa avanzare animazioni e attese della disposizione. */
+  private moveStage(dt: number): void {
+    const still = settings().reducedMotion;
+    if (this.phase === 'result' && this.hold > 0) {
+      this.hold -= dt;
+      if (this.hold <= 0) this.zoomTo = 0;
+    }
+    let moved = false;
+    if (this.zoom !== this.zoomTo) {
+      const step = still ? 1 : dt / (ZOOM_TIME * (settings().fastPlay ? 0.6 : 1));
+      this.zoom = this.zoomTo > this.zoom ? Math.min(this.zoomTo, this.zoom + step) : Math.max(this.zoomTo, this.zoom - step);
+      if (this.zoom === 1) this.setTrack(false, true);
+      if (this.zoom === 0) this.tableBack();
+      moved = true;
+    }
+    const fade = this.trackOpen ? 1 : 0;
+    if (this.trackFade !== fade) {
+      const step = still ? 1 : dt / 0.22;
+      this.trackFade = fade > this.trackFade ? Math.min(fade, this.trackFade + step) : Math.max(fade, this.trackFade - step);
+      moved = true;
+    }
+    if (moved) this.compose();
+    for (const c of this.losers) c.alpha = Math.max(0, c.alpha - (still ? 1 : dt / 0.5));
+    if (this.losers.length && this.losers[0]!.alpha <= 0) this.losers = [];
+  }
+
+  /** Il tappeto e' tornato: entra il numero nuovo e il croupier ritira le fiche perse. */
+  private tableBack(): void {
+    if (this.phase !== 'result') return;
+    this.view?.setHistory(this.history, true);
+    const wins = new Set(winningIds(this.bets, this.history[0]!));
+    this.losers = [...this.stacks].filter(([id]) => !wins.has(id)).map(([, stack]) => stack);
+  }
+
+  private setTrack(open: boolean, now = false): void {
+    if (this.trackOpen === open) return;
+    this.trackOpen = open;
+    this.trackMarks.clear();
+    if (now) this.trackFade = open ? 1 : 0;
+    this.view?.setTrackOpen(open);
+    if (this.phase === 'bet') this.hud.message(rs(open ? 'placeTrack' : 'place'));
+  }
+
+  private setNear(k: Neighbours): void {
+    this.near = k;
+    this.view?.setNeighbours(k);
+    this.trackMarks.clear();
+  }
+
+  /** Accende sulla pista i numeri coperti dall'ultima puntata. */
+  private lightTrack(numbers: readonly number[]): void {
+    const g = this.trackMarks.clear();
+    for (const n of numbers) {
+      const i = WHEEL_INDEX[n]!;
+      const edge: number[] = [];
+      for (const [side, dir] of [[1, 1], [-1, -1]] as const) {
+        for (let k = 0; k <= 6; k++) {
+          const q = rtPoint((i + dir * (k / 6 - 0.5)) * RT_CELL, side * (RT_BAND / 2 - 3));
+          edge.push(q.x, q.y);
+        }
+      }
+      g.poly(edge).fill({ color: PALETTE.gold.hot, alpha: 0.3 }).stroke({ color: PALETTE.gold.hot, width: 4, join: 'round' });
+    }
+  }
+
+  /** Statistiche dei numeri usciti: si aprono toccando le ultime uscite. */
+  private openStats(): void {
+    const h = this.history;
+    const note = (key: 'statsNone' | 'statsNote') => rulesText(rs(key));
+    if (!h.length) {
+      showModal({ titleKey: 'game.rouletteStats', body: note('statsNone'), width: 560 });
+      return;
+    }
+    const s = stats(h);
+    const cell = (label: string, value: string | number, wide = false) => div(`go-rl-stats__cell${wide ? ' is-wide' : ''}`, el('span', { text: label }), el('b', { text: String(value) }));
+    const body = div(
+      'go-rl-stats',
+      div('go-rl-stats__row', ...h.slice(0, 24).map((n) => el('b', { class: `go-rl__n is-${colorOf(n)}`, text: String(n) }))),
+      div(
+        'go-rl-stats__grid',
+        cell(rs('stSpins'), s.count),
+        cell(rs('stRed'), s.red),
+        cell(rs('stBlack'), s.black),
+        cell(rs('stZero'), s.zero),
+        cell(rs('stEven'), s.even),
+        cell(rs('stOdd'), s.odd),
+        cell('1–18', s.low),
+        cell('19–36', s.high),
+        cell(rs('hot'), s.hot.join(' · ') || '—', true),
+        cell(rs('cold'), s.cold.join(' · ') || '—', true)
+      ),
+      note('statsNote')
+    );
+    showModal({ titleKey: 'game.rouletteStats', body, width: 640 });
   }
 
   async enter(): Promise<void> {
+    // Al telefono il cilindro grande e i numeri del tappeto vanno alla
+    // definizione vera dello schermo, come le slot (P74).
+    game.setSharp(sharpKeeper.state !== 'lowered');
+    const long = Math.max(window.screen.width, window.screen.height);
+    const short = Math.min(window.screen.width, window.screen.height);
+    const full = Math.min(long / 1920, short / 1080) * game.app.renderer.resolution;
+    setSceneDensity(Math.min(3, Math.max(1, Math.ceil(full * BIG * 8) / 8)));
     await super.enter();
+    this.hud.root.classList.add('go-hud--roulette');
+    this.view = new RouletteStageView({
+      onTrack: () => this.phase !== 'spin' && this.setTrack(!this.trackOpen),
+      onStats: () => this.openStats(),
+      onNeighbours: (k) => this.setNear(k),
+    });
+    this.hud.root.append(this.view.root);
+    this.view.setHistory(this.history, false);
+    this.view.setNeighbours(this.near);
     this.undoBtn = button(rs('undo'), { variant: 'secondary', size: 'sm', icon: '↺', onClick: () => this.undo() });
     this.clearBtn = button(rs('clear'), { variant: 'secondary', size: 'sm', icon: '✕', onClick: () => this.clearBets() });
     this.repeatBtn = button(rs('repeat'), { variant: 'secondary', size: 'sm', icon: '⟳', onClick: () => this.repeatBets() });
@@ -323,12 +391,12 @@ export class RouletteScene extends GameScene {
     if (this.disposed) return;
     const betting = this.phase === 'bet';
     const any = this.bets.size > 0;
+    const ended = this.phase === 'result';
     this.undoBtn.disabled = !betting || this.undoStack.length === 0;
     this.clearBtn.disabled = !betting || !any;
-    this.repeatBtn.disabled = !betting || !this.lastBets;
+    this.repeatBtn.disabled = !(betting || ended) || !this.lastBets;
     this.hud.setPrimaryEnabled(this.phase !== 'spin');
-    const stake = totalStake(this.bets);
-    this.stakeLabel.text = stake > 0 ? rs('stake', { amount: formatMoney(stake) }) : '';
+    this.view?.setStake(betting ? totalStake(this.bets) : 0);
   }
 
   private deny(msg: string): void {
@@ -340,8 +408,10 @@ export class RouletteScene extends GameScene {
    * Prova a posare `chips` fiche. O passano tutte o nessuna: un annuncio da
    * nove fiche a meta' sarebbe una puntata che il giocatore non ha chiesto.
    */
-  private addChips(chips: readonly { id: string; amount: number }[]): void {
-    if (this.phase !== 'bet') return;
+  private addChips(chips: readonly { id: string; amount: number }[]): boolean {
+    // A giocata finita basta toccare il tappeto: la nuova comincia da sola.
+    if (this.phase === 'result' && this.zoom === 0) this.newRound();
+    if (this.phase !== 'bet') return false;
     const ceiling = betCeiling();
     const balance = wallet().balance;
     let extra = 0;
@@ -350,13 +420,13 @@ export class RouletteScene extends GameScene {
       const max = spotLimit(c.id, ceiling);
       if (cur + c.amount > max) {
         this.deny(rs('overLimit', { max: formatMoney(max) }));
-        return;
+        return false;
       }
       extra += c.amount;
     }
     if (totalStake(this.bets) + extra > balance) {
       this.deny(rs('noMoney'));
-      return;
+      return false;
     }
     for (const c of chips) this.bets.set(c.id, (this.bets.get(c.id) ?? 0) + c.amount);
     this.undoStack.push(chips.map((c) => ({ ...c })));
@@ -364,29 +434,38 @@ export class RouletteScene extends GameScene {
     this.hud.message('');
     this.refreshChips();
     this.syncControls();
+    return true;
   }
 
   private onTableClick(x: number, y: number): void {
-    if (this.phase !== 'bet') return;
     const id = hitTable(x, y);
     if (!id) return;
     this.addChips([{ id, amount: wallet().bet }]);
   }
 
   private onRacetrackClick(x: number, y: number): void {
-    if (this.phase !== 'bet') return;
     const hit = hitRacetrack(x, y);
     if (!hit) return;
     const chip = wallet().bet;
-    const spread: readonly CallChip[] = hit.type === 'number' ? neighboursBet(hit.n, 2) : CALL_BETS[hit.id];
+    const spread: readonly CallChip[] = hit.type === 'number' ? neighboursBet(hit.n, this.near) : CALL_BETS[hit.id];
     const m = expandCall(spread, chip);
-    this.addChips([...m].map(([id, amount]) => ({ id, amount })));
+    if (!this.addChips([...m].map(([id, amount]) => ({ id, amount })))) return;
+    // Si dice subito che cosa si e' puntato e quanto costa: le fiche vanno su
+    // piu' numeri, e sul tappeto sembrerebbero messe a caso.
+    const amount = formatMoney([...m.values()].reduce((a, v) => a + v, 0));
+    this.lightTrack(coveredNumbers(spread));
+    if (hit.type === 'number') this.hud.message(rs(`bet${this.near}`, { n: hit.n, amount }));
+    else {
+      const zone = rs(({ voisins: 'zVoisins', tiers: 'zTiers', orphelins: 'zOrphelins', zero: 'zZero' } as const)[hit.id]);
+      this.hud.message(rs('betZone', { zone, k: spread.reduce((a, c) => a + c.units, 0), amount }));
+    }
   }
 
   private undo(): void {
     if (this.phase !== 'bet') return;
     const last = this.undoStack.pop();
     if (!last) return;
+    this.trackMarks.clear();
     for (const c of last) {
       const left = (this.bets.get(c.id) ?? 0) - c.amount;
       if (left > 0) this.bets.set(c.id, left);
@@ -401,13 +480,16 @@ export class RouletteScene extends GameScene {
     if (this.phase !== 'bet') return;
     this.bets.clear();
     this.undoStack.length = 0;
+    this.trackMarks.clear();
     sfxChip();
     this.refreshChips();
     this.syncControls();
   }
 
   private repeatBets(): void {
-    if (this.phase !== 'bet' || !this.lastBets) return;
+    if (!this.lastBets) return;
+    if (this.phase === 'result') this.newRound();
+    if (this.phase !== 'bet') return;
     this.bets.clear();
     this.undoStack.length = 0;
     this.addChips([...this.lastBets].map(([id, amount]) => ({ id, amount })));
@@ -446,7 +528,12 @@ export class RouletteScene extends GameScene {
   }
 
   private newRound(): void {
+    // Chi ha fretta non aspetta: il cilindro torna subito al suo posto.
+    if (this.zoom > 0 || this.zoomTo > 0) this.view?.setHistory(this.history, false);
     this.phase = 'bet';
+    this.hold = 0;
+    this.zoomTo = 0;
+    this.losers = [];
     this.bets.clear();
     this.undoStack.length = 0;
     this.refreshChips();
@@ -472,6 +559,8 @@ export class RouletteScene extends GameScene {
     this.roundActive = true;
     this.phase = 'spin';
     this.marks.clear();
+    this.zoomTo = 1;
+    this.view?.showBet(stake, this.history);
     this.hud.lockBet(true);
     this.hud.setWin(0);
     this.hud.message(rs('noMoreBets'));
@@ -481,7 +570,6 @@ export class RouletteScene extends GameScene {
     // Il numero PRIMA del moto: l'animazione lo recita, non lo decide.
     const n = this.rng.int(POCKETS);
     this.drawn = n;
-    this.drawPlaque(null);
 
     const s = settings();
     // Lancio lungo e pochi giri: la frenata e' una cubica, quindi la velocita'
@@ -517,8 +605,8 @@ export class RouletteScene extends GameScene {
     for (const kind of rouletteEvents(n, wins)) bus.emit('game:event', { game: this.gameId, kind });
 
     this.history.unshift(n);
-    this.drawPlaque(n);
-    this.refreshBoard();
+    this.view?.showResult(n, payout, stake);
+    this.hold = holdTime(payout > 0, settings().fastPlay);
     this.markWinners(n, wins);
 
     const color = rs(colorOf(n) === 'red' ? 'red' : colorOf(n) === 'black' ? 'black' : 'green');
@@ -531,10 +619,10 @@ export class RouletteScene extends GameScene {
     this.syncControls();
 
     const p = this.wheel.pocketPoint(pocketAngle(WHEEL_INDEX[n]!));
-    this.presenter.sparks(p.x, p.y, payout > 0 ? 44 : 16, payout > 0 ? PALETTE.gold.hot : PALETTE.plum.raised);
-    if (payout > 0) void this.presenter.present(payout, Math.max(1, stake), { x: 960, y: 420 });
-    else sfxLose();
-    if (payout > 0) sfxConfirm();
+    if (payout > 0) {
+      this.presenter.celebrate(payout, Math.max(1, stake), p.x, p.y);
+      sfxConfirm();
+    } else sfxLose();
   }
 
   /** Evidenzia la casella uscita sul tappeto e le pile vincenti. */
@@ -562,6 +650,8 @@ export class RouletteScene extends GameScene {
   protected tick(dt: number): void {
     if (this.disposed) return;
     this.clock += dt;
+    this.moveStage(dt);
+    this.watchSharpness();
     const anim = this.anim;
     if (anim) {
       anim.t += dt;
@@ -588,6 +678,21 @@ export class RouletteScene extends GameScene {
     }
   }
 
+  /** Come nelle slot: se a definizione piena il telefono scatta, si torna a quella normale. */
+  private watchSharpness(): void {
+    const now = performance.now();
+    const dt = (now - this.lastFrame) / 1000;
+    this.lastFrame = now;
+    if (!game.viewport.compact || window.devicePixelRatio <= 2) return;
+    if (this.phase === 'spin') {
+      const change = sharpKeeper.frame(dt);
+      if (change) this.sharpNext = change === 'restore';
+    } else if (this.sharpNext !== null && this.zoom === 0) {
+      game.setSharp(this.sharpNext);
+      this.sharpNext = null;
+    }
+  }
+
   /** Tic della pallina sui deflettori, con il tono legato alla velocita'. */
   private deflectorTicks(angle: number, radius: number): void {
     const step = TAU / DEFLECTORS;
@@ -608,8 +713,9 @@ export class RouletteScene extends GameScene {
 
   protected tutorialGame(): TutorialStep[] {
     return [
-      { title: rs('tutTableT'), text: rs('tutTableX'), target: this.pixiTarget(() => this.table) },
+      { title: rs('tutTableT'), text: rs('tutTableX'), target: this.pixiTarget(() => this.tableLayer) },
       { title: rs('tutWheelT'), text: rs('tutWheelX'), target: this.pixiTarget(() => this.wheel) },
+      { title: rs('tutTrackT'), text: rs('tutTrackX'), target: '.go-rl__track' },
       { title: rs('tutToolsT'), text: rs('tutToolsX'), target: '.go-hud__top-extra' },
     ];
   }
@@ -646,6 +752,10 @@ export class RouletteScene extends GameScene {
     this.anim = null;
     for (const s of this.stacks.values()) s.destroy();
     this.stacks.clear();
+    this.losers = [];
+    this.view = null;
+    setSceneDensity(null);
+    game.setSharp(false);
     super.dispose();
   }
 }

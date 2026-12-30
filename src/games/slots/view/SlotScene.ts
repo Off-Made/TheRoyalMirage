@@ -55,7 +55,7 @@ import {
 } from '@/games/common/rulesLayout';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
 import { wait, type BonusStage } from './bonusStage';
-import { SharpKeeper, artDensity, fitMachine, fitSide } from './fit';
+import { sharpKeeper, artDensity, fitMachine, fitSide } from './fit';
 import { playWheel } from './wheelBonus';
 import { playCascade } from './cascadeBonus';
 import { playChests } from './chestBonus';
@@ -218,7 +218,7 @@ export class SlotScene extends GameScene {
   }
 
   /** Uno per tutta la visita: se il telefono non ce la fa, non si riprova a ogni slot. */
-  private static readonly sharp = new SharpKeeper();
+  private static readonly sharp = sharpKeeper;
   /** Definizione da cambiare appena i rulli sono fermi. */
   private sharpNext: boolean | null = null;
 

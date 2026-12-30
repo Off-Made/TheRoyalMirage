@@ -141,6 +141,7 @@ export const en: Record<keyof typeof it, string> = {
     'Leaving now closes the current round: wins already decided are paid, bets still open are lost.',
   'game.leaveConfirm': 'Leave anyway',
   'game.rules': 'Rules & payouts',
+  'game.rouletteStats': 'Numbers this session',
 
   // ─────────────────────────────── HUD
   'hud.balance': 'Balance',

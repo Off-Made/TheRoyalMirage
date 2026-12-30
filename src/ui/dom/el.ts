@@ -101,6 +101,27 @@ export function closeIcon(): HTMLSpanElement {
   return s;
 }
 
+/**
+ * Icone dei pulsanti disegnate da noi (P80). Come caratteri di testo ogni
+ * telefono le fa a modo suo: sull'iPhone la ↺ era enorme e la ℹ un'emoji azzurra.
+ */
+const GLYPHS: Record<string, string> = {
+  '⟳': '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/>',
+  '↺': '<path d="M8 5 3.5 9.5 8 14"/><path d="M3.5 9.5H15a5 5 0 0 1 0 10h-4"/>',
+  '✕': '<path d="M6 6l12 12M18 6 6 18"/>',
+  '?': '<path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3"/><path d="M12 18.6v.1"/>',
+  'ℹ': '<path d="M12 11v7.4"/><path d="M12 6v.1"/>',
+  '‹': '<path d="M14.5 6 8.5 12l6 6"/>',
+};
+
+function glyph(icon: string): HTMLSpanElement {
+  const s = el('span', { class: 'go-btn__icon', attrs: { 'aria-hidden': true } });
+  const path = GLYPHS[icon];
+  if (path) s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+  else s.textContent = icon;
+  return s;
+}
+
 export function button(label: string | { i18n: string }, opts: ButtonOptions = {}): HTMLButtonElement {
   const classes = [
     'go-btn',
@@ -114,7 +135,7 @@ export function button(label: string | { i18n: string }, opts: ButtonOptions = {
   const children: Child[] = [];
   if (opts.icon) {
     // aria-hidden: il glifo e' decorativo, uno screen reader non deve leggerlo.
-    children.push(el('span', { class: 'go-btn__icon', text: opts.icon, attrs: { 'aria-hidden': true } }));
+    children.push(glyph(opts.icon));
   }
   children.push(
     label === '✕'

@@ -26,6 +26,7 @@ import { setFpsMeter } from './ui/dom/FpsMeter';
 import { installPlayTimeTracker } from './state/playTime';
 import { takeSnapshot } from './state/backup';
 import './ui/styles/hud.css';
+import './ui/styles/roulette.css';
 import './ui/styles/rules.css';
 import './ui/styles/account.css';
 import { installAccountGate } from './ui/accountGate';

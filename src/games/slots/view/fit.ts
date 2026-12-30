@@ -124,3 +124,6 @@ export class SharpKeeper {
     return fps < this.slowFps * 1.2 ? 'restore' : null;
   }
 }
+
+/** Uno per tutta la visita, per slot e roulette: il telefono e' lo stesso. */
+export const sharpKeeper = new SharpKeeper();

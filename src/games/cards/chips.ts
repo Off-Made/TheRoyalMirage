@@ -17,7 +17,7 @@ import { bake } from '@/art/textureCache';
 import { PALETTE, css, rgba, lighten, shade } from '@/art/palette';
 import { goldFill, setGlow, clearGlow } from '@/art/materials';
 import { FONT_STACK } from '@/core/fonts';
-import { chipTone } from '@/games/common/GameHud';
+import { chipLabel, chipTone } from '@/games/common/GameHud';
 
 export const CHIP_SIZE = 84;
 const CHIP_VALUES = [25_000, 5_000, 1_000, 500, 100, 25, 10, 5, 1];
@@ -34,8 +34,9 @@ const TONES: Record<string, { base: number; ink: number }> = {
   gold: { base: PALETTE.gold.core, ink: PALETTE.text.ink },
 };
 
-function label(v: number): string {
-  return v >= 1000 ? `${v / 1000}K` : String(v);
+/** In euro, come le fiche della plancia: 100 centesimi = «1» (P79). */
+function label(cents: number): string {
+  return chipLabel(cents);
 }
 
 /** Texture di una fiche (vista dall'alto, con spessore sotto). */
@@ -105,7 +106,7 @@ export function chipTexture(value: number): Texture {
     ctx.lineWidth = 1;
     ctx.strokeStyle = rgba(PALETTE.plum.abyss, 0.3);
     ctx.stroke();
-  });
+  }, { mip: true });
 }
 
 /**
