@@ -116,6 +116,8 @@
 
 .go-brand {
   display: grid;
+  /* "The" staccato dal nome: al telefono si toccavano (Mirko 30/12). */
+  row-gap: 2px;
   justify-items: start;
   padding: 0;
   border: 0;

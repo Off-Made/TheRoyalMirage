@@ -20,4 +20,14 @@ describe('pagina 404 (3.18n)', () => {
     expect(page).toMatch(/main p \{[^}]*white-space: nowrap/);
     expect(page).toMatch(/id="go" href="\/"/);
   });
+  it('girando il telefono niente si sposta o sparisce (P75)', () => {
+    // Safari sbaglia per un po' l'altezza della pagina: tutto e' ancorato allo schermo.
+    expect(page).toMatch(/\nmain \{ position: fixed; inset: 0;/);
+    // Il logo sta nella griglia, sulla sua riga: la slot non gli va sopra.
+    expect(page).not.toMatch(/\.logo \{[^}]*position:/);
+    expect(page).toMatch(/<main>\s*<a class="logo" href="\/">THE ROYAL MIRAGE<\/a>\s*<div class="scene">/);
+    // La misura viene dallo spazio vero, non dalla finestra.
+    expect(page).toContain('new ResizeObserver(fit).observe(scene)');
+    expect(page).not.toMatch(/inner(Width|Height)/);
+  });
 });
