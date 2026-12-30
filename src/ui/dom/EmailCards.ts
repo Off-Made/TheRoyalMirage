@@ -21,8 +21,10 @@ import { motionOff } from '../motion';
 import { fromCenter, handOff, type CodeHandoff } from './codeAnimation';
 import { playShow } from './cardShow';
 import { sandShow, slotShow, ticketShow, type CardShow } from '@/art/cardShows';
+import { ballShow } from '@/art/ballShow';
 import { chipShow } from '@/art/chipShow';
 import { guestShow } from '@/art/guestShow';
+import { idShow } from '@/art/idShow';
 
 interface CardOptions {
   badge: BadgeKind;
@@ -154,6 +156,7 @@ export function openEmailTaken(maskedEmail: string, onLogin: () => void, onForgo
 export function openTooManySignups(onLogin: () => void): void {
   card({
     badge: 'clock',
+    show: ballShow,
     titleKey: 'reg.tooMany.title',
     lines: [span('reg.tooMany.lead'), span('reg.tooMany.how')],
     action: { key: 'reg.taken.login', onClick: () => (closeModal(), onLogin()) },
@@ -165,6 +168,7 @@ export function openTooManySignups(onLogin: () => void): void {
 export function openUnderage(onHome: () => void): void {
   card({
     badge: 'age',
+    show: idShow(t('age.date')),
     titleKey: 'age.title',
     lines: [span('age.text')],
     action: { key: 'age.home', onClick: () => (closeModal(), onHome()) },

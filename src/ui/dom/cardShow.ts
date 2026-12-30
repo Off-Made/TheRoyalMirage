@@ -15,7 +15,7 @@ const SWAP_MS = 200;
 const inOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 
 export async function playShow(modal: HTMLElement, show: CardShow, ready: Promise<void>): Promise<void> {
-  const mark = modal.querySelector<HTMLElement>('.go-badge');
+  const mark = modal.querySelector<HTMLElement>('.go-badge, .go-badge--age');
   const canvas = document.createElement('canvas');
   const c = canvas.getContext('2d');
   if (!mark || !c) return;

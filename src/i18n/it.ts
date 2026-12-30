@@ -796,6 +796,7 @@ export const it = {
   'reg.g.doneTitle': 'Registrazione completata!',
   'reg.g.cancelled': 'Registrazione annullata: non è stato salvato niente.',
   'age.title': 'Il Royal Mirage è solo per maggiorenni',
+  'age.date': 'GG / MM / AAAA',
   'age.text': 'Dalla data di nascita risulta che non hai ancora 18 anni, quindi non possiamo creare l’account. Abbiamo cancellato subito i dati arrivati da Google.',
   'age.note': 'Ti aspettiamo quando avrai compiuto 18 anni.',
   'age.home': 'Torna alla pagina iniziale',

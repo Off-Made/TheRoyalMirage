@@ -798,6 +798,7 @@ export const en: Record<keyof typeof it, string> = {
   'reg.g.doneTitle': 'Sign-up complete!',
   'reg.g.cancelled': 'Sign-up cancelled: nothing was saved.',
   'age.title': 'The Royal Mirage is for adults only',
+  'age.date': 'DD / MM / YYYY',
   'age.text': 'Your date of birth shows you are not 18 yet, so we cannot create the account. We deleted the data that came from Google right away.',
   'age.note': 'We will be waiting for you when you turn 18.',
   'age.home': 'Back to the home page',

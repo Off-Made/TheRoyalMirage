@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ballShow } from '../src/art/ballShow';
 import { chipShow } from '../src/art/chipShow';
 import { guestShow } from '../src/art/guestShow';
+import { idShow } from '../src/art/idShow';
 import { keyShow, letterShow, printShow } from '../src/art/mailShows';
 
 const read = (f: string) => readFileSync(`src/ui/dom/${f}.ts`, 'utf8');
@@ -14,6 +16,23 @@ describe('"Registrazione completata!" con Google (3.18l)', () => {
   });
   it('chi si e\' appena registrato non riceve anche "Bentornato", che copriva le fiches (P71)', () => {
     expect(readFileSync('src/ui/accountGate.ts', 'utf8')).toContain("else if (director.get().kind !== 'needs-profile') greetSoon();");
+  });
+});
+
+describe('"Troppi tentativi" (3.18l)', () => {
+  it('la pallina diventa il perno, e il testo entro 2 secondi', () => {
+    expect(read('EmailCards')).toMatch(/show: ballShow,\s*titleKey: 'reg\.tooMany\.title'/);
+    expect(ballShow.rise).toBeLessThanOrEqual(2000);
+  });
+});
+
+describe('minorenni (3.18l)', () => {
+  it('il 18 resta da solo un attimo, il testo arriva meno di mezzo secondo dopo (Mirko)', () => {
+    const FULL = 1740; // il 18 e' tutto disegnato
+    const s = idShow('GG / MM / AAAA');
+    expect(s.rise - FULL).toBeGreaterThan(200);
+    expect(s.rise - FULL + 160).toBeLessThan(500); // 160: attesa della prima scritta (bringIn)
+    expect(read('EmailCards')).toMatch(/show: idShow\(t\('age\.date'\)\)/);
   });
 });
 

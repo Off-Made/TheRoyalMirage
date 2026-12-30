@@ -201,8 +201,8 @@ export function check(c: C, color: string, k = 1): void {
   c.restore();
 }
 /** Le lancette partono dalle 10 e 10, come nel simbolo vero (account.css). */
-const HOUR = (TAU * 10) / 12;
-const MINUTE = (TAU * 2) / 12;
+export const HOUR = (TAU * 10) / 12;
+export const MINUTE = (TAU * 2) / 12;
 function clock(c: C, light = 8): void {
   ring(c, 1, LIGHT, RING, 3.44, light);
   c.save();
