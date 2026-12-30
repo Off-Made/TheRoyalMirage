@@ -11,6 +11,8 @@ interface Opts {
   /** Errore di updateUser (es. 'same_password'). */
   updateError?: string[];
   meta?: Record<string, unknown>;
+  /** L'account a meta' non si riesce a cancellare. */
+  keepAccount?: boolean;
 }
 
 function setup(o: Opts = {}) {
@@ -47,7 +49,7 @@ function setup(o: Opts = {}) {
         if (r === 'underage') session = null; // il database cancella l'account
         return { data: r, error: null };
       }
-      return { data: true, error: null };
+      return { data: !o.keepAccount, error: null };
     },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: profile, error: null }) }) }) }),
   };
@@ -136,6 +138,23 @@ describe('Completa la registrazione', () => {
     await s.start();
     expect(await s.completeGoogle(data)).toBe('weak');
     expect(calls.some((c) => c.startsWith('rpc:complete_profile'))).toBe(false);
+  });
+});
+
+describe('data da minorenne confermata (P73)', () => {
+  it('cancella l account a metà e poi esce', async () => {
+    const { s, calls } = setup();
+    await s.start();
+    expect(await s.refuseUnderage()).toBe(true);
+    expect(calls.indexOf('rpc:cancel_google_signup')).toBeLessThan(calls.indexOf('signOut:local'));
+    expect(s.get().status).toBe('signed-out');
+  });
+  it('se la cancellazione non riesce lo dice, e non fa finta', async () => {
+    const { s, calls } = setup({ keepAccount: true });
+    await s.start();
+    expect(await s.refuseUnderage()).toBe(false);
+    expect(calls).not.toContain('signOut:local');
+    expect(s.get().status).toBe('needs-profile');
   });
 });
 

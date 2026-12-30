@@ -165,12 +165,13 @@ export function openTooManySignups(onLogin: () => void): void {
 }
 
 /** Minorenne con Google (bozza 15, D30): l'account e' gia' cancellato. */
-export function openUnderage(onHome: () => void): void {
+/** `google`: l'account Google a meta' e' stato cancellato; con l'email non c'era ancora niente. */
+export function openUnderage(onHome: () => void, google = true): void {
   card({
     badge: 'age',
     show: idShow(t('age.date')),
     titleKey: 'age.title',
-    lines: [span('age.text')],
+    lines: [span(google ? 'age.text' : 'age.textEmail')],
     action: { key: 'age.home', onClick: () => (closeModal(), onHome()) },
     note: el('p', { class: 'go-af__small go-af__mute', i18n: 'age.note' }),
   });

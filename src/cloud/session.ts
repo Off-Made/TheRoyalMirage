@@ -420,6 +420,19 @@ export function createSession(deps: SessionDeps) {
       return (known as string[]).includes(r) ? (r as CompleteGoogleResult) : 'unavailable';
     },
 
+    /**
+     * Data da minorenne confermata in "Completa la registrazione" (D30, P73): il database cancella
+     * subito l'account a meta', come con "Annulla". Vero solo se l'ha fatto davvero.
+     */
+    async refuseUnderage(): Promise<boolean> {
+      if (!client) return false;
+      const { data, error } = await client.rpc('cancel_google_signup');
+      if (error || data !== true) return false;
+      await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      await apply(null);
+      return true;
+    },
+
     /** "Annulla" o la X in "Completa la registrazione": via l'account Google a meta' (D71), poi fuori. */
     async cancelGoogle(): Promise<void> {
       if (!client) return;

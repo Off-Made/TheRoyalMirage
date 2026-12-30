@@ -41,6 +41,13 @@ const FOCUSABLE =
 
 let openModal: { destroy: () => void; dismissable: boolean } | null = null;
 
+/**
+ * Da una finestra all'altra lo sfondo scuro resta fermo: se ripartisse da trasparente, per un
+ * attimo si rivedrebbe la schermata dietro (P72). Vale se la seconda si apre entro questo tempo.
+ */
+const SAME_VEIL_MS = 120;
+let closedAt = -Infinity;
+
 export function isModalOpen(): boolean {
   return openModal !== null;
 }
@@ -104,6 +111,7 @@ export function showModal(opts: ModalOptions): { close: () => void } {
   panel.append(head, body, foot);
 
   const backdrop = div('go-modal-backdrop', panel);
+  if (performance.now() - closedAt < SAME_VEIL_MS) backdrop.style.animation = 'none';
   backdrop.addEventListener('pointerdown', (e) => {
     if (e.target === backdrop && (opts.dismissable ?? true)) destroy();
   });
@@ -146,6 +154,7 @@ export function showModal(opts: ModalOptions): { close: () => void } {
     destroyed = true;
     window.removeEventListener('keydown', onKey, true);
     backdrop.remove();
+    closedAt = performance.now();
     openModal = null;
     sfxBack();
     opts.onClose?.();

@@ -177,6 +177,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   registerHandlers.onTooManyChecks = (email) => void import('./dom/EmailCards').then((m) => m.openTooManySignups(() => login(email)));
   registerHandlers.onEmailTaken = (email) =>
     void import('./dom/EmailCards').then((m) => m.openEmailTaken(maskEmail(email), () => login(email), () => forgot(email)));
+  // Data da minorenne con l'email: non c'e' ancora niente da cancellare (P73).
+  registerHandlers.onUnderage = () => void import('./dom/EmailCards').then((m) => m.openUnderage(() => undefined, false));
   // "Completa la registrazione" (3.3, bozza 14): chi e' entrato con Google senza profilo.
   let googleOpen = false;
   const completeGoogle = async () => {
@@ -197,6 +199,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         googleOpen = false;
         openGoogleWelcome(name, () => undefined);
       },
+      refuseUnderage: () => s.refuseUnderage(),
       onUnderage: () => {
         googleOpen = false;
         openUnderage(() => undefined);

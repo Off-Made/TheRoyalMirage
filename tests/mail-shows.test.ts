@@ -19,10 +19,28 @@ describe('"Registrazione completata!" con Google (3.18l)', () => {
   });
 });
 
+describe('da una finestra all\'altra (P72)', () => {
+  it('lo sfondo scuro resta fermo, non riparte da trasparente', () => {
+    const modal = read('Modal');
+    expect(modal).toContain("if (performance.now() - closedAt < SAME_VEIL_MS) backdrop.style.animation = 'none';");
+    expect(modal).toMatch(/backdrop\.remove\(\);\s*closedAt = performance\.now\(\);/);
+  });
+});
+
 describe('"Troppi tentativi" (3.18l)', () => {
   it('la pallina diventa il perno, e il testo entro 2 secondi', () => {
     expect(read('EmailCards')).toMatch(/show: ballShow,\s*titleKey: 'reg\.tooMany\.title'/);
     expect(ballShow.rise).toBeLessThanOrEqual(2000);
+  });
+});
+
+describe('data di nascita (P73)', () => {
+  it('la conferma la vedono tutti, e la frase rossa sui 18 anni non c\'e\' piu\'', () => {
+    const reg = read('RegisterModal');
+    expect(reg).toMatch(/if \(st\.birthOk === birthDate\(st\.day, st\.month, st\.year\)\) return step2\(st, h\);\s*checkBirth\(st, h\);/);
+    expect(reg).not.toContain('reg.err.underage');
+    // La card dice "abbiamo cancellato" solo dopo averlo fatto.
+    expect(reg.indexOf('if (!gone) return toast(')).toBeLessThan(reg.indexOf('h.onUnderage?.(!!st.google)'));
   });
 });
 

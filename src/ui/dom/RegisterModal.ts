@@ -13,16 +13,20 @@
  *
  * Con Google (3.3, D24, D51, D71) gli stessi due passaggi si chiamano
  * "Completa la registrazione": in alto "Accesso con Google come ...", niente
- * email, conferma della data di nascita prima di "Avanti" (un minorenne viene
- * cancellato subito, D30); "Annulla" o la X cancellano l'account a meta'.
+ * email; "Annulla" o la X cancellano l'account a meta'.
+ *
+ * "Avanti" fa confermare a tutti la data di nascita (P73, Mirko 30/12), senza dire perche'. Se
+ * risulta un minorenne arriva la card dei 18 anni; con Google l'account a meta' si cancella
+ * prima (D30).
  */
 
 import { div, el, button, toggle } from './el';
 import { setBusy, setIdle } from './busy';
 import { eyeButton } from './eyeButton';
-import { applyTranslations, t } from '@/i18n';
+import { applyTranslations, getLanguage, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
-import { showModal, closeModal, confirmModal } from './Modal';
+import { showModal, closeModal } from './Modal';
+import { toast } from './Toasts';
 import { askToSavePassword, keychainUser } from './keychainUser';
 import { checkRow } from './checkRow';
 import { noSpaces } from './noSpaces';
@@ -77,8 +81,10 @@ export interface RegisterHandlers {
   onTooManyChecks?: (email: string) => void;
   /** "Registrati con Google" (3.3): va alla pagina di Google. */
   onGoogleStart?: () => void;
-  /** Minorenne: account gia' cancellato, card della bozza 15. */
-  onUnderage?: () => void;
+  /** Minorenne: card dei 18 anni. Con Google l'account e' gia' stato cancellato. */
+  onUnderage?: (google: boolean) => void;
+  /** Data da minorenne confermata, con Google: cancella l'account a meta'. `false` = non riuscito. */
+  refuseUnderage?: () => Promise<boolean>;
 }
 
 interface State {
@@ -102,6 +108,8 @@ interface State {
   own: string;
   /** Con Google: chi e' entrato (3.3). */
   google?: GoogleInfo;
+  /** Data gia' confermata in "Controlla la data": non si richiede finche' non cambia. */
+  birthOk?: string;
   /** Si passa a un'altra finestra della registrazione: la X della vecchia non annulla. */
   moving?: boolean;
 }
@@ -376,10 +384,8 @@ function step1(st: State, h: RegisterHandlers): void {
     last.classList.toggle('is-ok', lOk);
 
     const iso = birthDate(st.day, st.month, st.year);
-    const adult = iso ? isAdult(iso) : false;
     const birthTouched = st.year.length === 4;
     if (birthTouched && !iso) setHint(birthH, 'reg.err.birth', 'err');
-    else if (birthTouched && iso && !adult) setHint(birthH, 'reg.err.underage', 'err');
     else setHint(birthH, birthHintKey);
 
     const eOk = st.google ? true : emailOk(st.email);
@@ -392,7 +398,7 @@ function step1(st: State, h: RegisterHandlers): void {
     pw2.classList.toggle('is-ok', match && passwordOk(st.password));
     paintMatch();
 
-    next.disabled = !(fOk && lOk && iso && adult && eOk && passwordOk(st.password) && match && st.consent);
+    next.disabled = !(fOk && lOk && iso && eOk && passwordOk(st.password) && match && st.consent);
   };
   // Nome e cognome: maiuscola a inizio parola anche se la tastiera non la mette (Mirko, 23/12).
   for (const i of [first, last]) {
@@ -486,15 +492,8 @@ function step1(st: State, h: RegisterHandlers): void {
     if (next.disabled) return;
     st.first = cleanName(st.first);
     st.last = cleanName(st.last);
-    if (!g) return step2(st, h);
-    // Con Google la data si conferma: un minorenne viene cancellato subito (D30).
-    move(st);
-    void confirmModal({
-      titleKey: 'reg.g.dateTitle',
-      messageKey: 'reg.g.dateText',
-      message: t('reg.g.dateText', { date: `${st.day.padStart(2, '0')}/${st.month.padStart(2, '0')}/${st.year}` }),
-      confirmKey: 'reg.g.dateYes',
-    }).then((yes) => (yes ? step2(st, h) : step1(st, h)));
+    if (st.birthOk === birthDate(st.day, st.month, st.year)) return step2(st, h);
+    checkBirth(st, h);
   });
 
   const footer = div(
@@ -522,6 +521,60 @@ function step1(st: State, h: RegisterHandlers): void {
   showModal({ titleKey: g ? 'reg.g.title' : 'reg.title', body: form, footer, width: 640, dismissable: false, onClose: onClose(st, h) });
   compact(form);
   window.setTimeout(() => first.focus(), 50);
+}
+
+/** "Controlla la data", uguale per tutti: a un minorenne non fa capire che e' per l'eta'. */
+function checkBirth(st: State, h: RegisterHandlers): void {
+  const iso = birthDate(st.day, st.month, st.year)!;
+  const long = new Intl.DateTimeFormat(getLanguage(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  const fix = button({ i18n: 'reg.date.fix' }, { variant: 'ghost', size: 'md' });
+  const yes = button({ i18n: 'reg.date.yes' }, { variant: 'primary', size: 'md' });
+  const yesLabel = yes.querySelector<HTMLElement>('.go-btn__label')!;
+  let sure = false;
+  fix.addEventListener('click', () => closeModal());
+  yes.addEventListener('click', async () => {
+    if (yes.disabled) return;
+    if (isAdult(iso)) {
+      st.birthOk = iso;
+      sure = true;
+      closeModal();
+      return step2(st, h);
+    }
+    if (st.google) {
+      yes.disabled = fix.disabled = true;
+      setBusy(yesLabel, t('reg.date.yes'));
+      const gone = (await h.refuseUnderage?.().catch(() => false)) ?? false;
+      setIdle(yesLabel, t('reg.date.yes'));
+      yes.disabled = fix.disabled = false;
+      // La card dice "abbiamo cancellato": solo se e' vero.
+      if (!gone) return toast(t('reg.err.unavailable'), 'warn');
+    }
+    sure = true;
+    closeModal();
+    h.onUnderage?.(!!st.google);
+  });
+  const body = div(
+    'go-af go-af--center',
+    el('p', { class: 'go-af__lead', i18n: 'reg.date.is' }),
+    el('p', { class: 'go-confirm__title', text: long }),
+    el('p', { class: 'go-af__small go-af__mute', i18n: 'reg.date.right' })
+  );
+  const footer = div('go-af__foot go-af__foot--end', fix, yes);
+  applyTranslations(body);
+  applyTranslations(footer);
+  move(st);
+  showModal({
+    titleKey: 'reg.date.title',
+    body,
+    footer,
+    width: 440,
+    dismissable: false,
+    // "Correggi" e la X tornano al modulo, con tutto quello che era scritto.
+    onClose: () => {
+      if (!sure) queueMicrotask(() => step1(st, h));
+    },
+  });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
 }
 
 // ── Passaggio 2: username ────────────────────────────────────────────────────────
@@ -667,7 +720,7 @@ function step2(st: State, h: RegisterHandlers): void {
       if (g === 'underage') {
         move(st);
         closeModal();
-        return h.onUnderage?.();
+        return h.onUnderage?.(true);
       }
       setIdle(createLabel, t('reg.create'));
       error.textContent = t(GOOGLE_ERRORS[g]);
