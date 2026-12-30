@@ -411,6 +411,9 @@ function step1(st: State, h: RegisterHandlers): void {
       i.setSelectionRange(pos, pos);
     });
   }
+  // Da una casella della data all'altra non si deve vedere niente muoversi (P43): Safari di
+  // suo riposiziona la pagina anche se la casella si vede gia'.
+  const goTo = (box: HTMLInputElement) => box.focus({ preventScroll: true });
   // Giorno e mese: una cifra in piu' passa alla casella dopo, se e' vuota, invece di perdersi.
   for (const [box, next] of [[day, month], [month, year]] as const) {
     box.addEventListener('input', () => {
@@ -419,7 +422,7 @@ function step1(st: State, h: RegisterHandlers): void {
       box.value = digits.slice(0, 2);
       if (next.value !== '') return;
       next.value = digits.slice(2, next === year ? 6 : undefined);
-      next.focus();
+      goTo(next);
       next.dispatchEvent(new Event('input', { bubbles: true }));
     });
   }
@@ -428,8 +431,8 @@ function step1(st: State, h: RegisterHandlers): void {
     i.addEventListener('blur', () => (touched.add(i), refresh()));
   }
   // Data: dopo 2 cifre si passa da solo alla casella successiva.
-  day.addEventListener('input', () => day.value.length === 2 && month.focus());
-  month.addEventListener('input', () => month.value.length === 2 && year.focus());
+  day.addEventListener('input', () => day.value.length === 2 && goTo(month));
+  month.addEventListener('input', () => month.value.length === 2 && goTo(year));
   // Data: solo numeri; con "Cancella" su una casella vuota si torna a quella prima (Mirko, 22/12).
   for (const [box, prev] of [[day, null], [month, day], [year, month]] as const) {
     box.addEventListener('beforeinput', (e) => {
@@ -443,7 +446,7 @@ function step1(st: State, h: RegisterHandlers): void {
       box.addEventListener('keydown', (e) => {
         if (e.key === 'Backspace' && box.value === '') {
           e.preventDefault();
-          prev.focus();
+          goTo(prev);
           prev.setSelectionRange(prev.value.length, prev.value.length);
         }
       });

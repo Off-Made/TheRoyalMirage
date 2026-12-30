@@ -35,6 +35,12 @@ describe('"Troppi tentativi" (3.18l)', () => {
 });
 
 describe('data di nascita (P73)', () => {
+  it('da una casella all\'altra la pagina non si sposta e il bagliore passa subito (P43)', () => {
+    const reg = read('RegisterModal');
+    expect(reg).toContain('const goTo = (box: HTMLInputElement) => box.focus({ preventScroll: true });');
+    expect(reg).not.toMatch(/\b(month|year|prev|next)\.focus\(\)/);
+    expect(readFileSync('src/ui/styles/account.css', 'utf8')).toMatch(/\.go-af__date \.go-af__input \{[^}]*transition: none/);
+  });
   it('la conferma la vedono tutti, e la frase rossa sui 18 anni non c\'e\' piu\'', () => {
     const reg = read('RegisterModal');
     expect(reg).toMatch(/if \(st\.birthOk === birthDate\(st\.day, st\.month, st\.year\)\) return step2\(st, h\);\s*checkBirth\(st, h\);/);

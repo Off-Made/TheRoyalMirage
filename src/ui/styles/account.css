@@ -153,7 +153,7 @@
 .go-af__steps-line.is-on { background: var(--grad-gold); }
 .go-af__grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 .go-af__date { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: var(--sp-2); }
-.go-af__date .go-af__input { text-align: center; }
+.go-af__date .go-af__input { text-align: center; transition: none; } /* il bagliore passa subito alla casella dopo, senza due a meta' (P43) */
 .go-af__hint { font-size: var(--fs-xs); color: var(--text-mute); min-height: 0; }
 .go-af__hint:empty { display: none; }
 .go-af__hint.is-ok { color: var(--win-light); }
