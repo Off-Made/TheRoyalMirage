@@ -733,6 +733,7 @@ export class RouletteScene extends GameScene {
       { title: rs('tutTableT'), text: rs('tutTableX'), target: this.pixiTarget(() => this.tableLayer) },
       { title: rs('tutWheelT'), text: rs('tutWheelX'), target: this.pixiTarget(() => this.wheel) },
       { title: rs('tutTrackT'), text: rs('tutTrackX'), target: '.go-rl__track' },
+      { title: rs('tutStatsT'), text: rs('tutStatsX'), target: '.go-rl__last' },
       { title: rs('tutToolsT'), text: rs('tutToolsX'), target: '.go-hud__top-extra' },
     ];
   }

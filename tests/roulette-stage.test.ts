@@ -92,6 +92,15 @@ describe('scintille della vincita', () => {
   });
 });
 
+describe('tutorial della roulette', () => {
+  it('spiega la pista e come si aprono le statistiche, in italiano e inglese', () => {
+    const scene = readFileSync('src/games/roulette/RouletteScene.ts', 'utf8');
+    expect(scene).toMatch(/rs\('tutTrackX'\), target: '\.go-rl__track'/);
+    expect(scene).toMatch(/rs\('tutStatsX'\), target: '\.go-rl__last'/);
+    expect(readFileSync('src/games/roulette/strings.ts', 'utf8').match(/tutStatsX: '/g)).toHaveLength(2);
+  });
+});
+
 describe('fiche e icone', () => {
   it('la fiche sul tappeto dice gli euro, come quella della plancia (P79)', () => {
     expect(readFileSync('src/games/common/GameHud.ts', 'utf8')).toMatch(/chipLabel\(cents: number\): string \{\s*const euro = cents \/ 100;/);
