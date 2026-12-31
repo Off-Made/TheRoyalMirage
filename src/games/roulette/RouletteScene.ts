@@ -262,6 +262,9 @@ export class RouletteScene extends GameScene {
     const t = this.trackFade;
     put(this.tableLayer, s.table.x, s.table.y, s.table.scale, s.table.w, s.table.h, (1 - away) * (1 - t));
     put(this.track, s.track.x, s.track.y, s.track.scale, RT_W * s.track.scale, RT_H * s.track.scale, (1 - away) * t);
+    // Schermo basso: la pista aperta prende anche il posto del cilindro piccolo.
+    this.wheel.alpha = s.low ? 1 - t * (1 - p) : 1;
+    this.wheel.visible = this.wheel.alpha > 0.001;
     this.view.fade(p, t);
   }
 

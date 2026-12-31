@@ -10,6 +10,9 @@ const ART = { tableW: TABLE_W, tableH: TABLE_H, trackW: RT_W, trackH: RT_H, whee
 const SCREENS: Record<string, StageArea> = {
   'iPhone 13, icona': { left: 47, right: 797, top: 46, bottom: 313, u: 1 },
   'iPhone 13, barra aperta': { left: 10, right: 740, top: 46, bottom: 280, u: 1 },
+  // Misurato sullo screenshot di Mirko (31/12): barra e schede lasciano 272 px in tutto.
+  'iPhone 13, barra e schede': { left: 47, right: 797, top: 44, bottom: 196, u: 1 },
+  'iPhone SE, barra e schede': { left: 10, right: 657, top: 44, bottom: 178, u: 1 },
   'iPhone SE': { left: 10, right: 657, top: 46, bottom: 269, u: 1 },
   'telefono piccolo': { left: 10, right: 558, top: 46, bottom: 258, u: 1 },
   computer: { left: 40, right: 1880, top: 86, bottom: 930, u: 2.77 },
@@ -31,14 +34,20 @@ describe('disposizione della roulette (bozza 59)', () => {
       inside(...wheel(s.small));
       inside(...wheel(s.big));
       inside(s.info.x, s.info.y, s.info.w, s.info.h);
-      // Colonna a sinistra: cilindro, scritte, uscite e pulsante uno sotto l'altro, prima del tappeto.
+      // Il cilindro piccolo non si tocca ne' con le scritte ne' col tappeto.
+      const [wx, , ww, wh] = wheel(s.small);
       expect(s.side.x + s.side.w).toBeLessThan(s.table.x);
-      expect(s.small.y + (ART.wheelH * s.small.scale) / 2).toBeLessThanOrEqual(s.side.stakeY);
+      expect(wx + ww).toBeLessThan(s.table.x);
+      if (s.low) expect(wx).toBeGreaterThan(s.side.x + s.side.w);
+      else expect(s.small.y + wh / 2).toBeLessThanOrEqual(s.side.stakeY);
+      // Mai minuscolo, nemmeno con barra e schede aperte (era finito a 35 px).
+      expect(ww / a.u).toBeGreaterThan(110);
+      expect(s.near.x).toBeGreaterThan(s.side.x + s.side.w);
       expect(s.side.labelY).toBeGreaterThan(s.side.stakeY);
       expect(s.side.rowY + s.side.cell).toBeLessThan(s.side.buttonY);
       expect(s.near.y + s.near.h).toBeLessThan(s.track.y);
       expect(s.big.x + (ART.wheelW * s.big.scale) / 2).toBeLessThan(s.info.x);
-      expect(s.big.scale / s.small.scale).toBeGreaterThan(1.8);
+      expect(s.big.scale / s.small.scale).toBeGreaterThan(s.low ? 1.1 : 1.8);
     });
   }
 

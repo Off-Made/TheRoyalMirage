@@ -392,8 +392,10 @@ export class SlotScene extends GameScene {
     if (vp.compact && !vp.portrait && this.hud) {
       const edge = (this.hud.corners().barRight - this.world.x) / this.world.scale.x;
       const p = fitSide(frameRight, edge, width);
+      // Con lo schermo basso la macchina sale fra i pulsanti: il pannello no.
+      const under = (this.hud.corners().bottom + 8 / vp.scale - this.world.y) / this.world.scale.y;
       view.scale.set(p.scale);
-      view.position.set(p.x, y);
+      view.position.set(p.x, Math.max(y, under));
     } else if (frameRight + 40 + width > DESIGN_WIDTH - 20) {
       // Finestra troppo larga per il pannello laterale: va sopra la cresta.
       view.scale.set(0.8);

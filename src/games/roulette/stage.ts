@@ -23,6 +23,12 @@ export interface Spot {
 }
 
 export interface Stage {
+  /**
+   * Schermo molto basso (iPhone in Safari con barra e schede: restano 150 px):
+   * a sinistra uscite e pulsante, poi il cilindro, poi il tappeto. La pista,
+   * aperta, prende anche il posto del cilindro.
+   */
+  low: boolean;
   /** Tappeto: angolo in alto a sinistra. */
   table: Spot & { w: number; h: number };
   /** Pista, al posto del tappeto quando si apre. */
@@ -58,35 +64,55 @@ export function stageLayout(a: StageArea, art: StageArt): Stage {
   const h = art.tableH * scale;
   const table = { x: a.right - w, y: a.top + (H - h) / 2, scale, w, h };
 
-  const sideW = table.x - 16 * u - a.left;
-  const gap = 4 * u;
-  const cell = (Math.min(sideW, 260 * u) - 4 * gap) / 5;
-  const buttonH = 36 * u;
-  const buttonY = a.bottom - buttonH;
-  const rowY = buttonY - 8 * u - cell;
-  const labelY = rowY - 17 * u;
-  const stakeY = labelY - 17 * u;
-  const side = { x: a.left, w: sideW, stakeY, labelY, rowY, cell, gap, buttonY, buttonH };
-
   const squash = art.wheelH / art.wheelW;
-  const smallW = Math.min(sideW, (stakeY - 4 * u - a.top) / squash);
-  const small = { x: a.left + sideW / 2, y: (a.top + stakeY - 4 * u) / 2, scale: smallW / art.wheelW };
+  const gap = 4 * u;
+  const buttonH = 36 * u;
+  const free = table.x - 16 * u - a.left;
+  const column = (w: number, lift: number) => {
+    const cell = (Math.min(w, 260 * u) - 4 * gap) / 5;
+    const buttonY = a.bottom - buttonH - lift;
+    const rowY = buttonY - 8 * u - cell;
+    const labelY = rowY - 17 * u;
+    return { x: a.left, w, stakeY: labelY - 17 * u, labelY, rowY, cell, gap, buttonY, buttonH };
+  };
+
+  // Una colonna sola: cilindro sopra, uscite e pulsante sotto.
+  let side = column(free, 0);
+  const room = side.stakeY - 4 * u - a.top;
+  let smallW = Math.max(0, Math.min(free, room / squash));
+  let small = { x: a.left + free / 2, y: a.top + room / 2, scale: smallW / art.wheelW };
+
+  // Fianco a fianco, se cosi' il cilindro viene piu' grande.
+  const blockW = 150 * u;
+  const wideW = Math.min(free - blockW - 14 * u, H / squash);
+  const low = wideW > smallW;
+  if (low) {
+    const block = column(blockW, 0);
+    side = column(blockW, Math.max(0, (block.stakeY - a.top) / 2));
+    smallW = wideW;
+    const from = a.left + blockW + 14 * u;
+    small = { x: (from + table.x - 14 * u) / 2, y: a.top + H / 2, scale: smallW / art.wheelW };
+  }
 
   const infoW = 170 * u;
   const bigW = Math.min((H * 0.985) / squash, W - infoW - 60 * u);
-  const free = Math.max(0, (W - bigW - 28 * u - infoW) / 2);
-  const big = { x: a.left + free + bigW / 2, y: a.top + H / 2, scale: bigW / art.wheelW };
-  const info = { x: a.left + free + bigW + 28 * u, y: a.top, w: infoW, h: H };
+  const pad = Math.max(0, (W - bigW - 28 * u - infoW) / 2);
+  const big = { x: a.left + pad + bigW / 2, y: a.top + H / 2, scale: bigW / art.wheelW };
+  const info = { x: a.left + pad + bigW + 28 * u, y: a.top, w: infoW, h: H };
 
-  const near = { x: table.x, y: table.y, w, h: 36 * u };
-  const trackScale = Math.min(w / art.trackW, (h - near.h - 10 * u) / art.trackH);
+  const nearH = 36 * u;
+  const trackRoom = low ? a.right - (a.left + blockW + 16 * u) : w;
+  const trackH = (low ? H : h) - nearH - 10 * u;
+  const trackScale = Math.min(trackRoom / art.trackW, trackH / art.trackH);
+  const trackW = low ? art.trackW * trackScale : w;
+  const near = { x: a.right - trackW, y: low ? a.top : table.y, w: trackW, h: nearH };
   const trackTop = near.y + near.h + 10 * u;
   const track = {
-    x: table.x + (w - art.trackW * trackScale) / 2,
-    y: trackTop + (table.y + h - trackTop - art.trackH * trackScale) / 2,
+    x: near.x + (near.w - art.trackW * trackScale) / 2,
+    y: trackTop + (trackH - art.trackH * trackScale) / 2,
     scale: trackScale,
   };
-  return { table, track, near, side, small, big, info };
+  return { low, table, track, near, side, small, big, info };
 }
 
 /** Accelera e frena: 0 = cilindro piccolo, 1 = cilindro grande. */

@@ -75,7 +75,10 @@ export async function playChests(st: BonusStage, o: ChestOutcome, bet: number): 
   // ── La slot sale e si rimpicciolisce.
   const { h } = windowSize(st.geo);
   const fullH = h + st.geo.pad * 2 + FRAME_CREST;
-  const scaleTo = 0.5;
+  // Sopra il pulsante APRI, che a sua volta sta sopra il messaggio dell'HUD.
+  const rowY = Math.min(HUD_BOTTOM - 250, st.area().bottom - 54 - 82) - CH / 2;
+  // A meta', o meno se lo schermo e' basso: i forzieri non devono coprirla.
+  const scaleTo = Math.min(0.5, (rowY - CH / 2 - 8 - st.area().top) / fullH);
   const home = { x: st.machine.x, y: st.machine.y };
   // Mai con l'insegna fuori dallo schermo (al telefono la slot e' piu' grande).
   const upY = Math.max(
@@ -97,8 +100,6 @@ export async function playChests(st: BonusStage, o: ChestOutcome, bet: number): 
   const gapX = 34;
   const rowW = 5 * CW + 4 * gapX;
   const x0 = (DESIGN_WIDTH - rowW) / 2 + CW / 2;
-  // Sopra il pulsante APRI, che a sua volta sta sopra il messaggio dell'HUD.
-  const rowY = Math.min(HUD_BOTTOM - 250, st.area().bottom - 54 - 82) - CH / 2;
   const chests = Array.from({ length: 5 }, (_, i) => {
     const c = new Container();
     c.position.set(x0 + i * (CW + gapX), rowY);
