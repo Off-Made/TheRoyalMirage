@@ -84,6 +84,35 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-3);
 }
+/* Dettaglio dei premi ricevuti (3.18r, bozza 90) */
+.go-prewards {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.go-prewards__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.go-prewards__row dd {
+  margin: 0;
+  font-weight: 800;
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+/* Schermi stretti: le cifre da un milione in su uscivano dalla casella. */
+@media (max-width: 380px) {
+  .go-profile__stats {
+    gap: var(--sp-2);
+  }
+  .go-profile__stats .go-pstat {
+    padding: var(--sp-3) 10px;
+  }
+  .go-profile__stats .go-pstat__value {
+    font-size: clamp(0.8rem, 4.1vw, 1.05rem);
+  }
+}
 .go-profile__meta {
   display: flex;
   flex-wrap: wrap;

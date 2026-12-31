@@ -52,6 +52,11 @@ export const LEGACY_TIER_XP: readonly number[] = [
   0, 2_500, 10_000, 35_000, 120_000, 400_000, 1_200_000, 4_000_000, 12_000_000,
 ];
 
+/** Premi di quei ranghi (fino all'11/11/2026): servono a spiegare i saldi di allora. */
+export const LEGACY_TIER_REWARDS: readonly number[] = [
+  0, 2_500, 7_500, 20_000, 60_000, 180_000, 500_000, 2_000_000, 10_000_000,
+];
+
 export interface ProgressionState {
   xp: number;
   level: number;

@@ -10,9 +10,10 @@
 
 import { button, div, el, progressBar } from './el';
 import { showModal } from './Modal';
-import { getState, wallet, progression, actions } from '@/state/store';
+import { getState, wallet, progression, actions, modeDef } from '@/state/store';
 import { tierFor, tierProgress, nextTier, VIP_TIERS } from '@/state/progression';
 import { formatMoney } from '@/state/wallet';
+import { rewardsSummary } from '@/state/rewards';
 import { t, num, getLanguage } from '@/i18n';
 import { formatPlayTime } from '@/state/playTime';
 import type { TranslationKey } from '@/i18n';
@@ -128,6 +129,24 @@ export function openProfile(handlers: ProfileHandlers = {}): void {
       net >= 0 ? css(PALETTE.win.core) : css(PALETTE.loss.core)
     )
   );
+  // Premi (3.18r): i soldi del saldo che non vengono dalle giocate. Come le
+  // altre caselle, sono quelli della modalita' in cui si sta giocando.
+  const mode = modeDef();
+  const r = rewardsSummary(w, mode.progression ? p : null, mode.startingBalance);
+  stats.append(statCell('profile.rewards', `+${formatMoney(r.total)}`, css(PALETTE.gold.light)));
+  if (r.parts && r.total > 0) {
+    const row = (key: TranslationKey, cents: number) =>
+      div('go-prewards__row', el('dt', { class: 'go-pstat__label', i18n: key }), el('dd', { class: 'numeric', text: formatMoney(cents) }));
+    stats.append(
+      el(
+        'dl',
+        { class: 'go-pstat go-prewards' },
+        mode.progression ? row('menu.achievements', r.parts.achievements) : null,
+        mode.progression ? row('profile.rewards.vip', r.parts.vip) : null,
+        row(mode.progression ? 'profile.rewards.gifts' : mode.autoRefill ? 'profile.rewards.refills' : 'profile.rewards.daily', r.parts.gifts)
+      )
+    );
+  }
 
   // ── Riconoscimenti e giochi provati
   const meta = div(
