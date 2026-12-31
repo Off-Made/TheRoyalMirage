@@ -174,7 +174,12 @@ export function frameTexture(
       const tx = W / 2;
       const ty = ch * 0.58;
       const label = title.toUpperCase();
+      // Prima l'alone, sotto lettere a colore pieno; poi le lettere sfumate senza
+      // alone. Insieme, Safari spostava l'alone sotto il nome (P98).
       setGlow(ctx, PALETTE.gold.core, 14, 0.6);
+      ctx.fillStyle = css(PALETTE.gold.light);
+      ctx.fillText(label, tx, ty, cw - 60);
+      clearGlow(ctx);
       const fill = ctx.createLinearGradient(0, ty - size / 2, 0, ty + size / 2);
       fill.addColorStop(0, css(PALETTE.gold.hot));
       fill.addColorStop(0.45, css(PALETTE.gold.light));

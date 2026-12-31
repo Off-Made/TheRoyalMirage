@@ -802,3 +802,61 @@
     font-size: 0.82rem;
   }
 }
+
+/* Telefono in verticale: le iniziali al posto del nome, e la cifra del saldo
+   si legge intera anche oltre i 10.000 € (P101). */
+.go-brand__mono {
+  display: none;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .go-brand {
+    flex: 0 0 auto;
+    align-content: center;
+    min-height: 42px;
+  }
+  .go-brand__the,
+  .go-brand__name {
+    display: none;
+  }
+  .go-brand__mono {
+    display: block;
+    font: 800 34px / 1 var(--font-marquee);
+    background: var(--grad-gold-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .go-balance__value {
+    font-size: 0.95rem;
+  }
+}
+@media (max-width: 384px) and (orientation: portrait) {
+  .go-balance__value {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 370px) and (orientation: portrait) {
+  .go-brand__mono {
+    font-size: 30px;
+  }
+  .go-topbar .go-savedot {
+    width: 26px;
+  }
+}
+/* I piu' stretti: la moneta resta sempre, anche se una cifra lunga si taglia (Mirko 31/12). */
+@media (max-width: 350px) and (orientation: portrait) {
+  .go-topbar__right {
+    gap: 5px;
+  }
+  .go-balance {
+    gap: 4px;
+    padding: 0 7px 0 4px;
+  }
+  .go-balance__value {
+    font-size: 0.78rem;
+  }
+  .go-balance__coin {
+    width: 20px;
+    height: 20px;
+  }
+}

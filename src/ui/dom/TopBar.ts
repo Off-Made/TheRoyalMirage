@@ -41,7 +41,9 @@ export class TopBar {
         on: { click: handlers.onHome },
       },
       el('span', { class: 'go-brand__the', text: 'The' }),
-      el('span', { class: 'go-brand__name', text: 'Royal Mirage' })
+      el('span', { class: 'go-brand__name', text: 'Royal Mirage' }),
+      // Telefono in verticale: solo le iniziali, o il saldo non ci sta (P101).
+      el('span', { class: 'go-brand__mono', text: 'RM', attrs: { 'aria-hidden': true } })
     );
 
     const link = (key: TranslationKey, view: 'home' | 'lobby', onClick: () => void) => {

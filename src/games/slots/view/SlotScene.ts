@@ -433,6 +433,7 @@ export class SlotScene extends GameScene {
   async enter(): Promise<void> {
     this.sharpen();
     await super.enter();
+    this.hud.root.classList.add('go-hud--slot');
     // Controlli extra nell'HUD: auto e turbo.
     this.autoBtn = button(ss('auto'), { variant: 'secondary', size: 'sm', onClick: () => this.toggleAuto() });
     this.turboBtn = button(ss('turbo'), { variant: 'secondary', size: 'sm', icon: '⚡', onClick: () => this.toggleTurbo() });
