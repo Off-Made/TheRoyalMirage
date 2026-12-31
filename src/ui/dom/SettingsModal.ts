@@ -8,38 +8,30 @@
  */
 
 import { div, el, fieldRow, toggle, slider, segmented, button } from './el';
-import { showModal, confirmModal, closeModal } from './Modal';
+import { showModal, closeModal } from './Modal';
 import { canAddToHome, openHomeSteps } from './HomeTip';
 import { settings, actions, store } from '@/state/store';
 import type { Language, Quality } from '@/state/settings';
 import { setLanguage, applyTranslations, getLanguage, rememberLanguage } from '@/i18n';
 import {
   backupFileName,
-  backupPlayerName,
   createBackup,
-  writeExtra,
-  type SaveEnvelope,
 } from '@/state/backup';
 import { game } from '@/core/App';
 import { toast } from './Toasts';
 import { t } from '@/i18n';
-import { markRestored } from '@/cloud/syncMeta';
-import { openBackup, openWipe } from './BackupModal';
+import { openMyData, openWipe } from './BackupModal';
 
 function group(titleKey: string, ...rows: Node[]): HTMLElement {
   return div('go-group', el('h3', { class: 'go-group__title', i18n: titleKey }), ...rows);
 }
 
-function when(at: number): string {
-  return new Date(at).toLocaleString(getLanguage(), { dateStyle: 'medium', timeStyle: 'short' });
-}
-
-/** Scarica il backup del salvataggio come file .json (anche da "Elimina account", 3.6c). */
+/** "Scarica i miei dati": una copia da tenere, che con l'account non si ricarica (anche da "Elimina account", 3.6c). */
 export function exportBackup(): void {
   actions.flushSave();
   const b = createBackup();
   if (!b) {
-    toast(t('settings.backupEmpty'), 'warn');
+    toast(t('mydata.empty'), 'warn');
     return;
   }
   const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' }));
@@ -48,30 +40,7 @@ export function exportBackup(): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast(t('settings.backupExported'), 'info');
-}
-
-/** Chiede conferma e sostituisce i dati attuali con quelli di un backup. */
-export async function restoreBackup(save: SaveEnvelope, extra: Record<string, string>, at: number): Promise<void> {
-  const name = backupPlayerName(save);
-  const ok = await confirmModal({
-    titleKey: 'settings.backupConfirmTitle',
-    messageKey: 'settings.backupConfirm',
-    message: t('settings.backupConfirm', { date: when(at), name: name ? ` · ${name}` : '' }),
-    confirmKey: 'settings.backupRestore',
-    danger: true,
-  });
-  if (!ok) return;
-  if (!actions.restoreSave(save)) {
-    toast(t('settings.backupFailed'), 'warn');
-    return;
-  }
-  writeExtra(extra);
-  // Account (fase 2.5, D44): online il ripristino passa dalla sostituzione per scelta.
-  markRestored();
-  toast(t('settings.backupDone'), 'win');
-  // Come dopo la cancellazione: ricaricare riporta ogni parte del gioco allo stato nuovo.
-  setTimeout(() => location.reload(), 650);
+  toast(t('mydata.downloaded'), 'info');
 }
 
 export function openSettings(onLanguageChanged?: () => void): void {
@@ -214,17 +183,17 @@ export function openSettings(onLanguageChanged?: () => void): void {
     body.append(group('home.group', fieldRow('home.field', button({ i18n: 'home.howTo' }, { variant: 'secondary', size: 'sm', onClick: () => openHomeSteps() }), 'home.fieldHint')));
   }
 
-  // Sempre per ultimi: il backup dei dati e la loro cancellazione (3.14: finestre a parte).
+  // Sempre per ultimi: i dati del giocatore e la loro cancellazione (3.14: finestre a parte).
   body.append(
     group(
-      'settings.backup',
+      'mydata.title',
       fieldRow(
-        'settings.backupOpen',
-        button({ i18n: 'settings.backupOpenBtn' }, { variant: 'secondary', size: 'sm', onClick: () => openBackup(() => openSettings(onLanguageChanged)) }),
-        'settings.backupOpenHint'
-      )
-    ),
-    group('settings.data', fieldRow('settings.wipe', button({ i18n: 'settings.wipe' }, { variant: 'danger', size: 'sm', onClick: () => openWipe() })))
+        'mydata.field',
+        button({ i18n: 'mydata.open' }, { variant: 'secondary', size: 'sm', onClick: () => openMyData(() => openSettings(onLanguageChanged)) }),
+        'mydata.fieldHint'
+      ),
+      fieldRow('settings.wipe', button({ i18n: 'settings.wipe' }, { variant: 'danger', size: 'sm', onClick: () => openWipe() }))
+    )
   );
 
   showModal({ titleKey: 'settings.title', body, width: 760 });

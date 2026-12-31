@@ -17,7 +17,7 @@ const { markDirty, markRestored, markSynced, markTimeOnly, readSyncMeta } = awai
 const { SAVE_KEY, save, onlyPlayTimeChanged } = await import('../src/state/save');
 const { createBackup, parseBackup } = await import('../src/state/backup');
 const { PROFILE_CACHE_KEY } = await import('../src/cloud/session');
-const { checkBackupOwner, describeBackupOwner, restorePreviousOnline } = await import('../src/cloud/restore');
+const { checkBackupOwner, describeBackupOwner, importLegacyOnline } = await import('../src/cloud/restore');
 const { createAutoSync } = await import('../src/cloud/autoSync');
 const { runFirstSync } = await import('../src/cloud/firstSync');
 type CloudRow = import('../src/cloud/firstSync').CloudRow;
@@ -127,13 +127,15 @@ describe('ripristino con l account: segno da sostituire', () => {
   });
 });
 
-// --- Salvataggio online precedente ---------------------------------------------------------
+// --- File di prima degli account (3.18u, D107) -------------------------------------------
 
-describe('tornare al salvataggio online precedente', () => {
-  function deps(opts: { status?: string; offline?: boolean; noSave?: boolean } = {}) {
-    let row: CloudRow | null = opts.noSave ? null : { revision: 7, version: 3, data: gameData(10_000), extra: {}, updated_at: '2026-12-18T10:00:00Z' };
+describe('caricare un file di prima degli account', () => {
+  const file = { envelope: { version: 3, savedAt: 1, data: gameData(60_000) }, extra: {} };
+  function deps(opts: { answers?: string[]; offline?: boolean; noSave?: boolean } = {}) {
+    const row: CloudRow | null = opts.noSave ? null : { revision: 7, version: 3, data: gameData(10_000), extra: {}, updated_at: '2026-12-18T10:00:00Z' };
     const snapshots: number[] = [];
     const asked: number[] = [];
+    const answers = [...(opts.answers ?? ['ok'])];
     return {
       snapshots,
       asked,
@@ -144,11 +146,10 @@ describe('tornare al salvataggio online precedente', () => {
           if (opts.offline) throw new Error('rete');
           return row;
         },
-        async rpcRestorePrevious(expected: number) {
+        async rpcImport(_copy: unknown, expected: number) {
           asked.push(expected);
-          if (opts.status) return { status: opts.status };
-          row = { ...row!, revision: row!.revision + 1, data: gameData(60_000) };
-          return { status: 'ok', revision: row.revision };
+          const status = answers.shift() ?? 'ok';
+          return status === 'ok' ? { status, revision: expected + 1 } : { status };
         },
         readLocal: () => (mem.get(SAVE_KEY) ? { envelope: JSON.parse(mem.get(SAVE_KEY)!), extra: {} } : null),
         applyLocal: (c: { envelope: unknown }) => void mem.set(SAVE_KEY, JSON.stringify(c.envelope)),
@@ -157,33 +158,41 @@ describe('tornare al salvataggio online precedente', () => {
     };
   }
 
-  it('scelto per sbaglio il telefono: si torna al PC, con copia di sicurezza prima', async () => {
-    putSave(10_000);
-    markSynced(MIRKO, 7);
-    const t = deps();
-    expect(await restorePreviousOnline(t.d)).toBe('ok');
-    expect(t.asked).toEqual([7]);
-    expect(t.snapshots).toEqual([10_000]);
-    expect(balanceOf()).toBe(60_000);
-    expect(readSyncMeta()).toEqual({ owner: MIRKO, revision: 8, dirty: false });
-  });
-
-  it('usa la revisione online anche se qui c erano giocate non caricate', async () => {
+  it('va online e poi qui, con copia di sicurezza prima; le giocate non inviate non tornano', async () => {
     putSave(11_000);
     markSynced(MIRKO, 5);
     markDirty();
     const t = deps();
-    expect(await restorePreviousOnline(t.d)).toBe('ok');
+    expect(await importLegacyOnline(t.d, file)).toBe('ok');
     expect(t.asked).toEqual([7]);
     expect(t.snapshots).toEqual([11_000]);
+    expect(balanceOf()).toBe(60_000);
+    expect(readSyncMeta()).toEqual({ owner: MIRKO, revision: 8, dirty: false });
   });
 
-  it('nessun precedente, nessun salvataggio, senza rete: non tocca niente', async () => {
+  it('account senza salvataggio online', async () => {
+    const t = deps({ noSave: true });
+    expect(await importLegacyOnline(t.d, file)).toBe('ok');
+    expect(t.asked).toEqual([0]);
+  });
+
+  it('un altro dispositivo ha appena salvato: si riprova una volta', async () => {
     putSave(10_000);
     markSynced(MIRKO, 7);
-    expect(await restorePreviousOnline(deps({ status: 'no_previous' }).d)).toBe('no_previous');
-    expect(await restorePreviousOnline(deps({ noSave: true }).d)).toBe('no_save');
-    expect(await restorePreviousOnline(deps({ offline: true }).d)).toBe('offline');
+    expect(await importLegacyOnline(deps({ answers: ['conflict', 'ok'] }).d, file)).toBe('ok');
+    putSave(10_000);
+    const t = deps({ answers: ['conflict', 'conflict', 'ok'] });
+    expect(await importLegacyOnline(t.d, file)).toBe('conflict');
+    expect(t.asked).toHaveLength(2);
+    expect(balanceOf()).toBe(10_000);
+  });
+
+  it('gia usato, rifiutato o senza rete: non tocca niente', async () => {
+    putSave(10_000);
+    markSynced(MIRKO, 7);
+    expect(await importLegacyOnline(deps({ answers: ['already_used'] }).d, file)).toBe('already_used');
+    expect(await importLegacyOnline(deps({ answers: ['rejected_numbers'] }).d, file)).toBe('rejected_numbers');
+    expect(await importLegacyOnline(deps({ offline: true }).d, file)).toBe('offline');
     expect(balanceOf()).toBe(10_000);
     expect(readSyncMeta()).toEqual({ owner: MIRKO, revision: 7, dirty: false });
   });

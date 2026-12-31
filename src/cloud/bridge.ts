@@ -15,8 +15,8 @@ import { type LeaveDeps } from './leave';
 import { createDirector, type Director } from './director';
 import { cloudSession } from './session';
 import { getSupabase, readCloudConfig } from './supabase';
-import { describeBackupOwner, restorePreviousOnline, type BackupOwner, type OwnerLabel } from './restore';
-import { deviceLabel, runFirstSync, type CloudRow, type FirstSyncDeps, type FirstSyncResult, type SaveSummary } from './firstSync';
+import { describeBackupOwner, importLegacyOnline, type BackupOwner, type OwnerLabel } from './restore';
+import { deviceLabel, runFirstSync, type CloudRow, type FirstSyncDeps, type FirstSyncResult, type LocalCopy, type SaveSummary } from './firstSync';
 
 function safeLocalStorage(): Storage | null {
   try {
@@ -142,25 +142,41 @@ export function gameAutoSync(
 }
 
 /**
- * Torna al salvataggio online precedente (fase 2.5, D33, D44). Passa dal
- * motore dell'invio, cosi' nel frattempo non parte nessun invio.
+ * Carica un file di prima degli account (3.18u, D107). Passa dal motore
+ * dell'invio, cosi' nel frattempo non parte nessun invio.
  */
-export function gameRestorePrevious(
+export async function gameImportLegacy(
   client: Pick<SupabaseClient, 'from' | 'rpc'>,
   userId: string,
   auto: AutoSync | null,
+  file: LocalCopy,
 ): Promise<string> {
   const base = gameFirstSyncDeps(client, userId, async () => 'cloud');
-  const job = () =>
-    restorePreviousOnline({
-      ...base,
-      async rpcRestorePrevious(expected) {
-        const { data, error } = await client.rpc('restore_previous_save', { p_expected_revision: expected });
-        if (error) return { status: 'error' };
-        return data as { status: string; revision?: number };
+  let ran = false;
+  const job = () => {
+    ran = true;
+    return importLegacyOnline(
+      {
+        ...base,
+        async rpcImport(copy, expected) {
+          const { data, error } = await client.rpc('import_legacy_save', {
+            p_data: copy.envelope.data,
+            p_extra: copy.extra,
+            p_version: copy.envelope.version,
+            p_expected_revision: expected,
+          });
+          if (error) return { status: 'error' };
+          return data as { status: string; revision?: number };
+        },
       },
-    });
-  return auto ? auto.runExclusive(job) : job();
+      file,
+    );
+  };
+  if (!auto) return job();
+  // Se un invio e' gia' in corso il motore risponde con l'esito di quello: si aspetta e si riprova.
+  let r = 'error';
+  for (let i = 0; i < 5 && !ran; i++) r = await auto.runExclusive(job);
+  return ran ? r : 'offline';
 }
 
 /** Per la card del file di backup di un altro account: username aggiornato (D43, D44). */

@@ -1,55 +1,50 @@
 /**
- * Ripristini con l'account (fase 2.5, decisione D44).
+ * File di backup con l'account (3.18u, decisioni D44 e D107).
  *
- *  - restorePreviousOnline: torna al salvataggio online precedente (D33) e lo
- *    mette nel browser, con una copia di sicurezza prima;
- *  - checkBackupOwner: un file di backup di un altro account non si importa;
+ *  - importLegacyOnline: carica nell'account un file di prima degli account,
+ *    una volta sola (lo dice il database), con una copia di sicurezza prima;
+ *  - checkBackupOwner: un file esportato con un account non si carica;
  *  - describeBackupOwner: lo username AGGIORNATO del proprietario, per la card
  *    "Questo backup e' dell'account @..." (D43).
  *
  * Come firstSync.ts, non conosce il gioco ne' Supabase: tutto arriva da `deps`.
  */
-import { applyCloud, type FirstSyncDeps, type RpcResult } from './firstSync';
+import { applyCloud, type CloudRow, type FirstSyncDeps, type LocalCopy, type RpcResult } from './firstSync';
 import { readSyncMeta } from './syncMeta';
 
-// --- Salvataggio online precedente ----------------------------------------------
+// --- File di prima degli account ------------------------------------------------
 
-export interface RestorePreviousDeps extends Pick<FirstSyncDeps, 'userId' | 'storage' | 'fetchCloud' | 'readLocal' | 'applyLocal' | 'snapshot'> {
-  /** Chiama restore_previous_save con la revisione attesa. */
-  rpcRestorePrevious(expectedRevision: number): Promise<RpcResult>;
+export interface ImportLegacyDeps extends Pick<FirstSyncDeps, 'userId' | 'storage' | 'fetchCloud' | 'readLocal' | 'applyLocal' | 'snapshot'> {
+  /** Chiama import_legacy_save con la revisione attesa. */
+  rpcImport(copy: LocalCopy, expectedRevision: number): Promise<RpcResult>;
 }
 
 /**
- * Stati: ok, offline, no_save, no_previous, conflict, error.
- * Usa la revisione che c'e' online adesso: si torna al precedente di quello
- * online. Eventuali giocate non ancora caricate restano nella copia di
- * sicurezza fatta prima di scaricare.
+ * Stati: ok, already_used, offline, conflict, rejected_*, version_older, error.
+ * Prima online e poi qui: se la rete cade a meta' il gioco non resta con un
+ * saldo che l'account non ha.
  */
-export async function restorePreviousOnline(deps: RestorePreviousDeps): Promise<string> {
-  let cloud;
-  try {
-    cloud = await deps.fetchCloud();
-  } catch {
-    return 'offline';
-  }
-  if (!cloud) return 'no_save';
-
-  let r: RpcResult;
-  try {
-    r = await deps.rpcRestorePrevious(cloud.revision);
-  } catch {
-    return 'offline';
+export async function importLegacyOnline(deps: ImportLegacyDeps, file: LocalCopy): Promise<string> {
+  let r: RpcResult = { status: 'error' };
+  // Se un altro dispositivo ha appena salvato, la revisione e' vecchia: si riprova una volta.
+  for (let i = 0; i < 2; i++) {
+    try {
+      const cloud = await deps.fetchCloud();
+      r = await deps.rpcImport(file, cloud?.revision ?? 0);
+    } catch {
+      return 'offline';
+    }
+    if (r.status !== 'conflict') break;
   }
   if (r.status !== 'ok') return r.status;
-
-  try {
-    const now = await deps.fetchCloud();
-    if (!now) return 'error';
-    return applyCloud(deps, now);
-  } catch {
-    // Online e' gia' tornato indietro: il primo accesso o il ritorno sulla scheda lo scaricheranno.
-    return 'offline';
-  }
+  const row: CloudRow = {
+    revision: r.revision ?? 1,
+    version: file.envelope.version,
+    data: file.envelope.data as CloudRow['data'],
+    extra: file.extra,
+    updated_at: new Date().toISOString(),
+  };
+  return applyCloud(deps, row);
 }
 
 // --- Proprietario dei file di backup ----------------------------------------------------

@@ -19,7 +19,6 @@ const {
   SNAPSHOT_GAP_MS,
   SNAPSHOT_LIMIT,
   backupFileName,
-  backupPlayerName,
   createBackup,
   listSnapshots,
   parseBackup,
@@ -34,6 +33,8 @@ const env = (name: string, balance = 1000) => ({
 });
 
 beforeEach(() => mem.clear());
+
+const backupPlayerName = (save: { data: Record<string, unknown> }) => (save.data.profile as { name?: string } | undefined)?.name ?? '';
 
 describe('backup su file', () => {
   it('senza salvataggio non c e niente da esportare', () => {

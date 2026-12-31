@@ -1,13 +1,13 @@
 /**
  * THE ROYAL MIRAGE — Backup del salvataggio
  *
- * Due strade, entrambe dalle impostazioni:
- *   · FILE: "Esporta" scarica un .json con tutto il salvataggio; "Ripristina"
- *     lo rilegge (anche su un altro dispositivo o un altro browser).
+ * Due strade:
+ *   · FILE: "Scarica i miei dati" salva un .json con tutto il salvataggio. Con
+ *     l'account si ricarica solo un file di prima degli account, una volta
+ *     sola (D107): un backup non deve far tornare i soldi persi (P61).
  *   · COPIE AUTOMATICHE: all'avvio, al massimo una volta ogni 20 ore, si
  *     conserva una copia del salvataggio in una chiave a parte (le ultime 3).
- *     "Cancella tutti i dati" non le tocca: dopo un errore si puo' tornare
- *     indietro.
+ *     Il giocatore non le puo' ripristinare: servono solo se si guasta qualcosa.
  *
  * Il file contiene la stessa busta versionata di `save.ts`: al ripristino
  * passa dalle stesse migrazioni, quindi un backup vecchio resta leggibile.
@@ -166,12 +166,6 @@ export function parseBackup(text: string): ParseResult {
   return { ok: true, backup };
 }
 
-/** Nome del giocatore salvato nel backup (per la conferma), se c'e'. */
-export function backupPlayerName(save: SaveEnvelope): string {
-  const p = save.data.profile;
-  return isObject(p) && typeof p.name === 'string' ? p.name : '';
-}
-
 /** Riscrive le chiavi extra (freno del Golden Chip...) da un backup. */
 export function writeExtra(extra: Record<string, string>): void {
   for (const k of EXTRA_KEYS) if (k in extra) setItem(k, extra[k]!);
@@ -197,14 +191,6 @@ export function listSnapshots(): Snapshot[] {
   } catch {
     return [];
   }
-}
-
-/**
- * Le copie automatiche che si possono ripristinare per un account: le sue e
- * quelle di prima degli account. Mai quelle di un altro account (D40).
- */
-export function listSnapshotsFor(owner: string | null): Snapshot[] {
-  return listSnapshots().filter((s) => s.owner === null || s.owner === owner);
 }
 
 /**

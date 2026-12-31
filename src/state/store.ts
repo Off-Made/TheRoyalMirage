@@ -37,7 +37,7 @@ import {
 } from './progression';
 import { type SettingsState, initialSettings } from './settings';
 import { type ModeId, MODES } from './modes';
-import { load, debouncedSaver, wipe, decode } from './save';
+import { load, debouncedSaver, wipe, decode, SAVE_VERSION } from './save';
 import { bus } from './events';
 import {
   type ChallengeState,
@@ -439,6 +439,16 @@ export const actions = {
    * memoria diventa quello del backup, cosi' la scrittura alla chiusura della
    * pagina non lo ricopre con quello vecchio. False = backup illeggibile.
    */
+  /** Un salvataggio vecchio riscritto nel formato di adesso, senza toccare il gioco. Null = rovinato. */
+  upgradeSave(envelope: unknown): { version: number; savedAt: number; data: Record<string, unknown> } | null {
+    try {
+      const data = decode(defaults(), JSON.stringify(envelope));
+      return { version: SAVE_VERSION, savedAt: Date.now(), data: data as unknown as Record<string, unknown> };
+    } catch {
+      return null;
+    }
+  },
+
   restoreSave(envelope: unknown): boolean {
     let data: PersistedState;
     try {

@@ -43,6 +43,7 @@ beforeAll(async () => {
   for (const f of ['01_filtro_username.sql', '02_profili.sql', '03_cambi_nome.sql']) await db.exec(sql(f));
   await db.exec(SALVATAGGI);
   await db.exec(sql('14_bonus_nel_futuro.sql')); // 3.17, P2: bonus del giorno non nel futuro
+  await db.exec(sql('18_ricomincia.sql')); // P95: piu' cose tra un invio e l'altro
 }, 60_000);
 
 afterAll(async () => {
@@ -458,12 +459,90 @@ describe('controlli: premi e nuovi inizi', () => {
     expect(await pair(notBroke, restart)).toBe('rejected_balance');
   });
 
+  describe('tra un invio e l altro succedono piu cose insieme (P95)', () => {
+    const start = MODES.career.startingBalance;
+    const restart = (s: Save) => ((s.wallets.career.balance = start), s);
+    it('perso tutto e "Ricomincia" prima dell invio, come Mirko il 31/12', async () => {
+      const three = (s: Save) => play(s, 'career', 9_700, 0); // online: restano 3 euro
+      expect(await pair(three, (s) => restart(play(s, 'career', 300, 0)))).toBe('ok');
+      // e si e' anche gia' rigiocato, vincendo e perdendo
+      expect(await pair(three, (s) => play(restart(play(s, 'career', 300, 0)), 'career', 2_000, 5_000))).toBe('ok');
+      // una puntata vinta in mezzo, poi tutto perso
+      expect(await pair((s) => s, (s) => restart(play(play(s, 'career', 10_000, 4_000), 'career', 4_000, 0)))).toBe('ok');
+    });
+    it('due volte a zero prima dell invio', async () => {
+      const twice = (s: Save) => restart(play(restart(play(s, 'career', 10_000, 0)), 'career', 9_995, 0));
+      expect(await pair((s) => s, twice)).toBe('ok');
+    });
+    it('ma i soldi dal nulla no', async () => {
+      // non ha puntato abbastanza per restare a secco
+      expect(await pair((s) => play(s, 'career', 5_000, 0), (s) => restart(play(s, 'career', 4_000, 0)))).toBe('rejected_balance');
+      // una sola ripartenza possibile, saldo di due
+      expect(await pair((s) => s, (s) => ((s = play(s, 'career', 10_000, 0)), (s.wallets.career.balance = 2 * start), s))).toBe('rejected_balance');
+      expect(await pair((s) => play(s, 'career', 9_995, 0), (s) => ((s.wallets.career.balance = 2 * start), s))).toBe('rejected_balance');
+    });
+    it('High Roller perso, "Riprova" e gia una giocata nuova', async () => {
+      const lost = (s: Save) => play(s, 'highroller', 200_000, 10_000);
+      const again = (s: Save) => play(((s.wallets.highroller = wallet('highroller')), s), 'highroller', 5_000, 8_000);
+      expect(await pair(lost, again)).toBe('ok');
+      expect(await pair(lost, (s) => ((s = again(s)), (s.wallets.highroller.balance += 5_001), s))).toBe('rejected_balance');
+    });
+    it('400 partite a caso, inviate quando capita: un giocatore onesto non viene mai rifiutato', async () => {
+      let seed = 20261231;
+      const rnd = () => ((seed = (seed * 48271) % 2147483647), seed / 2147483647);
+      const pairs: [Save, Save][] = [];
+      let s = freshSave();
+      const iso = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+      let day = -300;
+      for (let k = 0; k < 400; k++) {
+        const before = clone(s);
+        for (let j = 0, n = Math.ceil(rnd() * 12); j < n; j++) {
+          const mode: ModeId = rnd() < 0.7 ? 'career' : 'highroller';
+          const w = s.wallets[mode];
+          if (w.balance < MIN_BET) {
+            if (mode === 'career') w.balance = MODES.career.startingBalance;
+            else s.wallets.highroller = wallet('highroller');
+            continue;
+          }
+          const bet = rnd() < 0.4 ? w.balance : Math.max(MIN_BET, Math.floor(w.balance * rnd()));
+          s = play(s, mode, bet, rnd() < 0.42 ? Math.floor(bet * (0.5 + rnd() * 3)) : 0);
+          if (rnd() < 0.08 && day < 0) {
+            day += 1;
+            s.progression.streak = rnd() < 0.7 ? Math.min(s.progression.streak + 1, 30) : 1;
+            s.progression.lastBonusDay = iso(day);
+            s.wallets.career.balance += dailyBonusAmount(s.progression.streak, s.progression.level);
+          }
+        }
+        pairs.push([before, clone(s)]);
+      }
+      const r = await db.query<{ i: number; p: string }>(`select i, public.save_problem(a, b) as p from jsonb_to_recordset($1::jsonb) as t(i int, a jsonb, b jsonb) where public.save_problem(a, b) is not null`, [
+        JSON.stringify(pairs.map(([a, b], i) => ({ i, a, b }))),
+      ]);
+      expect(r.rows).toEqual([]);
+    });
+    it('giorni senza rete: un bonus per ogni giorno, non di piu', async () => {
+      const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+      const claim = (from: number, to: number, extra = 0) => (s: Save) => {
+        for (let d = from; d <= to; d++) {
+          s.progression.streak += 1;
+          s.progression.lastBonusDay = iso(d);
+          s.wallets.career.balance += dailyBonusAmount(s.progression.streak, s.progression.level);
+        }
+        s.wallets.career.balance += extra;
+        return s;
+      };
+      expect(await pair(claim(-4, -4), claim(-3, 0))).toBe('ok');
+      expect(await pair((s) => s, claim(-2, 0))).toBe('ok');
+      expect(await pair(claim(-1, -1), claim(0, 0, 50_000))).toBe('rejected_balance');
+    });
+  });
+
   it('"Riprova" della sfida High Roller: portafoglio nuovo passa, ritocchi no', async () => {
     const played = (s: Save) => play(s, 'highroller', 100_000, 0);
     const retry = (s: Save) => ((s.wallets.highroller = wallet('highroller')), s);
     expect(await pair(played, retry)).toBe('ok');
     const retryPlus = (s: Save) => ((s.wallets.highroller = { ...wallet('highroller'), balance: 2_500_000 }), s);
-    expect(await pair(played, retryPlus)).toBe('rejected_counters');
+    expect(await pair(played, retryPlus)).toBe('rejected_balance');
   });
 
   it('"Cancella tutto": salvataggio nuovo passa, nuovo ma con soldi in piu no', async () => {

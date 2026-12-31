@@ -440,20 +440,45 @@
   .go-toast__action:hover { text-decoration: underline; }
 }
 /* Backup e Cancella tutto (3.14, bozze 24 e 25) */
-.go-backupwin .go-acc__rows { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; }
-.go-backupwin__soon { display: inline-grid; justify-items: center; gap: 0; line-height: 1.1; }
-.go-backupwin__soon small { font-size: 10px; font-weight: 600; color: var(--text-mute); }
+.go-mydata { gap: 0; }
+.go-mydata__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px var(--sp-4); padding: 13px 0; border-bottom: 1px solid var(--border-faint); }
+.go-mydata__row:last-child { border-bottom: 0; }
+.go-mydata__text { display: grid; gap: 3px; }
+.go-mydata__text b { font-size: var(--fs-sm); color: var(--text-strong); }
+.go-mydata__text small { font-size: var(--fs-xs); line-height: 1.45; color: var(--text-soft); }
+.go-mydata__row .go-btn { min-width: 118px; }
+.go-mydata__status { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--text-soft); }
+.go-mydata__status i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; }
+.go-mydata__status.is-ok { color: var(--win-core); }
+.go-mydata__status.is-wait { color: var(--gold-light); }
+.go-mydata__status.is-bad { color: var(--loss-light); }
+.go-mydata__done { font-size: var(--fs-xs); font-weight: 700; color: var(--text-mute); }
+.go-mydata__compare .go-layer__title { padding: 0 36px; }
+.go-mydata__boxes { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; }
+.go-mydata__box { display: grid; justify-items: center; gap: 5px; padding: 13px 10px; border: 1px solid var(--border-soft); border-radius: var(--r-md); background: rgba(var(--plum-abyss-rgb), 0.45); text-align: center; }
+.go-mydata__box.is-on { border-color: var(--gold-core); }
+.go-mydata__box span { font-size: var(--fs-xs); color: var(--text-soft); }
+.go-mydata__box strong { font: 800 23px var(--font-num); color: var(--text-gold); }
+.go-mydata__arrow { font-size: 22px; color: var(--gold-core); }
+@media (max-height: 500px) {
+  .go-mydata__row { padding: 4px 0; }
+  .go-mydata__text { gap: 1px; }
+  .go-mydata__text small { line-height: 1.3; }
+  .go-mydata-modal .go-btn { min-height: 32px; }
+  .go-modal.go-mydata-modal .go-panel__head { padding-top: 3px; padding-bottom: 3px; }
+  .go-modal.go-mydata-modal .go-panel__body { padding-top: 3px; padding-bottom: 3px; }
+  .go-modal.go-mydata-modal .go-panel__footer { padding-top: 5px; padding-bottom: 5px; }
+  .go-mydata__compare { gap: 7px; padding-top: 6px; }
+  .go-mydata__compare .go-layer__title { font-size: 20px; }
+  .go-mydata__boxes { width: calc(100% - 84px); }
+  .go-mydata__box { gap: 2px; padding: 7px 10px; }
+  .go-mydata__box strong { font-size: 19px; }
+}
 .go-wipeopt { align-items: flex-start; }
 .go-wipeopt__text { display: grid; gap: 2px; }
 .go-wipeopt__text small { font-weight: 500; font-size: var(--fs-xs); color: var(--text-soft); line-height: 1.4; }
 .go-wipeopt .go-af__radio { margin-top: 2px; }
 .go-hold:disabled { opacity: 0.45; cursor: not-allowed; }
-/* Da telefono: Esporta e Importa riempiono la riga, "Scarica i miei dati" sotto, largo come i due */
-@media (max-width: 760px) {
-  .go-backupwin .go-acc__btnrow { display: grid; grid-template-columns: 1fr 1fr; }
-  .go-backupwin .go-acc__btnrow > * { width: 100%; }
-  .go-backupwin .go-backupwin__soon { grid-column: 1 / -1; }
-}
 /* Il gioco è aperto in un'altra scheda (3.15, bozza 27) */
 .go-othertab-modal .go-panel__head { display: none; }
 .go-othertab { padding-top: var(--sp-4); }

@@ -365,19 +365,17 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   const settingsHooks = (userId: string, username: string) => ({
     userId,
     username,
-    previous: async () => {
+    legacyImport: async () => {
       try {
-        const { data, error } = await (await client()).from('player_saves').select('previous_data, previous_updated_at').eq('user_id', userId).maybeSingle();
+        const { data, error } = await (await client()).from('legacy_imports').select('imported_at').eq('user_id', userId).maybeSingle();
         if (error) return 'offline' as const;
-        const row = data as { previous_data?: { wallets?: { career?: { balance?: number } } } | null; previous_updated_at?: string | null } | null;
-        const bal = row?.previous_data?.wallets?.career?.balance;
-        if (typeof bal !== 'number') return null;
-        return { balance: bal, when: row?.previous_updated_at ? Date.parse(row.previous_updated_at) : null };
+        const at = (data as { imported_at?: string } | null)?.imported_at;
+        return at ? Date.parse(at) : null;
       } catch {
         return 'offline' as const;
       }
     },
-    restorePrevious: async () => (await import('@/cloud/bridge')).gameRestorePrevious(await client(), userId, director?.autoSync() ?? null),
+    importLegacy: async (file: import('@/cloud/firstSync').LocalCopy) => (await import('@/cloud/bridge')).gameImportLegacy(await client(), userId, director?.autoSync() ?? null, file),
     wipe: async (mode: 'here' | 'everywhere') => {
       const [{ gameLeaveDeps }, { wipeEverywhere, wipeHereOnly }] = await Promise.all([import('@/cloud/bridge'), import('@/cloud/leave')]);
       const deps = gameLeaveDeps(await client(), userId, director?.autoSync() ?? null);

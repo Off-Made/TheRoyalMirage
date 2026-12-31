@@ -15,7 +15,7 @@ const mem = new Map<string, string>();
 
 const { SYNC_KEY, canForgetLocal, claimLocalSave, classifyLocalSave, markDirty, markSynced, readSyncMeta } = await import('../src/cloud/syncMeta');
 const { SAVE_KEY, save } = await import('../src/state/save');
-const { listSnapshots, listSnapshotsFor, takeSnapshot } = await import('../src/state/backup');
+const { listSnapshots, takeSnapshot } = await import('../src/state/backup');
 
 const putSave = () => mem.set(SAVE_KEY, JSON.stringify({ version: 3, savedAt: 1, data: { wallets: {} } }));
 
@@ -98,17 +98,6 @@ describe('copie automatiche con il proprietario', () => {
     markSynced('luca', 1);
     takeSnapshot(3_000, true);
     expect(listSnapshots().map((s) => s.owner)).toEqual(['luca', 'mirko', null]);
-  });
-
-  it('per un account si possono ripristinare solo le sue e quelle di prima degli account', () => {
-    putSave();
-    takeSnapshot(1_000, true);
-    markSynced('mirko', 1);
-    takeSnapshot(2_000, true);
-    markSynced('luca', 1);
-    takeSnapshot(3_000, true);
-    expect(listSnapshotsFor('mirko').map((s) => s.owner)).toEqual(['mirko', null]);
-    expect(listSnapshotsFor('luca').map((s) => s.owner)).toEqual(['luca', null]);
   });
 
   it('le copie fatte prima di questo aggiornamento risultano di prima degli account', () => {

@@ -3,15 +3,16 @@
  * Lo imposta accountGate dopo l'accesso; senza account e' null e le
  * Impostazioni funzionano come prima.
  */
+import type { LocalCopy } from '@/cloud/firstSync';
 import type { BackupOwner, OwnerLabel } from '@/cloud/restore';
 
 export interface SettingsAccountHooks {
   userId: string;
   username: string;
-  /** Il salvataggio online precedente: saldo e data, null se non c'e', 'offline' senza rete. */
-  previous(): Promise<{ balance: number; when: number | null } | null | 'offline'>;
-  /** "Torna a questo": rimette online (e qui) il salvataggio precedente. */
-  restorePrevious(): Promise<string>;
+  /** Quando si e' caricato il file di prima degli account: null = mai, 'offline' = non si sa. */
+  legacyImport(): Promise<number | null | 'offline'>;
+  /** Carica nell'account un file di prima degli account, una volta sola (D107). */
+  importLegacy(file: LocalCopy): Promise<string>;
   /** "Cancella tutto": solo qui, oppure anche online. */
   wipe(mode: 'here' | 'everywhere'): Promise<string>;
   /** Di chi e' un file di backup (username di oggi). */
