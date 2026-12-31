@@ -30,16 +30,22 @@ const TAU = Math.PI * 2;
 export const POCKET_ARC = TAU / POCKETS;
 
 // Raggi nello spazio della ruota (texture circolare, prima dello schiacciamento).
-export const ROTOR_R = 270;
+export const ROTOR_R = 257;
 export const BOWL_R = 336;
 /** Pista della pallina: la gola sotto il bordo del catino. */
-export const TRACK_R = 308;
+export const TRACK_R = 292;
 /** Fine dello scivolo dei deflettori: qui la pallina tocca il rotore. */
-export const APRON_R = 262;
+export const APRON_R = 254;
+/** Fra l'anello dei numeri (fuori) e quello delle caselle (dentro). */
+export const RING_R = 214;
+/** Bordo interno delle caselle: da qui comincia il cono. */
+export const CONE_R = 176;
 /** Dove riposa la pallina dentro una casella. */
-export const POCKET_R = 219;
+export const POCKET_R = 195;
+/** Quanto e' profonda una casella, sotto il piano dei numeri. */
+export const POCKET_DEPTH = 11;
 /** Anello dei deflettori, fissi nel catino. */
-export const DEFLECTOR_R = 285;
+export const DEFLECTOR_R = 273;
 export const DEFLECTORS = 8;
 
 /** Angolo (riferimento della ruota) del centro della casella di indice `i`. */
@@ -106,10 +112,6 @@ export function planSpin(n: number, rotor0: number, ball0: number, o: SpinOption
 const easeOutQuad = (p: number) => 1 - (1 - p) * (1 - p);
 const easeOutCubic = (p: number) => 1 - (1 - p) ** 3;
 const clamp01 = (p: number) => Math.max(0, Math.min(1, p));
-const smooth = (a: number, b: number, x: number) => {
-  const t = clamp01((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
 
 export function totalTime(p: SpinPlan): number {
   return p.duration + p.settle;
@@ -125,30 +127,82 @@ export function relAt(p: SpinPlan, t: number): number {
   return p.rel0 + p.relTravel * easeOutCubic(clamp01(t / p.duration));
 }
 
-/**
- * Raggio della pallina: corre in gola, scende lungo i deflettori, poi
- * saltella fra i diaframmi e si posa. L'altezza dei rimbalzi si spegne con
- * il tempo, cosi' a fine corsa il raggio vale esattamente POCKET_R.
- */
-export function radiusAt(p: SpinPlan, t: number): number {
-  const q = clamp01(t / p.duration);
-  if (q < 0.52) return TRACK_R;
-  if (q < 0.84) return TRACK_R + (APRON_R - TRACK_R) * smooth(0.52, 0.84, q);
-  const k = (q - 0.84) / 0.16;
-  const hop = 15 * Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k);
-  return APRON_R + (POCKET_R - APRON_R) * smooth(0, 0.55, k) + hop;
+/** Un tratto della discesa: da `from` a `to` (frazioni della corsa). */
+interface Leg {
+  to: number;
+  /** Raggio e altezza del suolo alla fine del tratto. */
+  r: number;
+  floor: number;
+  /** Altezza del salto a meta' tratto. */
+  hop: number;
+  /** `true` = parte piano, come una caduta. */
+  fall?: boolean;
 }
 
-export interface BallState {
+/**
+ * La discesa (Mirko, 30/12): dalla gola rotola sullo scivolo, tocca un
+ * deflettore, fa due rimbalzi sempre piu' bassi e uno piccolissimo, poi CADE
+ * nella casella e ci resta. Altezze sopra il piano dei numeri: la gola e' piu'
+ * alta, il fondo della casella e' sotto (`-POCKET_DEPTH`).
+ */
+const TRACK_Z = 12;
+const START = 0.7;
+const LEGS: readonly Leg[] = [
+  { to: 0.785, r: 262, floor: 4, hop: 0, fall: true },
+  { to: 0.85, r: 232, floor: 0, hop: 15 },
+  { to: 0.907, r: 200, floor: 0, hop: 9 },
+  { to: 0.945, r: POCKET_R, floor: 0, hop: 5 },
+  { to: 0.965, r: POCKET_R, floor: -POCKET_DEPTH, hop: 0, fall: true },
+  { to: 0.988, r: POCKET_R, floor: -POCKET_DEPTH, hop: 2.5 },
+];
+/** Da quando la pallina e' dentro la casella (frazione della corsa). */
+export const DROP = 0.945;
+
+export interface BallHeight {
+  radius: number;
+  /** Altezza della pallina e di cio' che ha sotto, sul piano dei numeri. */
+  z: number;
+  floor: number;
+  /** Vero da quando sta scendendo dentro la sua casella. */
+  inPocket: boolean;
+}
+
+/** Raggio e altezza della pallina al tempo `t`. */
+export function descentAt(p: SpinPlan, t: number): BallHeight {
+  const q = clamp01(t / p.duration);
+  let from = START;
+  let r = TRACK_R;
+  let floor = TRACK_Z;
+  if (q < START) return { radius: r, z: floor, floor, inPocket: false };
+  for (const leg of LEGS) {
+    if (q < leg.to) {
+      const u = (q - from) / (leg.to - from);
+      const e = leg.fall ? u * u : u;
+      const z = floor + (leg.floor - floor) * e;
+      // Mentre cade nella casella il suolo e' gia' il fondo.
+      const under = q >= DROP ? leg.floor : z;
+      return { radius: r + (leg.r - r) * e, z: z + leg.hop * 4 * u * (1 - u), floor: under, inPocket: q >= DROP };
+    }
+    from = leg.to;
+    r = leg.r;
+    floor = leg.floor;
+  }
+  return { radius: POCKET_R, z: -POCKET_DEPTH, floor: -POCKET_DEPTH, inPocket: true };
+}
+
+export function radiusAt(p: SpinPlan, t: number): number {
+  return descentAt(p, t).radius;
+}
+
+export interface BallState extends BallHeight {
   /** Angolo nel riferimento del catino (fisso), quello che si disegna. */
   angle: number;
   rel: number;
-  radius: number;
-  /** Vero da quando la pallina e' entrata nella casella. */
+  /** Vero da quando la pallina si e' posata. */
   landed: boolean;
 }
 
 export function ballAt(p: SpinPlan, t: number): BallState {
   const rel = relAt(p, t);
-  return { angle: rotorAt(p, t) + rel, rel, radius: radiusAt(p, t), landed: t >= p.duration };
+  return { angle: rotorAt(p, t) + rel, rel, ...descentAt(p, t), landed: t >= p.duration };
 }

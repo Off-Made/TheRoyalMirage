@@ -5,7 +5,7 @@ import { CW, CH, RT_H, RT_W, TABLE_H, TABLE_W } from '@/games/roulette/layout';
 import { BOWL_R } from '@/games/roulette/spin';
 import { CALL_BETS, coveredNumbers, expandCall, neighboursBet } from '@/games/roulette/rules';
 
-const ART = { tableW: TABLE_W, tableH: TABLE_H, trackW: RT_W, trackH: RT_H, wheelW: BOWL_R * 2, wheelH: BOWL_R * 2 * 0.56 };
+const ART = { tableW: TABLE_W, tableH: TABLE_H, trackW: RT_W, trackH: RT_H, wheelW: BOWL_R * 2, wheelH: BOWL_R * 2 * 0.56 + 34 };
 /** Schermi in pixel veri: larghezza e altezza fra i pulsanti e la plancia, unita' 1. */
 const SCREENS: Record<string, StageArea> = {
   'iPhone 13, icona': { left: 47, right: 797, top: 46, bottom: 313, u: 1 },
@@ -70,6 +70,16 @@ describe('puntare dalla pista', () => {
   it('le zone costano le fiche scritte sulla pista', () => {
     const units = Object.fromEntries(Object.entries(CALL_BETS).map(([id, c]) => [id, c.reduce((a, x) => a + x.units, 0)]));
     expect(units).toEqual({ voisins: 9, tiers: 6, orphelins: 5, zero: 4 });
+  });
+});
+
+describe('scintille della vincita', () => {
+  const src = readFileSync('src/fx/ParticleSystem.ts', 'utf8');
+  it('nascono gia\' al loro posto, senza un fotogramma nell\'angolo', () => {
+    expect(src).toMatch(/p\.alive = true;[\s\S]{0,260}s\.position\.set\(p\.x, p\.y\);[\s\S]{0,260}s\.visible = true;/);
+  });
+  it('nella roulette partono dal bordo del numero, che altrimenti le copre', () => {
+    expect(readFileSync('src/games/roulette/RouletteScene.ts', 'utf8')).toMatch(/celebrate\([^;]*numberBox\(\)/);
   });
 });
 

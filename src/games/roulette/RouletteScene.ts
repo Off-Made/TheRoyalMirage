@@ -41,7 +41,7 @@ import { button, div, el } from '@/ui/dom/el';
 import { showModal } from '@/ui/dom/Modal';
 import { getLanguage } from '@/i18n';
 import { sharpKeeper } from '@/games/slots/view/fit';
-import { sfxBallTick, sfxChip, sfxConfirm, sfxDenied, sfxLose, sfxBetConfirm } from '@/audio/synth';
+import { sfxBallDrop, sfxBallTick, sfxChip, sfxConfirm, sfxDenied, sfxLose, sfxBetConfirm } from '@/audio/synth';
 import {
   CALL_BETS,
   POCKETS,
@@ -139,6 +139,10 @@ export class RouletteScene extends GameScene {
   private restRel: number | null = null;
   private lastTickSlot = 0;
   private lastTickAt = 0;
+  /** Il «toc» della pallina nella casella, una volta per giro. */
+  private dropped = false;
+  /** Da quando lampeggiano tutte le lampadine (vincita), secondi rimasti. */
+  private party = 0;
   private clock = 0;
   /** Numero estratto della giocata aperta: lo paga anche `resolvePending()`. */
   private drawn: number | null = null;
@@ -585,6 +589,7 @@ export class RouletteScene extends GameScene {
       ballTurns: s.reducedMotion ? 1 : s.fastPlay ? 3 : 4,
     });
     this.anim = { plan, t: 0 };
+    this.dropped = false;
     this.restRel = null;
     this.lastTickSlot = Math.floor((this.wheel.rotorAngle + ball0) / (TAU / DEFLECTORS));
   }
@@ -620,7 +625,9 @@ export class RouletteScene extends GameScene {
 
     const p = this.wheel.pocketPoint(pocketAngle(WHEEL_INDEX[n]!));
     if (payout > 0) {
-      this.presenter.celebrate(payout, Math.max(1, stake), p.x, p.y);
+      this.party = 2.4;
+      // Attorno al numero in grande, non sulla pallina: deve vedersi dove e' caduta.
+      this.presenter.celebrate(payout, Math.max(1, stake), this.view?.numberBox() ?? { x: p.x, y: p.y, w: 0, h: 0 });
       sfxConfirm();
     } else sfxLose();
   }
@@ -652,13 +659,20 @@ export class RouletteScene extends GameScene {
     this.clock += dt;
     this.moveStage(dt);
     this.watchSharpness();
+    this.party = Math.max(0, this.party - dt);
+    this.wheel.setLamps(settings().reducedMotion ? 'still' : this.phase === 'spin' ? 'spin' : this.party > 0 ? 'win' : 'idle', this.clock);
     const anim = this.anim;
     if (anim) {
       anim.t += dt;
       const total = totalTime(anim.plan);
       const b = ballAt(anim.plan, anim.t);
       this.wheel.setRotor(rotorAt(anim.plan, anim.t));
-      this.wheel.setBall(b.angle, b.radius);
+      // All'inizio il croupier la rilancia: non salta dalla casella alla gola.
+      this.wheel.setBall(b.angle, b, Math.min(1, anim.t / 0.2));
+      if (b.inPocket && !this.dropped) {
+        this.dropped = true;
+        sfxBallDrop();
+      }
       this.deflectorTicks(b.angle, b.radius);
       if (this.phase === 'spin' && anim.t >= anim.plan.duration) {
         this.restRel = b.rel;
@@ -674,7 +688,7 @@ export class RouletteScene extends GameScene {
     // sua casella. E' la prova visibile che il risultato non e' un cartello.
     if (!settings().reducedMotion) {
       this.wheel.setRotor(this.wheel.rotorAngle + dt * 0.14);
-      if (this.restRel !== null) this.wheel.setBall(this.wheel.rotorAngle + this.restRel, POCKET_R);
+      if (this.restRel !== null) this.wheel.setBall(this.wheel.rotorAngle + this.restRel);
     }
   }
 

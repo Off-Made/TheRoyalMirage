@@ -112,11 +112,11 @@ export class WinPresenter extends Container {
     for (const e of this.emitters) e.update(dt);
   }
 
-  /** Scintille in un punto, utili anche fuori dalla sequenza di vincita. */
-  sparks(x: number, y: number, count = 40, tint = PALETTE.gold.hot as number): void {
+  /** Scintille da un punto (o dal bordo di un riquadro `w` x `h`), utili anche fuori dalla sequenza di vincita. */
+  sparks(x: number, y: number, count = 40, tint = PALETTE.gold.hot as number, w = 0, h = 0): void {
     const n = Math.round(count * this.profile.particleScale);
     if (n <= 0) return;
-    const e = sparkBurstEmitter(x, y, tint);
+    const e = sparkBurstEmitter(x, y, tint, w, h);
     this.addChild(e);
     this.emitters.push(e);
     e.burst(n);
@@ -130,13 +130,18 @@ export class WinPresenter extends Container {
   /**
    * Festa senza cartello, per i giochi che mostrano gia' la vincita da soli
    * (roulette): suono, scintille e, se la vincita e' grande, monete.
+   * Le scintille partono da tutto il bordo di `box`: il riquadro e' in DOM,
+   * sopra la scena, e dal centro resterebbero nascoste dietro.
    */
-  celebrate(payout: number, bet: number, x: number, y: number): void {
+  celebrate(payout: number, bet: number, box: { x: number; y: number; w: number; h: number }): void {
     if (payout <= 0) return;
     const tier = classifyWin(payout, bet);
     const idx = TIER_INDEX[tier];
     sfxWin(idx);
-    this.sparks(x, y, 44 + idx * 20, WIN_TIER_COLOR[tier] as number);
+    // Un soffio dopo: il riquadro sta ancora crescendo, e le scintille lo anticipavano.
+    gsap.delayedCall(0.16, () => {
+      if (!this.destroyed) this.sparks(box.x, box.y, 90, WIN_TIER_COLOR[tier] as number, box.w, box.h);
+    });
     if (idx === 0 || settings().reducedMotion) return;
     this.coinRate = (30 + idx * 25) * this.profile.particleScale;
     gsap.delayedCall(1.2, () => (this.coinRate = 0));

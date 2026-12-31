@@ -111,6 +111,18 @@ export class RouletteStageView {
     );
   }
 
+  /** Dove sta il riquadro del numero uscito, in px di design. */
+  numberBox(): { x: number; y: number; w: number; h: number } | null {
+    const big = this.info.querySelector<HTMLElement>('.go-rl__big');
+    if (!big) return null;
+    let [x, y] = [0, 0];
+    for (let e: HTMLElement | null = big; e && e !== this.root; e = e.offsetParent as HTMLElement | null) {
+      x += e.offsetLeft;
+      y += e.offsetTop;
+    }
+    return { x, y, w: big.offsetWidth, h: big.offsetHeight };
+  }
+
   /** `big` 0..1 = quanto e' grande il cilindro; `track` 0..1 = pista aperta. */
   fade(big: number, track: number): void {
     const side = Math.max(0, 1 - big * 2.2);

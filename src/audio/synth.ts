@@ -331,6 +331,12 @@ export function sfxBallTick(speed = 1): void {
   tone({ freq: 2200 * speed, dur: 0.022, type: 'square', gain: 0.05, detune: 0.08 });
 }
 
+/** Roulette: la pallina cade nella casella, un «toc» sordo di legno e ottone. */
+export function sfxBallDrop(): void {
+  tone({ freq: 420, toFreq: 210, dur: 0.07, type: 'triangle', gain: 0.16 });
+  noise({ dur: 0.045, freq: 1800, toFreq: 700, gain: 0.09, q: 0.8, type: 'bandpass' });
+}
+
 /** Crash: esplosione del moltiplicatore. */
 export function sfxCrash(): void {
   noise({ dur: 0.55, freq: 320, toFreq: 60, gain: 0.26, q: 0.5, type: 'lowpass' });

@@ -242,7 +242,14 @@ export class Emitter extends Container {
     p.phase = this.rnd() * Math.PI * 2;
     p.spinSpeed = 4 + this.rnd() * 7;
     p.alive = true;
-    p.sprite.visible = true;
+    // Al suo posto da SUBITO: chi emette dopo `update` (una vincita) disegnava
+    // un fotogramma con tutte le particelle ammassate nell'angolo.
+    const s = p.sprite;
+    s.position.set(p.x, p.y);
+    s.rotation = p.rot;
+    s.scale.set(p.size);
+    s.alpha = c.fade === 'inOut' ? (c.alpha?.[0] ?? 1) : (c.alpha?.[1] ?? 1);
+    s.visible = true;
   }
 
   update(dt: number): void {
@@ -419,13 +426,24 @@ export function coinRainEmitter(w: number): Emitter {
   });
 }
 
-/** Scoppio di scintille da un punto. Usato sui simboli vincenti. */
-export function sparkBurstEmitter(x: number, y: number, tint: number = PALETTE.gold.hot): Emitter {
+/** Punto a caso sul bordo di un rettangolo (`w` e `h` zero = un punto solo). */
+export function onEdge(box: { x: number; y: number; w: number; h: number }, t: number): { x: number; y: number } {
+  let d = (((t % 1) + 1) % 1) * 2 * (box.w + box.h);
+  if (d <= box.w) return { x: box.x + d, y: box.y };
+  d -= box.w;
+  if (d <= box.h) return { x: box.x + box.w, y: box.y + d };
+  d -= box.h;
+  if (d <= box.w) return { x: box.x + box.w - d, y: box.y + box.h };
+  return { x: box.x, y: box.y + box.h - (d - box.w) };
+}
+
+/** Scoppio di scintille da un punto, o da tutto il bordo di un riquadro (`w`, `h`). */
+export function sparkBurstEmitter(x: number, y: number, tint: number = PALETTE.gold.hot, w = 0, h = 0): Emitter {
   return new Emitter({
     texture: sparkTexture(),
     max: 90,
     life: [0.45, 1.1],
-    spawn: () => ({ x, y }),
+    spawn: () => onEdge({ x, y, w, h }, R()),
     velocity: () => {
       const a = R() * Math.PI * 2;
       const sp = 170 + R() * 420;

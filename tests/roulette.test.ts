@@ -60,6 +60,8 @@ import {
   rtSectionCenter,
 } from '@/games/roulette/layout';
 import {
+  DROP,
+  POCKET_DEPTH,
   POCKET_R,
   TRACK_R,
   ballAt,
@@ -404,6 +406,44 @@ describe('traiettoria: la pallina si ferma nella casella estratta', () => {
   it('dopo l ingresso la pallina e solidale con la ruota', () => {
     const p = planSpin(23, 0.3, 2, opts);
     expect(relAt(p, p.duration)).toBeCloseTo(relAt(p, p.duration + 0.7), 12);
+  });
+
+  it('la pallina rimbalza sempre meno, poi cade dentro la casella e ci resta', () => {
+    const p = planSpin(17, 0, 0, opts);
+    let landed = false;
+    let last = ballAt(p, 0);
+    const hops: number[] = [];
+    let peak = 0;
+    for (let q = 0; q <= 1.0001; q += 0.0005) {
+      const b = ballAt(p, q * p.duration);
+      // Mai sotto cio' che ha sotto, e senza salti di posizione.
+      expect(b.z).toBeGreaterThanOrEqual(b.floor - 1e-9);
+      expect(Math.abs(b.z - last.z)).toBeLessThan(1.2);
+      expect(Math.abs(b.radius - last.radius)).toBeLessThan(1);
+      if (landed) expect(b.inPocket).toBe(true); // una volta dentro non esce
+      landed ||= b.inPocket;
+      const h = b.z - b.floor;
+      if (!b.inPocket && q > 0.785) {
+        peak = Math.max(peak, h);
+        if (h < 0.2 && peak > 1) {
+          hops.push(peak);
+          peak = 0;
+        }
+      }
+      last = b;
+    }
+    expect(landed).toBe(true);
+    expect(ballAt(p, p.duration).z).toBe(-POCKET_DEPTH);
+    expect(ballAt(p, totalTime(p)).z).toBe(-POCKET_DEPTH);
+    for (let i = 1; i < hops.length; i++) expect(hops[i]!).toBeLessThan(hops[i - 1]!);
+  });
+
+  it('quando entra e\' gia\' davanti alla sua casella, non a una vicina', () => {
+    for (const n of [0, 17, 32, 26]) {
+      const p = planSpin(n, 1.1, 4, opts);
+      const off = Math.abs(relAt(p, DROP * p.duration) - relAt(p, p.duration));
+      expect(off).toBeLessThan((Math.PI * 2) / 37 / 6);
+    }
   });
 
   it('il raggio non esce mai dal catino e non entra nel cono', () => {
