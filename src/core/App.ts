@@ -134,12 +134,15 @@ class GameApp {
    */
   setColorGrade(on: boolean): void {
     if (!this.initialized) return;
-    if (!on) {
+    // Mai sul telefono: la qualita' scelta dal computer arriva anche li' (D109), e
+    // un passaggio in piu' su tutto lo schermo costa troppo.
+    if (!on || this.viewport.compact) {
       this.app.stage.filters = [];
       return;
     }
     if (!this.grade) {
-      const f = new ColorMatrixFilter();
+      // Di suo un filtro lavora a definizione singola: sugli schermi fitti sgranava tutto (P97).
+      const f = new ColorMatrixFilter({ resolution: 'inherit', antialias: 'inherit' });
       f.contrast(0.08, false);
       f.saturate(0.06, true);
       // Tinta calda (rosso pieno, verde e blu appena sotto) e una

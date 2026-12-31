@@ -196,8 +196,12 @@ export class WinPresenter extends Container {
     this.addChildAt(layer, 0);
     // Bloom solo qui e solo sui preset alti: e' il filtro piu' caro, ma per
     // i pochi secondi di una Mega Vincita fa brillare l'oro come metallo vero.
-    if (this.profile.bloom) {
-      layer.filters = [new AdvancedBloomFilter({ threshold: 0.55, bloomScale: 0.9, brightness: 1, blur: 6, quality: 4 })];
+    // Mai sul telefono, anche se la qualita' alta arriva dal computer (D109).
+    if (this.profile.bloom && !game.viewport.compact) {
+      const bloom = new AdvancedBloomFilter({ threshold: 0.55, bloomScale: 0.9, brightness: 1, blur: 6, quality: 4 });
+      // Senza, le scritte della vincita si sgranano sugli schermi fitti (P97).
+      bloom.resolution = 'inherit';
+      layer.filters = [bloom];
     }
 
     const sr = game.screenRect;
