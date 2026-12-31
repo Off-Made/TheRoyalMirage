@@ -11,6 +11,8 @@ import { actions } from '@/state/store';
 import { createBackup, removeSnapshotsOf, takeSnapshot, writeExtra } from '@/state/backup';
 import { createAutoSync, type AutoSync, type AutoSyncDeps } from './autoSync';
 import { pauseSaving } from '@/state/save';
+import { bus } from '@/state/events';
+import { roundOpen } from '@/state/round';
 import { type LeaveDeps } from './leave';
 import { createDirector, type Director } from './director';
 import { cloudSession } from './session';
@@ -128,6 +130,9 @@ export function gameAutoSync(
         window.removeEventListener('offline', off);
       };
     },
+    isBusy: roundOpen,
+    isVisible: () => document.visibilityState === 'visible',
+    watchRounds: (cb) => bus.on('wallet:settle', cb),
     watchVisibility(cb) {
       const onVis = () => cb(document.visibilityState === 'visible');
       const onHide = () => cb(false);
@@ -242,8 +247,12 @@ export async function createGameDirector(
         onState,
         // Avvisi per l'interfaccia (3.13).
         onProblem: (problem, status) => syncEvents.emit({ kind: 'problem', problem, status }),
-        onDownloaded: (device) => syncEvents.emit({ kind: 'downloaded', device }),
+        onDownloaded: (device, changed) => syncEvents.emit({ kind: 'downloaded', device, changed }),
       }),
+    // Aprendo o ricaricando il sito: si dice se nel frattempo si e' giocato altrove (3.18q).
+    onFirstSync: (r) => {
+      if (r.action === 'download' && r.changed) syncEvents.emit({ kind: 'downloaded', device: r.device ?? null, changed: true });
+    },
     leaveDeps: (userId, auto) => gameLeaveDeps(client, userId, auto),
     watchNetwork(cb) {
       const on = () => cb(true);

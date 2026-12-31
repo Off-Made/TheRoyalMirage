@@ -94,6 +94,25 @@ export interface FirstSyncResult {
   status: string;
   /** Dopo uno scaricamento: il dispositivo da cui arrivano i progressi (3.13). */
   device?: string | null;
+  /** Dopo uno scaricamento: sono cambiati saldo, rango o altri progressi, non solo il tempo di gioco (P96). */
+  changed?: boolean;
+}
+
+/**
+ * Vero se tra due salvataggi cambia qualcosa che il giocatore riconosce: saldi,
+ * giocate, rango, riconoscimenti, bonus. Tempo di gioco, impostazioni e
+ * puntata scelta non contano: cambiano anche solo aprendo il sito (P96).
+ */
+export function progressChanged(a: unknown, b: unknown): boolean {
+  const core = (v: unknown) => {
+    const d = (v ?? {}) as { wallets?: Record<string, Record<string, unknown>>; progression?: Record<string, unknown> };
+    const wallets = Object.fromEntries(
+      Object.entries(d.wallets ?? {}).map(([k, w]) => [k, { balance: w?.balance, won: w?.totalWon, wagered: w?.totalWagered, spins: w?.spins }]),
+    );
+    const p = d.progression ?? {};
+    return { wallets, xp: p.xp, level: p.level, achievements: p.achievements, bonus: p.lastBonusDay };
+  };
+  return stable(core(a)) !== stable(core(b));
 }
 
 // --- La regola -------------------------------------------------------------------
@@ -249,8 +268,11 @@ export async function runFirstSync(deps: FirstSyncDeps): Promise<FirstSyncResult
     case 'nothing':
       return { action, status: 'ok' };
 
-    case 'download':
-      return { action, status: download(cloud!), device: cloud!.extra?.[DEVICE_EXTRA_KEY] ?? null };
+    case 'download': {
+      // Su un dispositivo nuovo non c'e' un "prima": niente da segnalare.
+      const changed = kind === 'mine' && progressChanged(deps.readLocal()?.envelope.data, cloud!.data);
+      return { action, status: download(cloud!), device: cloud!.extra?.[DEVICE_EXTRA_KEY] ?? null, changed };
+    }
 
     case 'create': {
       if (!deps.readLocal()) deps.resetLocal();

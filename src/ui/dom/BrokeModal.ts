@@ -43,7 +43,8 @@ export function showBrokeModal(onRestart: () => void): void {
     size: 'lg',
     class: 'go-broke__cta',
     onClick: () => {
-      if (!actions.restart()) return;
+      // Falso = il saldo c'e' gia' (si e' ricominciato da un altro dispositivo): si chiude e basta.
+      actions.restart();
       modal?.close();
       onRestart();
     },

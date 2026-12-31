@@ -55,6 +55,8 @@ export interface DirectorDeps {
   pauseSaving(on: boolean): void;
   /** Primo accesso per questo account, con la funzione di scelta da usare. */
   firstSync(userId: string, choose: (local: SaveSummary, other: SaveSummary) => Promise<'local' | 'cloud'>): Promise<FirstSyncResult>;
+  /** Primo accesso finito bene (es. per avvisare se sono arrivati progressi da un altro dispositivo). */
+  onFirstSync?(r: FirstSyncResult): void;
   /** Crea il motore dell'invio per questo account (gli passa onState). */
   makeAutoSync(userId: string, onState: (s: AutoSyncState) => void): AutoSync;
   /** Quello che serve per uscire e cancellare. */
@@ -135,6 +137,7 @@ export function createDirector(deps: DirectorDeps): Director {
     });
     auto.start();
     set({ kind: 'playing', sync: auto.get() });
+    deps.onFirstSync?.(r);
   };
 
   const toSignedOut = (elsewhere = false) => {

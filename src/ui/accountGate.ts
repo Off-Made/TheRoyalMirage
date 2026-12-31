@@ -590,7 +590,10 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   onTabPaused(() => director?.stop());
     // ── Pallino del salvataggio (3.12) e avvisi (3.13) ──────────────────────
     const { readSyncMeta } = await import('@/cloud/syncMeta');
-    const { syncEvents } = await import('@/cloud/syncEvents');
+    const { syncEvents, downloadNotice } = await import('@/cloud/syncEvents');
+    const worthSaying = downloadNotice();
+    // Entrando in un gioco, mentre gira la fiche: il saldo e' quello giusto? (3.18q)
+    shell.beforeGame = () => director?.autoSync()?.checkNow(1000) ?? Promise.resolve();
     const saveStatus = (): SaveStatus => {
       const st = director?.get();
       if (!st) return 'hidden';
@@ -621,9 +624,10 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     syncEvents.on((e) => {
       paintSave();
       if (e.kind === 'downloaded') {
+        shell.refreshViews();
+        if (!worthSaying(e.changed)) return;
         const device = deviceLabelIn(e.device, getLanguage()) || t('save.downloadedOther');
         notice({ title: t('save.downloadedTitle', { device }), text: t('save.downloadedText'), kind: 'win' });
-        shell.refreshViews();
         return;
       }
       if (shown.has(e.problem)) return;

@@ -59,6 +59,10 @@ export abstract class GameScene extends Scene {
   /** Vero dalla puntata al saldo. Governa la conferma d'uscita. */
   protected roundActive = false;
 
+  override get inRound(): boolean {
+    return this.roundActive;
+  }
+
   /** Fiche uscite e non ancora saldate. Rende `settle` idempotente. */
   private readonly ledger = new RoundLedger();
 

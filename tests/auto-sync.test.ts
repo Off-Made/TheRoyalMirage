@@ -78,12 +78,19 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('ogni 15 secondi', () => {
-  it('fermo nella Home: nessuna richiesta', async () => {
+  it('fermo nella Home: nessun invio, solo la domanda leggera ogni 15 secondi; a scheda nascosta niente', async () => {
     const t = setup();
-    t.auto.start();
-    await pass(20 * 60_000);
+    let visible = true;
+    t.deps.isVisible = () => visible;
+    const auto = createAutoSync(t.deps);
+    auto.start();
+    await pass(60_000);
     expect(t.cloud.sends).toEqual([]);
-    expect(t.cloud.revisionChecks).toBe(0);
+    expect(t.cloud.revisionChecks).toBe(4);
+    visible = false;
+    await pass(20 * 60_000);
+    expect(t.cloud.revisionChecks).toBe(4);
+    auto.stop();
   });
 
   it('10 giri in un minuto: al massimo 4 invii, e va online l ultimo stato', async () => {

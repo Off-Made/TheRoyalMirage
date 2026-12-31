@@ -33,6 +33,7 @@ import { formatMoney } from '@/state/wallet';
 import { showBrokeModal } from './dom/BrokeModal';
 import { tierFor, VIP_TIERS } from '@/state/progression';
 import { MODES } from '@/state/modes';
+import { setRoundProbe } from '@/state/round';
 import { audio } from '@/audio/AudioManager';
 import { sfxLevelUp, sfxCoin, sfxDenied } from '@/audio/synth';
 import { scenes } from '@/core/SceneManager';
@@ -123,6 +124,7 @@ class ShellImpl {
     audio.bindUiSounds();
     audio.setMood('menu');
 
+    setRoundProbe(() => scenes.currentScene?.inRound ?? false);
     this.wireEvents();
     this.wireKeyboard();
     this.wireHistory();
@@ -302,7 +304,8 @@ class ShellImpl {
       const factory = info.scene;
       await scenes.goTo(async () => {
         try {
-          return await factory();
+          const [scene] = await Promise.all([factory(), this.beforeGame()]);
+          return scene;
         } catch (err) {
           // Il pezzo del gioco non c'e': di solito e' uscita una versione nuova
           // con il sito aperto. Si ricarica, sotto la fiche che gira.
@@ -316,6 +319,9 @@ class ShellImpl {
       this.entering = false;
     }
   }
+
+  /** Da fare mentre un gioco si apre, sotto la fiche (accountGate: controllo del salvataggio online). */
+  beforeGame: () => Promise<void> = () => Promise.resolve();
 
   /** Ricarica la pagina. Se il browser non lo fa entro qualche secondo si va avanti. */
   private reload(): Promise<void> {

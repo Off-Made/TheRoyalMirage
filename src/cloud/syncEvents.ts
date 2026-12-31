@@ -6,7 +6,25 @@ import type { AutoSyncProblem } from './autoSync';
 
 export type SyncEvent =
   | { kind: 'problem'; problem: AutoSyncProblem; status: string }
-  | { kind: 'downloaded'; device: string | null };
+  /** `changed`: saldo, rango o altri progressi, non solo il tempo di gioco (P96). */
+  | { kind: 'downloaded'; device: string | null; changed: boolean };
+
+/** Pausa dopo la quale l'avviso "Progressi scaricati" puo' tornare. */
+export const NOTICE_GAP_MS = 5 * 60_000;
+
+/**
+ * Quando avvisare: solo per progressi veri, e una volta sola mentre si gioca
+ * sull'altro dispositivo (gli aggiornamenti arrivano ogni 15 secondi).
+ */
+export function downloadNotice(gap = NOTICE_GAP_MS): (changed: boolean, now?: number) => boolean {
+  let last = -Infinity;
+  return (changed, now = Date.now()) => {
+    if (!changed) return false;
+    const show = now - last >= gap;
+    last = now;
+    return show;
+  };
+}
 
 const listeners = new Set<(e: SyncEvent) => void>();
 

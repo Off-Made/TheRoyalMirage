@@ -52,6 +52,7 @@ function setup(opts: { firstSync?: (id: string, ask: DirectorDeps['choose']) => 
         stop: () => void ((st = 'stopped'), log.push(`auto.stop:${id}`)),
         get: () => st,
         tick: async () => 'clean',
+        checkNow: async () => {},
         onVisible: async () => 'up-to-date',
         onHidden: async () => 'clean',
         onOnline: async () => 'clean',

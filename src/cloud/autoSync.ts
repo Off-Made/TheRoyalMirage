@@ -4,9 +4,12 @@
  *  - ogni 15 secondi: se ci sono progressi "da caricare", manda online l'ultimo
  *    salvataggio; se no, nessuna richiesta;
  *  - quando la scheda si nasconde o si chiude: invio subito (keepalive);
- *  - quando si torna sulla scheda: domanda leggera "la revisione e' ancora la
- *    mia?"; se un altro dispositivo e' andato avanti e qui non c'era niente da
- *    caricare, scarica in silenzio (con backup prima).
+ *  - se invece qui non c'e' niente da caricare (3.18q): domanda leggera "la
+ *    revisione e' ancora la mia?"; se un altro dispositivo e' andato avanti,
+ *    scarica in silenzio. Lo stesso tornando sulla scheda ed entrando in un
+ *    gioco. Mai a scheda nascosta, mai a meta' di una mano o di un giro;
+ *  - dopo una pausa, la prima giocata parte subito: l'altro dispositivo non
+ *    resta indietro.
  *
  * Risposte del database:
  *   ok             -> revisione aggiornata
@@ -22,10 +25,14 @@
  *
  * Come firstSync.ts, non conosce il gioco ne' Supabase: tutto arriva da `deps`.
  */
-import { DEVICE_EXTRA_KEY, runFirstSync, type FirstSyncDeps, type FirstSyncResult, type RpcResult, type SaveRpc } from './firstSync';
+import { DEVICE_EXTRA_KEY, applyCloud, progressChanged, runFirstSync, type FirstSyncDeps, type FirstSyncResult, type RpcResult, type SaveRpc } from './firstSync';
 import { readSyncMeta, writeSyncMeta } from './syncMeta';
 
 export const AUTO_SYNC_MS = 15_000;
+/** Mentre si gioca altrove si scarica ogni 15 s: la copia di sicurezza se ne fa una ogni tanto. */
+const SNAPSHOT_EVERY_MS = 5 * 60_000;
+/** Dopo la prima giocata: il tempo di scrivere il salvataggio. */
+const AFTER_ROUND_MS = 300;
 /** Tempo massimo di una richiesta (fase 2.6). */
 export const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -48,8 +55,14 @@ export interface AutoSyncDeps extends FirstSyncDeps {
   onProblem?(problem: AutoSyncProblem, status: string): void;
   /** Ogni cambio di stato, per l'interfaccia (fase 3). */
   onState?(state: AutoSyncState): void;
-  /** Progressi scaricati in silenzio da un altro dispositivo (avviso del 3.13). */
-  onDownloaded?(device: string | null): void;
+  /** Progressi scaricati da un altro dispositivo. `changed`: non solo il tempo di gioco (P96). */
+  onDownloaded?(device: string | null, changed: boolean): void;
+  /** Mano o giro in corso: il saldo non si tocca (3.18q). */
+  isBusy?(): boolean;
+  /** La scheda si vede? */
+  isVisible?(): boolean;
+  /** Ascolta la fine di ogni giocata; restituisce la funzione per smettere. */
+  watchRounds?(cb: () => void): () => void;
   /** Ascolta scheda visibile/nascosta; restituisce la funzione per smettere. */
   watchVisibility?(cb: (visible: boolean) => void): () => void;
   /** Il browser dice di essere senza rete? (navigator.onLine) */
@@ -87,6 +100,8 @@ export interface AutoSync {
   tick(opts?: { keepalive?: boolean }): Promise<string>;
   /** Scheda tornata visibile. */
   onVisible(): Promise<string>;
+  /** Un altro dispositivo e' andato avanti? Aspetta al massimo `maxMs` (entrando in un gioco). */
+  checkNow(maxMs: number): Promise<void>;
   /** Scheda nascosta o chiusa. */
   onHidden(): Promise<string>;
   /** Rete tornata (fase 2.6): invio o controllo subito. */
@@ -144,7 +159,7 @@ export function createAutoSync(input: AutoSyncDeps): AutoSync {
       r = { action: 'offline', status: 'offline' };
     }
     if (state === 'choosing') set(r.status === 'offline' ? 'offline' : 'running');
-    if (r.status === 'ok' && r.action === 'download') deps.onDownloaded?.(r.device ?? null);
+    if (r.status === 'ok' && r.action === 'download') deps.onDownloaded?.(r.device ?? null, r.changed ?? true);
     return r.status === 'ok' ? `resolved:${r.action}` : r.status;
   };
 
@@ -206,29 +221,79 @@ export function createAutoSync(input: AutoSyncDeps): AutoSync {
     return r.status;
   };
 
-  const tick = (opts: { keepalive?: boolean } = {}) => exclusive(() => send(!!opts.keepalive));
+  let lastSnapshot = -Infinity;
 
-  const onVisible = () =>
+  /** Un altro dispositivo e' andato avanti: si prende il suo salvataggio, se qui nel frattempo non si e' giocato. */
+  const catchUp = async (): Promise<string> => {
+    let row;
+    try {
+      row = await deps.fetchCloud();
+    } catch {
+      set('offline');
+      return 'offline';
+    }
+    // Durante l'attesa puo' essere partita una giocata: allora non si tocca niente.
+    deps.flushLocal?.();
+    const meta = readSyncMeta(s);
+    if (meta.owner !== me) return 'not-mine';
+    if (meta.dirty || deps.isBusy?.()) return 'busy';
+    if (!row || row.revision <= meta.revision) return 'up-to-date';
+    const changed = progressChanged(deps.readLocal()?.envelope.data, row.data);
+    const now = Date.now();
+    const snapshot = () => {
+      if (now - lastSnapshot < SNAPSHOT_EVERY_MS) return;
+      lastSnapshot = now;
+      deps.snapshot();
+    };
+    applyCloud({ ...deps, snapshot }, row);
+    deps.onDownloaded?.(row.extra?.[DEVICE_EXTRA_KEY] ?? null, changed);
+    return 'resolved:download';
+  };
+
+  /** Se c'e' da caricare si invia; se no ci si chiede se un altro dispositivo e' andato avanti. */
+  const check = async (): Promise<string> => {
+    if (!active()) return 'paused';
+    const meta = readSyncMeta(s);
+    if (meta.owner !== me) return 'not-mine';
+    if (meta.dirty) return send(false);
+    if (deps.isBusy?.()) return 'busy';
+    if (browserOffline()) {
+      set('offline');
+      return 'offline';
+    }
+    let online: number | null;
+    try {
+      online = await deps.fetchRevision();
+    } catch {
+      set('offline');
+      return 'offline';
+    }
+    set('running');
+    return online !== null && online > meta.revision ? catchUp() : 'up-to-date';
+  };
+
+  /** Il controllo, dopo l'eventuale invio in corso: senza aspettarlo si saltava (3.18q). */
+  const checkSoon = async (): Promise<string> => {
+    while (busy) await busy.catch(() => '');
+    return exclusive(check);
+  };
+
+  const tick = (opts: { keepalive?: boolean } = {}) =>
     exclusive(async () => {
-      if (!active()) return 'paused';
-      const meta = readSyncMeta(s);
-      if (meta.owner !== me) return 'not-mine';
-      if (meta.dirty) return send(false);
-      if (browserOffline()) {
-        set('offline');
-        return 'offline';
-      }
-      let online: number | null;
-      try {
-        online = await deps.fetchRevision();
-      } catch {
-        set('offline');
-        return 'offline';
-      }
-      set('running');
-      if (online !== null && online > meta.revision) return choose(); // non c'e' niente da caricare: scarica e basta
-      return 'up-to-date';
+      const r = await send(!!opts.keepalive);
+      return r === 'clean' && !opts.keepalive && deps.isVisible?.() !== false ? check() : r;
     });
+
+  const onVisible = () => checkSoon();
+
+  // Prima giocata dopo una pausa: subito online. Le altre seguono il giro dei 15 secondi.
+  let lastRound = -Infinity;
+  const onRound = () => {
+    const now = Date.now();
+    const paused = now - lastRound >= AUTO_SYNC_MS;
+    lastRound = now;
+    if (paused) setTimeout(() => void (active() && tick()), AFTER_ROUND_MS);
+  };
 
   const onHidden = () => tick({ keepalive: true });
 
@@ -250,6 +315,8 @@ export function createAutoSync(input: AutoSyncDeps): AutoSync {
       const n = deps.watchNetwork?.((online) => (online ? void onOnline() : onOffline()));
       if (v) unwatch.push(v);
       if (n) unwatch.push(n);
+      const g = deps.watchRounds?.(onRound);
+      if (g) unwatch.push(g);
     },
     stop() {
       if (timer) clearInterval(timer);
@@ -260,6 +327,7 @@ export function createAutoSync(input: AutoSyncDeps): AutoSync {
     get: () => state,
     tick,
     onVisible,
+    checkNow: (maxMs) => Promise.race([checkSoon().then(() => undefined), new Promise<void>((r) => setTimeout(r, maxMs))]),
     onHidden,
     onOnline,
     onOffline,

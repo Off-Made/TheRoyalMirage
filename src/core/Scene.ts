@@ -26,6 +26,11 @@ export abstract class Scene {
   /** Chiamata ogni frame. `dt` in secondi (non in frame, per indipendenza dal refresh rate). */
   update(_dt: number, _elapsed: number): void {}
 
+  /** C'e' una mano o un giro in corso? Finche' e' vero nessuno cambia il saldo da fuori (3.18q). */
+  get inRound(): boolean {
+    return false;
+  }
+
   /** Chiamata quando la finestra cambia dimensione. */
   resize(_vp: Viewport): void {}
 

@@ -147,7 +147,7 @@ describe('i casi spiegati a Mirko', () => {
     await runFirstSync(deps((() => { const b = browser(); putLocal(b, game(42_446, 8)); return b; })(), cloud, 'mirko').d);
     const phone = browser();
     const r = await runFirstSync(deps(phone, cloud, 'mirko', { device: 'Safari su iPhone' }).d);
-    expect(r).toEqual({ action: 'download', status: 'ok', device: 'Chrome su Windows' }); // il dispositivo serve all'avviso (3.13)
+    expect(r).toEqual({ action: 'download', status: 'ok', device: 'Chrome su Windows', changed: false }); // il dispositivo serve all'avviso (3.13)
     expect(balanceOf(phone)).toBe(42_446);
     // il nome del dispositivo non finisce tra i dati del gioco
     expect(JSON.parse(phone.getItem('extra')!)).toEqual({ 'golden-oasis:crash-brake': '{"left":0}' });
