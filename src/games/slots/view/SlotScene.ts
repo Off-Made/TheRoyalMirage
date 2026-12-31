@@ -1629,13 +1629,15 @@ export class SlotScene extends GameScene {
 
   protected tutorialGame(): TutorialStep[] {
     const { w, h } = windowSize(this.geo);
+    const reels = this.designTarget(this.ox, this.oy, w, h);
     return [
       {
         title: ss('tutReelsT'),
         text: ss(this.m.evalMode === 'ways' ? 'tutReelsWays' : 'tutReelsLines'),
-        target: this.designTarget(this.ox, this.oy, w, h),
+        target: reels,
       },
-      { title: ss('tutFeatT'), text: this.theme.tutorial() },
+      // Sul telefono restano accesi i rulli: si leggono le funzioni guardando i simboli (Mirko).
+      { title: ss('tutFeatT'), text: this.theme.tutorial(), target: game.viewport.compact ? reels : undefined },
       { title: ss('tutTurboT'), text: ss('tutTurboX'), target: '.go-hud__extra' },
     ];
   }

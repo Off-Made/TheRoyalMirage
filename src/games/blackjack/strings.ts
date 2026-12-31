@@ -73,6 +73,7 @@ export const bs = defineStrings({
     tutGoalT: 'L’obiettivo',
     tutGoalX: 'Avvicinati a 21 più del banco, senza superarlo. Figure 10, asso 1 o 11. Il blackjack paga 3 a 2, le altre vincite 1 a 1.',
     tutMovesT: 'Le mosse',
+    tutMovesTouch: 'Carta per un’altra carta, Stai per fermarti, Raddoppia per una sola carta a puntata doppia, Dividi per due carte uguali.',
     tutMovesX: 'Carta (C) per un’altra carta, Stai (S) per fermarti, Raddoppia (R) per una sola carta a puntata doppia, Dividi (D) per due carte uguali.',
   },
   en: {
@@ -142,6 +143,7 @@ export const bs = defineStrings({
     tutGoalT: 'The goal',
     tutGoalX: 'Get closer to 21 than the dealer without going over. Face cards 10, aces 1 or 11. Blackjack pays 3 to 2, other wins 1 to 1.',
     tutMovesT: 'Your moves',
+    tutMovesTouch: 'Hit for another card, Stand to stop, Double for one card at double bet, Split for two equal cards.',
     tutMovesX: 'Hit (H) for another card, Stand (S) to stop, Double (D) for one card at double bet, Split (P) for two equal cards.',
   },
 });

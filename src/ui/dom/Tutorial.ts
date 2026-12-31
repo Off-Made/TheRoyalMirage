@@ -18,6 +18,9 @@
  * l'HUD e le modali (500), sotto i toast (800). Con il tutorial aperto non
  * si apre nessuna modale, perche' i click fuori dal fumetto sono bloccati.
  *
+ * Sul telefono il riquadro e' piccolo e sta di fianco a cio' che spiega
+ * (`tutorialPlace.ts`): quello del computer copriva il tavolo intero (P76).
+ *
  * Il ritaglio e' una maschera SVG: un rettangolo pieno meno un rettangolo
  * arrotondato. Il bersaglio viene rimisurato a ogni frame finche' il
  * tutorial e' aperto, cosi' segue ridimensionamenti, rotazioni del telefono
@@ -26,6 +29,7 @@
 
 import { t } from '@/i18n';
 import { button, div, el } from './el';
+import { frame, placeBubble, type Room } from './tutorialPlace';
 
 /** Rettangolo in pixel CSS della finestra. */
 export interface ScreenRect {
@@ -147,17 +151,41 @@ export function runTutorial(steps: readonly TutorialStep[], onClose?: () => void
   };
   window.addEventListener('keydown', onKey, true);
 
+  /** Telefono: la posizione si ricalcola solo quando cambia qualcosa. */
+  let spot = '';
+  function placeSmall(r: ScreenRect | null): void {
+    const css = getComputedStyle(layer);
+    const room: Room = {
+      left: parseFloat(css.paddingLeft),
+      top: parseFloat(css.paddingTop),
+      right: window.innerWidth - parseFloat(css.paddingRight),
+      bottom: window.innerHeight - parseFloat(css.paddingBottom),
+    };
+    const key = [index, room.left, room.right, room.bottom, r?.x, r?.y, r?.w, r?.h].map((v) => Math.round(v ?? -1)).join();
+    if (key === spot) return;
+    spot = key;
+    const p = placeBubble(room, r, (w) => {
+      bubble.style.width = `${w}px`;
+      return bubble.offsetHeight;
+    });
+    bubble.style.width = `${p.w}px`;
+    bubble.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
+  }
+
   function place(): void {
     const step = steps[index]!;
     const r = measure(step);
-    const pad = step.pad ?? 10;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const small = document.documentElement.classList.contains('is-compact');
+    if (small !== layer.classList.contains('is-small')) {
+      layer.classList.toggle('is-small', small);
+      bubble.style.width = '';
+      spot = '';
+    }
     if (r) {
-      const x = Math.max(4, r.x - pad);
-      const y = Math.max(4, r.y - pad);
-      const w = Math.min(vw - 8, r.w + pad * 2);
-      const h = Math.min(vh - 8, r.h + pad * 2);
+      // Sul telefono i pulsanti sono vicini: un margine largo prenderebbe anche quello accanto.
+      const { x, y, w, h } = frame(r, step.pad ?? (small ? 6 : 10), vw, vh);
       hole.setAttribute('x', String(x));
       hole.setAttribute('y', String(y));
       hole.setAttribute('width', String(w));
@@ -166,6 +194,7 @@ export function runTutorial(steps: readonly TutorialStep[], onClose?: () => void
       ring.style.transform = `translate(${x}px, ${y}px)`;
       ring.style.width = `${w}px`;
       ring.style.height = `${h}px`;
+      if (small) return placeSmall({ x, y, w, h });
       // Fumetto sotto il bersaglio se c'e' posto, altrimenti sopra; in
       // orizzontale centrato sul bersaglio ma sempre dentro la finestra.
       const bw = bubble.offsetWidth;
@@ -181,6 +210,7 @@ export function runTutorial(steps: readonly TutorialStep[], onClose?: () => void
       hole.setAttribute('width', '0');
       hole.setAttribute('height', '0');
       ring.style.display = 'none';
+      if (small) return placeSmall(null);
       bubble.style.transform = `translate(${(vw - bubble.offsetWidth) / 2}px, ${(vh - bubble.offsetHeight) / 2}px)`;
     }
   }
@@ -199,7 +229,7 @@ export function runTutorial(steps: readonly TutorialStep[], onClose?: () => void
     }
     index = i;
     const step = steps[i]!;
-    counter.textContent = t('tut.step', { i: i + 1, n: steps.length });
+    counter.textContent = t(document.documentElement.classList.contains('is-compact') ? 'tut.stepShort' : 'tut.step', { i: i + 1, n: steps.length });
     title.textContent = step.title;
     text.textContent = step.text;
     back.style.visibility = i === 0 ? 'hidden' : '';

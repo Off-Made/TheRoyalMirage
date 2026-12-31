@@ -143,12 +143,14 @@ export abstract class GameScene extends Scene {
   protected tutorial(): TutorialStep[] {
     const info = gameById(this.gameId);
     const chips = this.hudOptions().betMode === 'chips';
+    // Sul telefono niente barra spaziatrice, e niente comandi rapidi.
+    const touch = game.viewport.compact;
     return [
       { title: t(info.nameKey), text: t('tut.intro', { tag: t(info.tagKey) }) },
       { title: t('tut.balance.t'), text: t('tut.balance.x'), target: '.go-hud__meter--balance' },
-      { title: t('tut.bet.t'), text: t(chips ? 'tut.betChips.x' : 'tut.bet.x'), target: '.go-hud__bet' },
+      { title: t('tut.bet.t'), text: t(chips ? 'tut.betChips.x' : touch ? 'tut.bet.touch' : 'tut.bet.x'), target: '.go-hud__bet' },
       ...this.tutorialGame(),
-      { title: t('tut.primary.t'), text: t('tut.primary.x'), target: '.go-hud__primary' },
+      { title: t('tut.primary.t'), text: t(touch ? 'tut.primary.touch' : 'tut.primary.x'), target: '.go-hud__primary' },
       ...(this.rules() ? [{ title: t('tut.rules.t'), text: t('tut.rules.x'), target: '.go-hud__info' }] : []),
       { title: t('tut.help.t'), text: t('tut.help.x'), target: '.go-hud__help' },
     ];

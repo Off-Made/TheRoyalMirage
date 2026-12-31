@@ -567,7 +567,7 @@ export class BaccaratScene extends GameScene {
   protected tutorialGame(): TutorialStep[] {
     return [
       { title: bs('tutBetT'), text: bs('tutBetX'), target: this.zone((st) => [st.areas.player.x, st.areas.player.y, st.areas.banker.x + st.areas.banker.w, st.areas.player.y + st.areas.player.h]) },
-      { title: bs('tutCardsT'), text: bs('tutCardsX'), target: this.zone((st) => (st.names ? [st.names.P.x - 100, st.winY - 125, st.names.B.x + 100, st.winY + 125] : [0, 90, st.w, st.h])) },
+      { title: bs('tutCardsT'), text: bs('tutCardsX'), target: this.zone((st) => (st.names ? [st.names.P.x - 100, st.winY - 125, st.names.B.x + 100, st.winY + 125] : [st.areas.player.x, st.areas.player.y, st.areas.banker.x + st.areas.banker.w, st.areas.player.y + st.areas.player.h])) },
       {
         title: bs('tutRoadsT'),
         text: bs('tutRoadsX'),

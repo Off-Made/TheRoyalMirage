@@ -922,7 +922,7 @@ export class BlackjackScene extends GameScene {
   protected tutorialGame(): TutorialStep[] {
     return [
       { title: bs('tutGoalT'), text: bs('tutGoalX'), target: () => this.tableTarget() },
-      { title: bs('tutMovesT'), text: bs('tutMovesX'), target: '.go-hud__bar' },
+      { title: bs('tutMovesT'), text: bs(this.stage.kind === 'desk' ? 'tutMovesX' : 'tutMovesTouch'), target: '.go-hud__bar' },
     ];
   }
 
