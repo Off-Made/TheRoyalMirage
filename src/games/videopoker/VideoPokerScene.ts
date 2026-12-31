@@ -391,6 +391,13 @@ export class VideoPokerScene extends GameScene {
     this.refreshControls();
 
     const hand = this.machine.hand!;
+    // CAMBIA parla della carta vecchia: sparisce quando si gira, e quella nuova arriva gia' piena.
+    for (const i of result.replaced) {
+      const card = this.cards[i]!;
+      this.discards[i]!.visible = false;
+      gsap.killTweensOf(card, 'y,alpha');
+      gsap.to(card, { y: this.stage.card.y, alpha: 1, duration: 0.16 * this.speed });
+    }
     await Promise.all(result.replaced.map((i) => this.cards[i]!.flip(false, 0.22 * this.speed)));
     if (!this.alive(t)) return;
     for (const i of result.replaced) {

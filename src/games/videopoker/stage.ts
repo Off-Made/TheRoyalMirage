@@ -35,9 +35,10 @@ export function videoPokerStage(f: TableFit): VideoPokerStage {
   const pw = desk ? 540 : 610;
   const ph = h - 2 * y;
   const x0 = x + pw + 34;
-  const pitch = (w - 62 - x0) / 5;
+  const pitch = (w - (low ? 58 : 62) - x0) / 5;
   const ch = Math.min(low ? 288 : 338, (pitch - (low ? 10 : 20)) * 1.4);
-  const top = low ? 46 : desk ? 268 : 190;
+  // Schermo basso: carte a meta' altezza, ma sotto resta sempre il posto per TENUTA.
+  const top = low ? Math.min((h - ch) / 2, 336 - ch) : desk ? 268 : 190;
   const mid = x0 + pitch * 2.5;
   return {
     kind,

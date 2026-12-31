@@ -55,6 +55,7 @@ import { CHIP_SIZE, ChipStack } from '@/games/cards/chips';
 import {
   FELT_EMERALD,
   arcText,
+  embossedText,
   brassEdge,
   cardSlot,
   feltStar,
@@ -269,8 +270,8 @@ export class BlackjackScene extends GameScene {
     this.soloMarks.addChild(ring(st.circle.x, st.circle.y, st.circle.r));
     if (st.kind === 'low') {
       const words = new Sprite(lowWordsTexture());
-      words.anchor.set(0.5, 0);
-      words.position.set(st.w / 2 - 60, LOW_WORDS_Y);
+      words.anchor.set(0.5);
+      words.position.set(st.w / 2, LOW_WORDS_Y);
       this.soloMarks.addChild(words);
     }
     const inner = [1, -1];
@@ -1003,17 +1004,12 @@ function ring(ctx: Ctx, x: number, y: number, r: number): void {
   goldArc(ctx, x, y, r, 0, Math.PI * 2, 2, 0.75);
 }
 
-const LOW_WORDS_Y = 190;
+const LOW_WORDS_Y = 364;
 
-/** Schermo basso: solo la regola che conta, su due righe sotto il sabot. */
+/** Schermo basso: solo la regola che conta, su una riga in fondo al tavolo, dove ne' carte ne' fiche la coprono. */
 function lowWordsTexture(): Texture {
-  return bake(`bj/words/${getLanguage()}`, 560, 130, (ctx, w) => {
-    const cx = w / 2;
-    const cy = -700 - LOW_WORDS_Y;
-    const words = bs('tablePay').split(' ');
-    arcText(ctx, words.slice(0, -4).join(' '), cx, cy, 918, 46);
-    arcText(ctx, words.slice(-4).join(' '), cx, cy, 970, 46);
-    goldArc(ctx, cx, cy, 1006, Math.PI * 0.43, Math.PI * 0.57, 1.8, 0.7);
+  return bake(`bj/words/${getLanguage()}`, 640, 44, (ctx, w, h) => {
+    embossedText(ctx, bs('tablePay'), w / 2, h / 2, 30, { alpha: 0.98, spacing: 0.2 });
   });
 }
 

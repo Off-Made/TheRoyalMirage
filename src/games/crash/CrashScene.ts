@@ -330,6 +330,8 @@ export class CrashScene extends GameScene {
       x -= w + 10;
       this.historyRow.addChild(pill);
     }
+    // La scritta segue le pillole: con lo schermo basso resta staccata dallo stato del volo.
+    this.historyLabel.scale.set(above ? 1 : Math.min(1, size / 29));
     this.historyLabel.anchor.set(1, 0.5);
     this.historyLabel.position.set(above ? right : right + x - 8, labelY);
   }

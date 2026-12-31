@@ -89,11 +89,13 @@ function phoneHand(x: number, bottom: number, h: number, count: number, side: bo
   }));
   if (split) {
     const straight = side ? n - 1 : n;
+    // Tre mani su un tavolo stretto: carte piccole, e con loro fiche e totale.
+    const s = Math.min(1, h / 212);
     return {
       w,
       cards,
-      chips: { x: x0 - 10, y: bottom - 62, d: 80 },
-      badge: { x: x0 + w + step * (straight - 1) - 4, y: bottom - h - (straight - 1) * 3 + 8, size: 40, left: false },
+      chips: { x: x0 - 10, y: bottom - 62 * s, d: Math.max(58, 80 * s) },
+      badge: { x: x0 + w + step * (straight - 1) - 4, y: bottom - h - (straight - 1) * 3 + 8 * s, size: Math.max(27, 40 * s), left: false },
     };
   }
   const right = side ? x0 + step * (n - 1) + w / 2 + h / 2 : x0 + width;
@@ -146,12 +148,12 @@ function low(w: number): BlackjackStage {
   const left = w * 0.235 - 160;
   const hand = (i: number, n: number, count: number, side: boolean) => {
     // Sugli schermi piu' stretti la mano si scosta dal bordo: dopo il raddoppio il totale ci arrivava.
-    if (n === 1) return phoneHand(Math.min(w * 0.76, w - 490), 356, 296, count, side, false);
+    if (n === 1) return phoneHand(Math.min(w * 0.76, w - 490), 340, 290, count, side, false);
     const from = 730;
     const room = (w - 130 - from) / n;
     // Tre carte, l'ultima di traverso, e la fiche accanto: devono starci sempre.
     const h = Math.min(236, ((room - 58) / 2.08) * RATIO);
-    return phoneHand(from + room * (i + 0.5), 342 - (236 - h) / 2, h, count, side, true);
+    return phoneHand(from + room * (i + 0.5), 336 - (236 - h) / 2, h, count, side, true);
   };
   const { chips } = hand(0, 1, 2, false);
   return {
@@ -159,16 +161,16 @@ function low(w: number): BlackjackStage {
     w,
     h: LOW_H,
     dealer: (count, split) => ({
-      ...(split ? phoneDealer(260, 58, 262, count, count > 2 ? 60 : 90, 125) : phoneDealer(left, 58, 296, count, 120, 285)),
+      ...(split ? phoneDealer(260, 50, 262, count, count > 2 ? 60 : 90, 125) : phoneDealer(left, 46, 290, count, 112, 235)),
       label: { x: split ? 175 : left - 85, y: 120, size: 30 },
       badge: { x: split ? 175 : left - 85, y: 180, size: 40 },
     }),
     hand,
     circle: { x: chips.x, y: chips.y, r: 64 },
     sides: [],
-    shoe: (split) => (split ? { x: 639, y: 104, scale: 0.513 } : { x: cx - 60, y: 105, scale: 0.739 }),
+    shoe: (split) => (split ? { x: 639, y: 104, scale: 0.513 } : { x: cx - 64, y: 108, scale: 0.739 }),
     shoeCount: null,
-    insurance: (split) => (split ? { x: 639, y: 236, d: 68 } : { x: cx - 60, y: 346, d: 62 }),
+    insurance: (split) => (split ? { x: 639, y: 236, d: 68 } : { x: cx - 64, y: 250, d: 62 }),
     pit: { x: 140, y: 110 },
     winY: 206,
   };

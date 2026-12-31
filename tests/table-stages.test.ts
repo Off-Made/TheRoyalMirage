@@ -8,6 +8,7 @@ import { PAY_ORDER } from '@/games/videopoker/rules';
 /** Spazio fra i pulsanti in alto e la plancia: pixel veri, computer in px di design. */
 const SCREENS: Record<string, TableFit> = {
   'iPhone 13, icona': fitTable(750, 267, true),
+  'iPhone 13, barra senza schede': fitTable(750, 190, true),
   'iPhone 13, barra e schede': fitTable(750, 149, true),
   'iPhone SE': fitTable(647, 212, true),
   'iPhone SE, barra e schede': fitTable(647, 147, true),
@@ -17,8 +18,8 @@ const SCREENS: Record<string, TableFit> = {
 const each = (fn: (name: string, f: TableFit) => void) => Object.entries(SCREENS).forEach(([n, f]) => fn(n, f));
 
 describe('quale disposizione', () => {
-  it('bassa solo con barra e schede aperte, e riempie lo spazio', () => {
-    expect(Object.values(SCREENS).map((f) => f.kind)).toEqual(['wide', 'low', 'wide', 'low', 'wide', 'desk']);
+  it('bassa solo con la barra aperta, e riempie lo spazio', () => {
+    expect(Object.values(SCREENS).map((f) => f.kind)).toEqual(['wide', 'low', 'low', 'wide', 'low', 'wide', 'desk']);
     each((_, f) => expect(Math.abs(f.stretch - 1)).toBeLessThan(0.02));
   });
 });
@@ -94,9 +95,9 @@ describe('Golden Chip (bozze 68 e 70)', () => {
     it(`${name}: gli ultimi voli non toccano il moltiplicatore ne la fiche`, () => {
       const right = s.panel.x + s.panel.w;
       expect(s.history.right).toBeLessThan(right);
-      expect(s.history.count).toBeGreaterThanOrEqual(name === 'iPhone SE, barra e schede' ? 5 : 7);
+      expect(s.history.count).toBeGreaterThanOrEqual(7);
       // La riga piu' larga: sette voli a due cifre, piu' la scritta se e' di fianco.
-      const row = s.history.count * (s.history.size * 4.4 + 10) + (s.history.above ? 0 : 200);
+      const row = s.history.count * (s.history.size * 4.4 + 10) + (s.history.above ? 0 : s.history.size * 6.9);
       const start = s.history.right - row;
       if (s.history.above) expect(start).toBeGreaterThan(s.mult.x + s.mult.size * 2.9);
       else expect(start).toBeGreaterThan(s.status.x + 270);

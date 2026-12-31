@@ -35,10 +35,12 @@ export function crashStage(f: TableFit): CrashStage {
   const x = (w - pw) / 2;
   const y = (h - ph) / 2;
   const y0 = y + ph - (low ? 58 : 76);
-  const size = desk ? 24 : low ? 29 : 30;
+  // Con la barra aperta ma senza schede il tavolo e' piu' ingrandito: le pillole restano grandi
+  // uguali sullo schermo, e i sette voli ci stanno.
+  const size = desk ? 24 : low ? Math.min(29, 22 + (w - 1640) * 0.0185) : 30;
   const right = x + pw - 60;
   // Sui telefoni piu' stretti qualcuno in meno: la riga non arriva al moltiplicatore.
-  const free = right - (x + 66) - (desk ? 560 : 480);
+  const free = right - (x + 66) - (desk ? 560 : 280 + size * 6.9);
   const count = Math.min(HISTORY_MAX, Math.floor(free / (size * 4.4 + 10)));
   return {
     kind,

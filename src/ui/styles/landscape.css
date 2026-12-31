@@ -97,6 +97,13 @@
   .go-card__spec dd { font-size: 11.5px; }
   .go-card__body .go-card__action { min-height: 32px; font-size: 13px; }
 
+  /* Copertine basse: le icone seguono l'altezza, cosi' non toccano i bordi */
+  :is(.go-lobby, .go-tile) .go-cover__icon { width: auto; }
+  :is(.go-lobby, .go-tile) .go-cover__icon--main { bottom: 15%; height: 66%; }
+  :is(.go-lobby, .go-tile) .go-cover__icon--left { bottom: 20%; left: 14%; height: 46%; }
+  :is(.go-lobby, .go-tile) .go-cover__icon--right { right: 14%; bottom: 20%; height: 46%; }
+  .go-lobby .go-card__badge { top: 5px; right: 5px; padding: 1px 7px; font-size: 9px; line-height: 1.5; }
+
   /* ── Finestre: piu' posto al contenuto */
   .go-modal-backdrop:not(:has(.go-account-modal)),
   .go-modal-backdrop:has(.go-acc__head) {

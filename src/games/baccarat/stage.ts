@@ -130,7 +130,7 @@ function open(f: TableFit): BaccaratStage {
 function low(f: TableFit): BaccaratStage {
   const { w, h } = f;
   const edge = 64;
-  const tie = 290;
+  const tie = 236;
   const side = Math.min(800, (w - 2 * edge - 2 * GAP - tie) / 2);
   const y = 104;
   const ah = h - y - 40;
@@ -147,8 +147,8 @@ function low(f: TableFit): BaccaratStage {
   });
   const right = w - edge - side;
   // Fra la colonna delle fiche e il totale, specchiato per il Banco.
-  const from = 288;
-  const room = side - 132 - from;
+  const from = 262;
+  const room = side - 108 - from;
   const mid = from + room / 2;
   // Schermi stretti: carte un po' piu' piccole, cosi' di tre si legge sempre l'angolo.
   const cw = Math.min((ah - 40) / RATIO, room / 1.66);
@@ -162,14 +162,14 @@ function low(f: TableFit): BaccaratStage {
     big: null,
     titleY: 62,
     areas: {
-      player: block(edge, side, (d) => edge + d, 150, 54),
-      tie: block(edge + side + GAP, w - 2 * (edge + side + GAP), (d) => w / 2 + d, 0, 42),
-      banker: block(right, side, (d) => w - edge - d, 150, 54),
+      player: block(edge, side, (d) => edge + d, 138, 50),
+      tie: block(edge + side + GAP, w - 2 * (edge + side + GAP), (d) => w / 2 + d, 0, 38),
+      banker: block(right, side, (d) => w - edge - d, 138, 50),
     },
     cardW: cw,
     cards: (s, count) => row(hand[s], y + ah / 2, cw, count, 92, room),
     names: null,
-    totals: { P: { x: edge + side - 66, y: y + ah / 2, size: 46 }, B: { x: right + 66, y: y + ah / 2, size: 46 } },
+    totals: { P: { x: edge + side - 54, y: y + ah / 2, size: 34 }, B: { x: right + 54, y: y + ah / 2, size: 34 } },
     shoe: null,
     winY: y + ah / 2,
   };

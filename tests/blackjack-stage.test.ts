@@ -4,6 +4,7 @@ import { DESK, nextStake, phoneStage, type BlackjackStage, type HandSpots } from
 /** Spazio fra i pulsanti in alto e la plancia, in pixel veri. */
 const SCREENS: Record<string, [number, number, 'wide' | 'low']> = {
   'iPhone 13, icona': [750, 267, 'wide'],
+  'iPhone 13, barra senza schede': [750, 190, 'low'],
   'iPhone 13, barra e schede': [750, 149, 'low'],
   'iPhone SE': [647, 212, 'wide'],
   'iPhone SE, barra e schede': [647, 147, 'low'],
