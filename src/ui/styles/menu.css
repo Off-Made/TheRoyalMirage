@@ -37,6 +37,14 @@
 .go-screen.is-hidden {
   display: flex;
 }
+/* Nascosta dietro a un gioco: niente sfocature e animazioni, che il telefono calcolerebbe lo stesso (P91). */
+.go-screen.is-hidden:not(.is-fading) *,
+.go-screen.is-hidden:not(.is-fading) *::before,
+.go-screen.is-hidden:not(.is-fading) *::after {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation-play-state: paused;
+}
 /* Solo entrando in un gioco e uscendone: la schermata svanisce (o torna)
    sopra il velluto rosso della fiche, transizione `chip`. La durata e'
    quella di sempre: piu' corta, la sala sparirebbe prima che il gioco sia

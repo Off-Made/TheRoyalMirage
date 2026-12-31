@@ -20,7 +20,8 @@ import { openProfile } from './dom/ProfileModal';
 import { attemptSummary, showChallengeIntro } from './dom/ChallengeViews';
 import { lastAttempt } from '@/state/challenge';
 import { showModal, closeModal, isModalOpen, dismissModal } from './dom/Modal';
-import { installToasts, toast } from './dom/Toasts';
+import { installToasts, notice, toast } from './dom/Toasts';
+import { markReopen, siteAnswers, takeReopen } from './reopen';
 import { isTutorialOpen, closeTutorial } from './dom/Tutorial';
 import { coverPage, revealPage } from './dom/PageVeil';
 import { div, el, button, setReducedMotionCheck } from './dom/el';
@@ -297,10 +298,43 @@ class ShellImpl {
       audio.setMood(info.mood);
 
       const factory = info.scene;
-      await scenes.goTo(() => factory(), 'chip');
+      await scenes.goTo(async () => {
+        try {
+          return await factory();
+        } catch (err) {
+          // Il pezzo del gioco non c'e': di solito e' uscita una versione nuova
+          // con il sito aperto. Si ricarica, sotto la fiche che gira.
+          if ((await siteAnswers()) && markReopen(id)) await this.reload();
+          throw err;
+        }
+      }, 'chip');
+    } catch (err) {
+      await this.gameDidNotOpen(id, err);
     } finally {
       this.entering = false;
     }
+  }
+
+  /** Ricarica la pagina. Se il browser non lo fa entro qualche secondo si va avanti. */
+  private reload(): Promise<void> {
+    actions.flushSave();
+    location.reload();
+    return new Promise((r) => window.setTimeout(r, 8000));
+  }
+
+  /** Il gioco non si e' aperto: si torna in sala, dicendolo. Nessuna puntata e' ancora partita. */
+  private async gameDidNotOpen(id: GameId, err: unknown): Promise<void> {
+    console.error(`[${id}] il gioco non si e' aperto`, err);
+    this.activeGame = null;
+    this.applyView('lobby');
+    notice({ title: t('game.failedTitle'), text: t('game.failedText'), kind: 'warn' });
+    await scenes.goTo(() => new AtmosphereScene(), 'instant');
+  }
+
+  /** All'avvio: se la pagina si e' ricaricata per aprire un gioco, lo apre. */
+  reopenGame(): void {
+    const id = takeReopen();
+    if (id && this.view === 'menu') void this.enterGame(id as GameId);
   }
 
   /** Vero durante l'ingresso in un gioco: evita due ingressi sovrapposti. */

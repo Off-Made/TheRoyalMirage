@@ -94,6 +94,11 @@ export function artDensity(o: { screenW: number; screenH: number; scale: number;
   return Math.min(3, Math.max(0.5, Math.ceil(scale * o.dpr * 8) / 8));
 }
 
+/** Un'attesa piu' lunga non e' un fotogramma lento: il sito era in secondo piano. */
+const PAUSE = 2;
+/** Sotto questi fotogrammi al secondo la definizione piena non si rimette mai. */
+const HOPELESS = 24;
+
 /**
  * Tiene d'occhio la fluidita' a definizione piena. Se i rulli scattano si
  * torna a quella normale; se nemmeno cosi' migliora (risparmio energetico:
@@ -107,7 +112,7 @@ export class SharpKeeper {
 
   /** Un fotogramma con i rulli in movimento. Risponde se cambiare definizione. */
   frame(dt: number): 'lower' | 'restore' | null {
-    if (this.state === 'done' || dt <= 0 || dt > 0.5) return null;
+    if (this.state === 'done' || dt <= 0 || dt > PAUSE) return null;
     this.frames++;
     this.time += dt;
     if (this.time < 3) return null;
@@ -121,7 +126,7 @@ export class SharpKeeper {
       return 'lower';
     }
     this.state = 'done';
-    return fps < this.slowFps * 1.2 ? 'restore' : null;
+    return fps >= HOPELESS && fps < this.slowFps * 1.2 ? 'restore' : null;
   }
 }
 

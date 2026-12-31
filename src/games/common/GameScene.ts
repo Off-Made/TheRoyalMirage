@@ -99,6 +99,7 @@ export abstract class GameScene extends Scene {
       env: this.backdropEnv,
       dim: this.backdropDim,
       quality: !q.ambientParticles ? 'low' : q.bloom ? 'high' : 'medium',
+      still: game.viewport.compact,
     });
     this.world.label = 'world';
     this.fx.label = 'fx';

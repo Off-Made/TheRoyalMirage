@@ -112,6 +112,15 @@ describe('se il telefono rallenta', () => {
     expect(run(k, 30, 3.2)).toEqual(['lower']);
     expect(run(k, 58, 20)).toEqual([]);
   });
+  it('lentissimo, anche piu di mezzo secondo a fotogramma: se ne accorge e non torna indietro (P91)', () => {
+    const k = new SharpKeeper();
+    expect([...run(k, 1.5, 6), ...run(k, 1.5, 30)]).toEqual(['lower']);
+  });
+  it('sito in secondo piano: l attesa non conta', () => {
+    const k = new SharpKeeper();
+    expect(k.frame(40)).toBeNull();
+    expect(run(k, 60, 10)).toEqual([]);
+  });
   it('risparmio energetico: 30 comunque, si rimette la definizione piena', () => {
     const k = new SharpKeeper();
     expect([...run(k, 30, 3.2), ...run(k, 30, 20)]).toEqual(['lower', 'restore']);

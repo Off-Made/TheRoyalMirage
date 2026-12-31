@@ -19,7 +19,7 @@
  * namespace: la cache libera la memoria quando nessuno lo usa piu'.
  */
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, Matrix, RenderTexture, Sprite } from 'pixi.js';
 import { gsap } from 'gsap';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, game } from '@/core/App';
 import { bakeIn, retainNamespace, releaseNamespace } from '@/art/textureCache';
@@ -36,6 +36,12 @@ export interface BackdropOptions {
   dim?: number;
   /** Disattiva blur e animazioni fini sui preset di qualita' bassa. */
   quality?: Quality;
+  /**
+   * Sfondo fermo, per i giochi sul telefono: i suoi strati a schermo intero si
+   * disegnano una volta sola in un'immagine. Erano piu' di meta' del lavoro di
+   * ogni fotogramma (P91), per una luce che si muove senza che si veda.
+   */
+  still?: boolean;
 }
 
 interface Layer {
@@ -70,15 +76,20 @@ export class Backdrop extends Container {
   private time = 0;
   private switching: Promise<void> | null = null;
   private readonly offResize: () => void;
+  /** Dove stanno gli strati: qui dentro, o fuori scena se lo sfondo e' fermo. */
+  private readonly live: Container;
+  private photo: { sprite: Sprite; texture: RenderTexture } | null = null;
 
   constructor(private opts: BackdropOptions = {}) {
     super();
     this.label = 'backdrop';
     this.current = this.build(resolve(opts.env));
-    this.addChild(this.current.root, this.veil);
+    this.live = opts.still ? new Container() : this;
+    this.live.addChild(this.current.root, this.veil);
     this.buildVeil(this.current.spec);
     this.offResize = game.onResize(() => this.cover());
     this.cover();
+    if (opts.still) document.addEventListener('visibilitychange', this.onReturn);
   }
 
   /**
@@ -91,8 +102,41 @@ export class Backdrop extends Container {
     if (this.destroyed) return;
     const r = game.screenRect;
     const s = Math.max(1, r.width / DESIGN_WIDTH, r.height / DESIGN_HEIGHT);
-    this.scale.set(s);
-    this.position.set((DESIGN_WIDTH * (1 - s)) / 2, (DESIGN_HEIGHT * (1 - s)) / 2);
+    this.live.scale.set(s);
+    this.live.position.set((DESIGN_WIDTH * (1 - s)) / 2, (DESIGN_HEIGHT * (1 - s)) / 2);
+    if (this.opts.still) this.shoot();
+  }
+
+  /** Con il sito in secondo piano il telefono puo' buttare via le immagini preparate: si rifa'. */
+  private readonly onReturn = (): void => {
+    if (document.visibilityState === 'visible') this.shoot();
+  };
+
+  /** Disegna gli strati, una volta, nell'immagine che si vede. */
+  private shoot(): void {
+    if (this.destroyed) return;
+    const { screenWidth: width, screenHeight: height, scale, offsetX, offsetY } = game.viewport;
+    if (!this.photo || this.photo.texture.width !== width || this.photo.texture.height !== height) {
+      const texture = RenderTexture.create({ width, height, resolution: Math.min(2, window.devicePixelRatio || 1) });
+      const old = this.photo;
+      this.photo = { sprite: old?.sprite ?? new Sprite(), texture };
+      this.photo.sprite.texture = texture;
+      old?.texture.destroy(true);
+      this.addChild(this.photo.sprite);
+    }
+    const r = game.screenRect;
+    const { sprite, texture } = this.photo;
+    sprite.position.set(r.x, r.y);
+    sprite.setSize(r.width, r.height);
+    const { x, y } = this.live.position;
+    const k = this.live.scale.x * scale;
+    game.app.renderer.render({
+      container: this.live,
+      target: texture,
+      transform: new Matrix(k, 0, 0, k, x * scale + offsetX, y * scale + offsetY),
+      clear: true,
+      clearColor: PALETTE.plum.base,
+    });
   }
 
   private get quality(): Quality {
@@ -194,7 +238,7 @@ export class Backdrop extends Container {
     const old = this.current;
     const fresh = this.build(spec);
     fresh.root.alpha = fade > 0 ? 0 : 1;
-    this.addChildAt(fresh.root, this.getChildIndex(old.root) + 1);
+    this.live.addChildAt(fresh.root, this.live.getChildIndex(old.root) + 1);
     this.current = fresh;
     this.buildVeil(spec);
 
@@ -227,6 +271,7 @@ export class Backdrop extends Container {
   }
 
   update(dt: number): void {
+    if (this.opts.still) return;
     this.time += dt;
 
     // Smorzamento esponenziale indipendente dal framerate.
@@ -257,6 +302,10 @@ export class Backdrop extends Container {
     if (!this.destroyed) {
       this.offResize();
       for (const e of this.current.emitters) e.stop();
+      document.removeEventListener('visibilitychange', this.onReturn);
+      if (this.live !== this) this.live.destroy({ children: true });
+      this.photo?.texture.destroy(true);
+      this.photo = null;
       releaseNamespace(this.current.spec.id);
     }
     // Le opzioni del chiamante passano, ma la texture resta sempre della cache.

@@ -75,7 +75,9 @@ class GameApp {
     await this.app.init({
       preference: 'webgpu',
       background: PALETTE.plum.base,
-      antialias: true,
+      // Con tre pixel per punto i bordi sono gia' lisci: sul telefono la
+      // levigatura costa molto e non si vede (P91).
+      antialias: !(Math.min(window.screen.width, window.screen.height) <= COMPACT_MAX_SIDE && window.devicePixelRatio > 2),
       // Cap a 2: oltre non si distingue e il costo di fill rate quadruplica.
       resolution: Math.min(window.devicePixelRatio || 1, 2),
       autoDensity: true,

@@ -65,13 +65,17 @@ export function chipTransition(): Transition {
   const view = new Container();
   const reduced = settings().reducedMotion;
 
-  // Il velo copre la finestra intera, non solo il design space: dura meno di
-  // un secondo, quindi basta misurarla alla creazione.
-  const screen = game.screenRect;
+  // Il velo copre la finestra intera, non solo il design space, anche se il
+  // telefono si gira mentre il gioco si carica.
   const veil = new Sprite(veilTexture());
-  veil.position.set(screen.x, screen.y);
-  veil.width = screen.width;
-  veil.height = screen.height;
+  const cover = () => {
+    const screen = game.screenRect;
+    veil.position.set(screen.x, screen.y);
+    veil.width = screen.width;
+    veil.height = screen.height;
+  };
+  cover();
+  const offResize = game.onResize(cover);
   veil.alpha = 0;
 
   const chip = new Container();
@@ -110,6 +114,7 @@ export function chipTransition(): Transition {
   // Anche se la transizione viene smontata per un errore a meta', il tween
   // infinito non deve sopravvivere ai suoi sprite.
   view.once('destroyed', () => {
+    offResize();
     flip?.kill();
     gsap.killTweensOf([veil, chip, zoom]);
   });

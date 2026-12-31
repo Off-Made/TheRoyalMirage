@@ -136,6 +136,8 @@ async function boot(): Promise<void> {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     bootEl?.classList.add('done');
     tabGuardReady();
+    // Solo se si sta gia' giocando: con la schermata iniziale davanti decide il giocatore.
+    if (playsHere && !document.querySelector('.go-start:not(.is-hidden)')) shell.reopenGame();
   } catch (err) {
     fatal(
       'Il renderer grafico non e’ disponibile. Serve un browser con WebGL2 (Chrome, Edge o Firefox aggiornati).',

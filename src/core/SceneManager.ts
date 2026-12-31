@@ -84,8 +84,10 @@ class SceneManagerImpl {
    * Sostituisce la scena corrente.
    * Ignora chiamate concorrenti: due transizioni sovrapposte lascerebbero
    * scene orfane nello stage.
-   */
-  /**
+   *
+   * Se la scena nuova non si apre l'errore arriva a chi chiama, senza velo e
+   * senza scena: tocca a lui rimettere una schermata.
+   *
    * `onCovered`, se c'e', viene chiamato a scena nuova pronta e schermo
    * ancora coperto, appena prima che il velo si riapra: e' il momento di
    * rimettere le schermate DOM che devono comparire insieme alla scena.
@@ -100,19 +102,24 @@ class SceneManagerImpl {
       } else {
         const t = this.buildTransition(kind);
         this.fxLayer.addChild(t.view);
-        await t.cover();
-        // Schermo coperto: la scena uscente non deve piu' avanzare. E' la
-        // finestra in cui una giocata a meta' gia' saldata da resolvePending()
-        // potrebbe altrimenti finire la propria animazione e ripagare.
-        this.paused = true;
         try {
-          await this.swap(factory);
+          await t.cover();
+          // Schermo coperto: la scena uscente non deve piu' avanzare. E' la
+          // finestra in cui una giocata a meta' gia' saldata da resolvePending()
+          // potrebbe altrimenti finire la propria animazione e ripagare.
+          this.paused = true;
+          try {
+            await this.swap(factory);
+          } finally {
+            this.paused = false;
+          }
+          onCovered?.();
+          await t.reveal();
         } finally {
-          this.paused = false;
+          // Sempre, anche se il gioco non si apre: un velo dimenticato resta
+          // sopra a ogni gioco aperto dopo (P88).
+          this.unmountTransition(t);
         }
-        onCovered?.();
-        await t.reveal();
-        t.view.destroy({ children: true });
       }
     } finally {
       this.busy = false;
@@ -136,8 +143,21 @@ class SceneManagerImpl {
     const next = await factory();
     this.current = next;
     this.sceneLayer.addChild(next.root);
-    await next.enter();
-    next.resize(game.viewport);
+    try {
+      await next.enter();
+      next.resize(game.viewport);
+    } catch (err) {
+      // Costruita a meta': si smonta, comandi compresi, prima di dirlo a chi chiama.
+      this.current = null;
+      this.sceneLayer.removeChild(next.root);
+      killTweensDeep(next.root);
+      try {
+        next.dispose();
+      } catch {
+        // Quello che non era ancora nato non si puo' smontare.
+      }
+      throw err;
+    }
   }
 
   // ──────────────────────────────────────────────── TRANSIZIONI

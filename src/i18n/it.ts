@@ -137,6 +137,8 @@ export const it = {
   'game.leaveTitle': 'Mano in corso',
   'game.leaveBody':
     'Se esci adesso la giocata in corso verrà chiusa: le vincite già determinate vengono pagate, le puntate ancora aperte sono perse.',
+  'game.failedTitle': 'Il gioco non si è aperto',
+  'game.failedText': 'Controlla la connessione e riprova.',
   'game.leaveConfirm': 'Esci comunque',
   'game.rules': 'Regole e vincite',
   'game.rouletteStats': 'Uscite di questa partita',
