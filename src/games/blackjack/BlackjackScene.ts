@@ -38,12 +38,13 @@ import { Circle, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js
 import { gsap } from 'gsap';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
 import { makeText } from '@/games/common/text';
+import { Pill, glide, wait } from '@/games/common/pill';
 import { button, el } from '@/ui/dom/el';
 import { settings, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { type Viewport } from '@/core/App';
 import { getLanguage } from '@/i18n';
-import { bake, getSceneDensity } from '@/art/textureCache';
+import { bake } from '@/art/textureCache';
 import { type Ctx } from '@/art/materials';
 import { PALETTE, rgba } from '@/art/palette';
 import { defaultRng } from '@/games/slots/engine/rng';
@@ -217,17 +218,17 @@ export class BlackjackScene extends GameScene {
     const u = vp.compact ? 1 / vp.scale : UNIT;
     const c = this.hud.messageOnTop(u, vp.compact);
     if (!vp.compact) {
-      this.setStage(DESK, 1);
+      this.setStage(DESK);
       super.fitWorld(vp);
       return;
     }
     const top = c.bottom + 6 * u;
     const { stage, k, stretch } = phoneStage(c.barRight - c.barLeft, this.hud.band().bottom - 6 * u - top);
-    this.setStage(stage, stretch);
-    this.placeWorld(k, c.barLeft, top);
+    this.setStage(stage);
+    this.placeWorld(k, c.barLeft, top, stretch);
   }
 
-  private setStage(stage: BlackjackStage, stretch: number): void {
+  private setStage(stage: BlackjackStage): void {
     const changed = stage.kind !== this.stage.kind || stage.w !== this.stage.w;
     if (changed) {
       this.stage = stage;
@@ -236,7 +237,6 @@ export class BlackjackScene extends GameScene {
       this.drawMarks();
     }
     this.table.position.set(0, stage.kind === 'desk' ? TABLE_Y : 0);
-    this.table.scale.set(stretch, 1);
     if (changed) this.arrange();
   }
 
@@ -978,60 +978,6 @@ function describe(o: HandOutcome, p: number, d: number, dBJ: boolean): string {
       return dBJ ? bs('dealerBlackjack') : bs('lose', { n: p, d });
   }
 }
-
-/** Misura a cui si preparano le scritte delle pillole: quella a cui si vedono. */
-const pillText = () => (getSceneDensity() === null ? 22 : 44);
-
-/** Pillola scura con il totale: leggibile sopra qualunque carta o feltro. */
-class Pill extends Container {
-  private readonly shape = new Graphics();
-  private readonly digits: Text;
-  private readonly size = pillText();
-  private half = 0;
-  /** `x` di `place` e' il bordo sinistro. */
-  private fromLeft = false;
-
-  constructor() {
-    super();
-    this.digits = makeText('', 'value', this.size);
-    this.addChild(this.shape, this.digits);
-    this.set('', PALETTE.text.strong);
-  }
-
-  set(text: string, color: number): void {
-    this.digits.text = text;
-    this.digits.style.fill = color;
-    const z = this.size;
-    const w = Math.max(z * 2.4, this.digits.width + z * 1.3);
-    const h = z * 1.74;
-    this.shape.clear().roundRect(-w / 2, -h / 2, w, h, h / 2).fill({ color: PALETTE.plum.abyss, alpha: 0.82 });
-    this.shape.roundRect(-w / 2, -h / 2, w, h, h / 2).stroke({ color: PALETTE.gold.core, width: z * 0.07, alpha: 0.9 });
-    this.half = w / 2;
-    this.anchorEdge();
-  }
-
-  /** `size`: altezza delle cifre. */
-  place(x: number, y: number, size: number, left: boolean, dur: number): void {
-    this.fromLeft = left;
-    this.anchorEdge();
-    const k = size / this.size;
-    glide(this, { x, y }, dur);
-    glide(this.scale, { x: k, y: k }, dur);
-  }
-
-  private anchorEdge(): void {
-    this.pivot.x = this.fromLeft ? -this.half : 0;
-  }
-}
-
-/** Porta un oggetto a dei valori: subito, o con un movimento. */
-function glide(o: object, to: Record<string, number>, dur: number): void {
-  gsap.killTweensOf(o, Object.keys(to).join(','));
-  if (dur <= 0) Object.assign(o, to);
-  else gsap.to(o, { ...to, duration: dur, ease: 'power2.inOut' });
-}
-
-const wait = (s: number) => new Promise<void>((res) => void gsap.delayedCall(s, res));
 
 const RING_R = 64;
 

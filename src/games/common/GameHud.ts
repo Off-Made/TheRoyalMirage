@@ -457,6 +457,9 @@ export class GameHud {
       cls.add('is-tight');
       c = this.corners();
     }
+    // Sul computer sta al centro dello schermo, se fra i pulsanti c'e' posto.
+    const half = Math.min(960 - c.left, c.right - 960);
+    if (!compact && half >= 400) c = { ...c, left: 960 - half, right: 960 + half };
     const h = this.root.querySelector<HTMLElement>('.go-hud__exit')!.offsetHeight;
     const style = this.root.style;
     style.setProperty('--rl-u', `${u}px`);

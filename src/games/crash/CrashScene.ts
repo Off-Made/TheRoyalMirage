@@ -34,14 +34,15 @@
  * la giocata non c'e' piu'.
  */
 
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import { gsap } from 'gsap';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
-import { HUD_TOP } from '@/games/common/GameHud';
+import { fitTable } from '@/games/common/fitTable';
+import { type Viewport } from '@/core/App';
 import { flightTone, type FlightRecord } from './history';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
 
-import { makeText } from '@/games/common/text';
+import { makeText, textStyle } from '@/games/common/text';
 import { button, div, el } from '@/ui/dom/el';
 import { PALETTE } from '@/art/palette';
 import { settings, wallet } from '@/state/store';
@@ -52,28 +53,17 @@ import { crashEvents } from '@/games/common/gameEvents';
 import { gameById } from '@/games/registry';
 import type { EnvironmentId } from '@/fx/environment/registry';
 import { barTexture, chartPanelTexture, flareTexture, glowTexture, shardTexture } from './art';
-import { houseChipTexture } from '@/art/houseChip';
+import { HOUSE_CHIP_SIZE, houseChipTexture } from '@/art/houseChip';
+import { crashStage, HISTORY_MAX, type CrashStage } from './stage';
 import { FairDealer, verify, type RevealedRound } from './fair';
 import { afterFlight, capFor, loadBrake, saveBrake } from './brake';
 import { cs } from './strings';
 import { rulesHero, rulesNote, rulesPage, rulesSection, rulesText } from '@/games/common/rulesLayout';
 
-// ─────────────────────────────────────────────── GEOMETRIA
-
-/** Pannello del grafico: riempie la fascia libera fra HUD alto e basso. */
-const PANEL = { x: 268, y: HUD_TOP + 34, w: 1384, h: 596 } as const;
-/** Area di tracciato dentro il pannello. */
-const PLOT = {
-  x0: PANEL.x + 104,
-  x1: PANEL.x + PANEL.w - 96,
-  y0: PANEL.y + PANEL.h - 76, // base (moltiplicatore ×1.00)
-  y1: PANEL.y + 96, // cielo
-} as const;
-
 /** Secondi del conto alla rovescia fra un volo e il successivo. */
 const COOLDOWN = 2.6;
-/** Voli mostrati nel tabellone. */
-const HISTORY_MAX = 12;
+/** Larghezza della barra del conto alla rovescia. */
+const BAR_W = 420;
 
 /** Moltiplicatore in centesimi al tempo `t` di volo. Vedi testata. */
 function multCentsAt(t: number): number {
@@ -120,7 +110,12 @@ export class CrashScene extends GameScene {
 
   private readonly history: FlightRecord[] = [];
 
-  // Grafica
+  // Grafica (posizioni in `stage.ts`, applicate da `arrange`)
+  private stage: CrashStage = crashStage(fitTable(1840, 826, false));
+  private panel!: Sprite;
+  private grid = new Graphics();
+  private historyLabel!: Text;
+  private tint: number = PALETTE.gold.core;
   private curve = new Graphics();
   /** Segno verde sulla curva nel punto in cui si e' incassato. */
   private cashMark = new Container();
@@ -172,28 +167,16 @@ export class CrashScene extends GameScene {
   protected backdropDim = 0.4;
 
   protected build(): void {
-    const panel = new Sprite(chartPanelTexture(PANEL.w, PANEL.h));
-    panel.position.set(PANEL.x, PANEL.y);
-    this.world.addChild(panel);
-
-    // Griglia: solo i riferimenti del moltiplicatore. Il pannello ha gia' la
-    // propria filigrana, un reticolo pieno la soffocherebbe.
-    const grid = new Graphics();
-    for (let i = 1; i <= 4; i++) {
-      const y = PLOT.y0 - ((PLOT.y0 - PLOT.y1) * i) / 4;
-      grid.moveTo(PLOT.x0 - 18, y).lineTo(PLOT.x1 + 10, y);
-    }
-    grid.stroke({ color: PALETTE.gold.light, alpha: 0.07, width: 1.5 });
-    grid.moveTo(PLOT.x0 - 18, PLOT.y0).lineTo(PLOT.x1 + 10, PLOT.y0);
-    grid.stroke({ color: PALETTE.gold.core, alpha: 0.3, width: 2 });
-    this.world.addChild(grid, this.curve);
+    this.panel = new Sprite();
+    this.world.addChild(this.panel);
+    this.world.addChild(this.grid, this.curve);
     {
       const dot = new Graphics()
         .circle(0, 0, 10)
         .fill({ color: PALETTE.win.core })
         .circle(0, 0, 10)
         .stroke({ color: PALETTE.text.strong, width: 2.5 });
-      this.cashMarkText = makeText('', 'value', 24, { fill: PALETTE.win.light });
+      this.cashMarkText = makeText('', 'value', 30, { fill: PALETTE.win.light });
       // Sotto il pallino: sopra passa la fiche, che appena dopo l'incasso lo coprirebbe.
       this.cashMarkText.position.set(0, 30);
       this.cashMark.addChild(dot, this.cashMarkText);
@@ -206,10 +189,8 @@ export class CrashScene extends GameScene {
     // illeggibile proprio nel momento in cui conta.
     this.multText = makeText('1.00×', 'numeric', 128);
     this.multText.anchor.set(0, 0.5);
-    this.multText.position.set(PANEL.x + 72, PANEL.y + 108);
-    this.statusText = makeText(cs('multiplier').toUpperCase(), 'label', 22);
+    this.statusText = makeText(cs('multiplier').toUpperCase(), 'label', 29);
     this.statusText.anchor.set(0, 0.5);
-    this.statusText.position.set(PANEL.x + 76, PANEL.y + 44);
     this.world.addChild(this.statusText, this.multText);
     this.crashBadgeText = makeText('', 'value', 40);
     this.crashBadge.addChild(this.crashBadgeBg, this.crashBadgeText);
@@ -231,8 +212,62 @@ export class CrashScene extends GameScene {
     this.world.addChild(this.sparks, this.tipGlow, this.tipFlare, this.falcon, this.shards);
 
     this.buildCountdown();
-    this.buildHistory();
+    this.historyLabel = makeText(cs('history').toUpperCase(), 'label', 26);
+    this.world.addChild(this.historyLabel, this.historyRow);
+    this.arrange();
     this.resetFlightVisuals();
+  }
+
+  // ═══════════════════════════════════════════════ DISPOSIZIONE
+
+  protected override fitWorld(vp: Viewport): void {
+    const a = this.tableArea(vp);
+    if (!a) return;
+    const f = fitTable(a.w, a.h, vp.compact);
+    this.placeWorld(f.k, a.x + f.dx, a.y + f.dy, f.stretch);
+    if (f.kind === this.stage.kind && f.w === this.stage.w) return;
+    this.stage = crashStage(f);
+    this.arrange();
+    // Anche a volo in corso: la curva si ridisegna nel riquadro nuovo.
+    this.drawCurve(this.tint);
+  }
+
+  private arrange(): void {
+    const { panel, plot, status, mult, barY, w, kind } = this.stage;
+    this.panel.texture = chartPanelTexture(Math.round(panel.w), Math.round(panel.h), kind === 'desk');
+    this.panel.position.set(panel.x, panel.y);
+
+    // Griglia: solo i riferimenti del moltiplicatore. Il pannello ha gia' la
+    // propria filigrana, un reticolo pieno la soffocherebbe.
+    const g = this.grid.clear();
+    for (let i = 1; i <= 4; i++) {
+      const y = plot.y0 - ((plot.y0 - plot.y1) * i) / 4;
+      g.moveTo(plot.x0 - 18, y).lineTo(plot.x1 + 36, y);
+    }
+    g.stroke({ color: PALETTE.gold.light, alpha: 0.07, width: 1.5 });
+    g.moveTo(plot.x0 - 18, plot.y0).lineTo(plot.x1 + 36, plot.y0);
+    g.stroke({ color: PALETTE.gold.core, alpha: 0.3, width: 2 });
+
+    const fill = this.multText.style.fill;
+    this.multText.style = textStyle('numeric', mult.size, { fill });
+    this.setMult(this.multText.text);
+    this.multText.position.set(mult.x, mult.y);
+    this.statusText.position.set(status.x, status.y);
+    this.barWrap.position.set(w / 2 - BAR_W / 2, barY);
+    this.falcon.scale.set(this.chipK);
+    if (this.crashBadge.visible) this.placeCrashBadge();
+    this.renderHistory();
+  }
+
+  /** Il numero grande; da 100× in su si stringe, per non arrivare agli ultimi voli. */
+  private setMult(text: string): void {
+    this.multText.scale.set(1);
+    this.multText.text = text;
+    this.multText.scale.set(Math.min(1, this.stage.mult.max / this.multText.width));
+  }
+
+  private get chipK(): number {
+    return this.stage.chip / HOUSE_CHIP_SIZE;
   }
 
   /**
@@ -246,11 +281,10 @@ export class CrashScene extends GameScene {
     this.falconBody = new Sprite(houseChipTexture('gold'));
     this.falconBody.anchor.set(0.5);
     this.falcon.addChild(this.wingFar, this.falconBody, this.wingNear);
-    this.falcon.scale.set(0.6);
   }
 
   private buildCountdown(): void {
-    const w = 420;
+    const w = BAR_W;
     const track = new Graphics()
       .roundRect(0, 0, w, 10, 5)
       .fill({ color: PALETTE.plum.lifted, alpha: 0.9 })
@@ -259,64 +293,49 @@ export class CrashScene extends GameScene {
     this.barFill.width = w;
     this.barFill.height = 10;
     this.barWrap.addChild(track, this.barFill);
-    // Dentro il pannello, sotto la linea di base: fuori, collide con il
-    // titolo del tabellone.
-    this.barWrap.position.set(960 - w / 2, PLOT.y0 + 34);
     this.barWrap.alpha = 0;
     this.world.addChild(this.barWrap);
   }
 
-  private buildHistory(): void {
-    this.historyRow.position.set(960, PANEL.y + PANEL.h + 74);
-    const label = makeText(cs('history').toUpperCase(), 'label', 18);
-    label.anchor.set(0.5, 1);
-    label.position.set(960, PANEL.y + PANEL.h + 54);
-    label.alpha = 0.75;
-    this.world.addChild(label, this.historyRow);
-    this.renderHistory();
-  }
-
-  /** Tabellone dei voli passati: pillole, verdi se alti, rosse se istantanei. */
+  /**
+   * Ultimi voli in alto a destra, il piu' recente per primo: pillole verdi se
+   * si era incassato, rosse se no. Mai piu' di sette (Mirko).
+   */
   private renderHistory(): void {
+    const { right, y, size, above, labelY, count } = this.stage.history;
     this.historyRow.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.historyRow.position.set(right, y);
+    let x = 0;
     if (!this.history.length) {
-      const empty = makeText(cs('noHistory'), 'small', 20);
-      empty.alpha = 0.4;
+      const empty = makeText(cs('noHistory'), 'small', size);
+      empty.anchor.set(1, 0.5);
+      empty.alpha = 0.5;
       this.historyRow.addChild(empty);
-      return;
+      x = -empty.width - 10;
     }
-    const gap = 112;
-    const n = this.history.length;
-    this.history.forEach((rec, i) => {
-      const hot = flightTone(rec) === 'win';
-      const c = rec.crash;
-      // Il testo va in un Container ACCANTO allo sfondo, non dentro di esso:
-      // in Pixi 8 un Graphics non e' piu' un genitore legittimo (per ora e'
-      // solo un avviso di deprecazione, ma il gruppo serve comunque per
-      // spostare pastiglia e numero come un pezzo solo).
+    for (const rec of this.history.slice(0, count).reverse()) {
+      const won = flightTone(rec) === 'win';
+      const text = makeText(`${fmtMult(rec.crash)}×`, 'value', size, { fill: won ? PALETTE.win.light : PALETTE.red.light });
+      const w = text.width + size * 1.4;
+      const h = size * 1.74;
       const pill = new Container();
       pill.addChild(
         new Graphics()
-          .roundRect(-48, -18, 96, 36, 18)
+          .roundRect(-w / 2, -h / 2, w, h, h / 2)
           .fill({ color: PALETTE.plum.lifted, alpha: 0.92 })
-          .stroke({ color: hot ? PALETTE.win.core : PALETTE.red.core, alpha: 0.9, width: 2 }),
-        makeText(`${fmtMult(c)}×`, 'value', 22, {
-          fill: hot ? PALETTE.win.light : PALETTE.red.light,
-        })
+          .stroke({ color: won ? PALETTE.win.core : PALETTE.red.core, alpha: 0.9, width: 2.4 }),
+        text
       );
-      if (rec.cashedAt !== null) {
-        // Sotto la pillola, quanto si era incassato: il numero grande resta
-        // il crash, cioe' la storia pubblica del gioco.
-        const got = makeText(`${fmtMult(rec.cashedAt)}×`, 'small', 16, { fill: PALETTE.win.light });
-        got.position.set(0, 32);
-        pill.addChild(got);
-      }
-      pill.x = (i - (n - 1) / 2) * gap;
+      pill.x = x - w / 2;
+      x -= w + 10;
       this.historyRow.addChild(pill);
-    });
+    }
+    this.historyLabel.anchor.set(1, 0.5);
+    this.historyLabel.position.set(above ? right : right + x - 8, labelY);
   }
 
   async enter(): Promise<void> {
+    this.sharpArt(1.1);
     await super.enter();
 
     // Auto-incasso: un campo e un interruttore nell'area libera dell'HUD.
@@ -442,7 +461,7 @@ export class CrashScene extends GameScene {
     this.phase = 'flying';
     sfxBetConfirm();
     this.hud.setPrimary(cs('cashOut', { m: '1.00' }), { enabled: true, variant: 'danger' });
-    this.hud.message(cap === null ? '' : cs('braked', { m: fmtMult(cap) }));
+    this.hud.message(cap === null ? cs('cashHint') : cs('braked', { m: fmtMult(cap) }));
   }
 
   /** Incasso volontario (pulsante) o automatico, al moltiplicatore mostrato. */
@@ -465,7 +484,7 @@ export class CrashScene extends GameScene {
     for (const kind of crashEvents(cents)) bus.emit('game:event', { game: this.gameId, kind });
     // La presentazione e' asincrona e non trattiene il volo, che prosegue
     // fino al crash: e' li' che partono reveal del seme e conto alla rovescia.
-    void this.presenter.present(payout, this.bet, { x: this.falcon.x, y: this.falcon.y });
+    void this.presenter.present(payout, this.bet, this.fx.toLocal(this.falcon.position, this.world));
   }
 
   /** Lo schianto: il volo ha raggiunto il punto deciso dal seme. */
@@ -507,7 +526,7 @@ export class CrashScene extends GameScene {
     saveBrake(afterFlight(loadBrake(), this.crashCents));
     if (this.history.length > HISTORY_MAX) this.history.length = HISTORY_MAX;
     this.renderHistory();
-    this.multText.text = `${fmtMult(cents)}×`;
+    this.setMult(`${fmtMult(cents)}×`);
     // Il volo finisce sempre con lo schianto: il numero grande e' quello del
     // crash; se si era incassato, la riga sotto lo ricorda in verde.
     this.multText.style.fill = PALETTE.red.light;
@@ -588,10 +607,11 @@ export class CrashScene extends GameScene {
     } else if (this.cooldown > 0) {
       this.cooldown -= dt;
       const total = settings().fastPlay ? COOLDOWN * 0.6 : COOLDOWN;
-      this.barFill.width = 420 * Math.max(0, this.cooldown / total);
+      this.barFill.width = BAR_W * Math.max(0, this.cooldown / total);
       if (this.cooldown <= 0) this.toIdle();
     }
     if (this.falcon.visible) this.animateFalcon(dt, elapsed);
+    this.watchSharpness(this.phase === 'flying');
   }
 
   private advanceFlight(dt: number): void {
@@ -608,7 +628,7 @@ export class CrashScene extends GameScene {
 
     this.cents = cents;
     this.pushTrail();
-    this.multText.text = `${fmtMult(cents)}×`;
+    this.setMult(`${fmtMult(cents)}×`);
     if (this.cashedCents === null) this.hud.setPrimary(cs('cashOut', { m: fmtMult(cents) }), { enabled: true, variant: 'danger' });
     this.drawCurve(PALETTE.gold.core);
 
@@ -646,9 +666,11 @@ export class CrashScene extends GameScene {
   }
 
   private drawCurve(tint: number): void {
+    this.tint = tint;
+    const { plot } = this.stage;
     const { tMax, cMax } = this.plotScale();
-    const px = (t: number) => PLOT.x0 + (t / tMax) * (PLOT.x1 - PLOT.x0);
-    const py = (c: number) => PLOT.y0 - ((c - 100) / (cMax - 100)) * (PLOT.y0 - PLOT.y1);
+    const px = (t: number) => plot.x0 + (t / tMax) * (plot.x1 - plot.x0);
+    const py = (c: number) => plot.y0 - ((c - 100) / (cMax - 100)) * (plot.y0 - plot.y1);
 
     const g = this.curve;
     g.clear();
@@ -662,16 +684,16 @@ export class CrashScene extends GameScene {
 
     // Velo sotto la curva: l'area e' cio' che fa leggere "sale" a colpo
     // d'occhio, la linea da sola e' un filo.
-    g.moveTo(pts[0]![0], PLOT.y0);
+    g.moveTo(pts[0]![0], plot.y0);
     for (const [x, y] of pts) g.lineTo(x, y);
-    g.lineTo(last[0], PLOT.y0);
+    g.lineTo(last[0], plot.y0);
     g.closePath();
     g.fill({ color: tint, alpha: 0.16 });
 
     // Due passate: una larga e tenue (il bagliore), una sottile e piena.
     for (const [w, a] of [
-      [11, 0.2],
-      [4, 1],
+      [14, 0.2],
+      [5.5, 1],
     ] as const) {
       g.moveTo(pts[0]![0], pts[0]![1]);
       for (const [x, y] of pts.slice(1)) g.lineTo(x, y);
@@ -689,7 +711,7 @@ export class CrashScene extends GameScene {
     // La fiche poggia sulla punta, non la infilza: il centro sta mezzo
     // raggio sopra. Non si inclina con la curva — una moneta non ha un
     // "davanti" — rotola su se stessa (`animateFalcon`).
-    this.falcon.position.set(x + 8, y - 34);
+    this.falcon.position.set(x + this.stage.chip * 0.06, y - this.stage.chip * 0.26);
     void slope;
     this.tipGlow.position.set(x, y);
     this.tipFlare.position.set(x, y);
@@ -778,12 +800,12 @@ export class CrashScene extends GameScene {
     this.cents = 100;
     this.flightT = 0;
     this.curve.clear();
-    this.multText.text = '1.00×';
+    this.setMult('1.00×');
     this.multText.style.fill = PALETTE.text.strong;
     this.statusText.text = cs('multiplier').toUpperCase();
     this.falcon.visible = true;
     this.falcon.alpha = 1;
-    this.falcon.scale.set(0.6);
+    this.falcon.scale.set(this.chipK);
     this.falconBody.rotation = 0;
     this.sparkAcc = 0;
     for (const c of this.sparks.removeChildren()) {
@@ -792,7 +814,8 @@ export class CrashScene extends GameScene {
     }
     this.tipGlow.alpha = 0;
     this.tipFlare.alpha = 0;
-    this.placeTip(PLOT.x0, PLOT.y0, 0);
+    this.tint = PALETTE.gold.core;
+    this.placeTip(this.stage.plot.x0, this.stage.plot.y0, 0);
   }
 
   /** La fiche va in pezzi: schegge d'oro con gravita'. */
@@ -831,9 +854,17 @@ export class CrashScene extends GameScene {
 
   protected tutorialGame(): TutorialStep[] {
     return [
-      { title: cs('tutFlightT'), text: cs('tutFlightX'), target: this.designTarget(PANEL.x, PANEL.y, PANEL.w, PANEL.h) },
+      { title: cs('tutFlightT'), text: cs('tutFlightX'), target: this.pixiTarget(() => this.panel) },
       { title: cs('tutAutoT'), text: cs('tutAutoX'), target: '.go-hud__extra' },
-      { title: cs('tutHistT'), text: cs('tutHistX'), target: this.designTarget(PANEL.x, PANEL.y + PANEL.h + 24, PANEL.w, 100) },
+      {
+        title: cs('tutHistT'),
+        text: cs('tutHistX'),
+        target: () => {
+          const { panel, history } = this.stage;
+          const top = Math.min(history.labelY, history.y) - 34;
+          return this.designTarget(panel.x + panel.w * 0.4, top, panel.w * 0.58, history.y + 34 - top)();
+        },
+      },
     ];
   }
 

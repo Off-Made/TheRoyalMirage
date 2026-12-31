@@ -3,12 +3,8 @@
  *
  * La macchina e' un "cabinet" di lusso visto di fronte:
  *
- *   ┌──────────── cornice in lacca nera e oro ────────────┐
- *   │  ┌───────── tabella pagamenti (vetro scuro) ──────┐ │
- *   │  └────────────────────────────────────────────────┘ │
- *   │ MONETE   [carta] [carta] [carta] [carta] [carta]  PUNTATA
- *   │           velluto ametista con trama a stelle       │
- *   └─────────────────────────────────────────────────────┘
+ * tabella dei premi a sinistra, cinque carte a destra sul velluto zaffiro.
+ * Le misure le decide `stage.ts`.
  *
  * Tutte le parti statiche si cuociono una volta; le luci della tabella
  * (colonna attiva, riga vincente) sono sprite a parte che la scena accende
@@ -20,25 +16,18 @@ import { bake } from '@/art/textureCache';
 import { PALETTE, css, rgba } from '@/art/palette';
 import { goldFill, roundRectPath, setGlow, clearGlow, starPath } from '@/art/materials';
 import { FONT_STACK } from '@/core/fonts';
+import { CARD_W } from '@/games/cards/art';
+import type { VideoPokerStage } from './stage';
+import { ROWS } from './stage';
 import { FELT_TURQUOISE, velvet, feltStar, cardSlot, embossedText } from '@/games/cards/table';
 
-// ─────────────────────────────────────────────── GEOMETRIA (px di design)
-
-export const CAB = { x: 120, y: 104, w: 1680, h: 818 };
-/**
- * Tabella premi: nomi a sinistra, UNA colonna di premi (multipli della
- * puntata) stretta sulla destra. La colonna e' larga come una delle cinque
- * di una volta: allargata a tutto il vetro diventava un muro rosso.
- */
-export const PAY_COL_W = 260;
-export const PAY = { x: 300, y: 122, w: 1320, h: 314, rowH: 32, pad: 13, nameW: 1320 - PAY_COL_W };
-export const CARD_WIDTH = 220;
-export const CARD_Y = 628;
-export const CARD_XS = [460, 710, 960, 1210, 1460];
+/** Chiave e densita' dei disegni: al telefono decide la scena, sul computer basta una volta e mezza. */
+const key = (name: string, st: VideoPokerStage) => `vp/${name}/${st.kind}/${st.w}`;
+const density = (st: VideoPokerStage) => (st.kind === 'desk' ? { res: 1.5 } : {});
 
 /** Cornice della macchina con velluto e segnaposto delle carte. */
-export function cabinetTexture(): Texture {
-  return bake('vp/cabinet', CAB.w, CAB.h, (ctx, w, h) => {
+export function cabinetTexture(st: VideoPokerStage): Texture {
+  return bake(key('cabinet', st), st.w, st.h, (ctx, w, h) => {
     // Corpo in lacca nera con filo d'oro: lo stesso cabinet delle slot.
     ctx.save();
     setGlow(ctx, PALETTE.plum.abyss, 30, 0.495);
@@ -66,7 +55,7 @@ export function cabinetTexture(): Texture {
     const iw = w - 60;
     const ih = h - 60;
     roundRectPath(ctx, ix, iy, iw, ih, 22);
-    velvet(ctx, w, h, FELT_TURQUOISE, w / 2, h * 0.68, w * 0.62);
+    velvet(ctx, w, h, FELT_TURQUOISE, w * 0.62, h * 0.6, w * 0.6);
     // Trama di losanghe appena accennata nel pelo del velluto.
     ctx.save();
     roundRectPath(ctx, ix, iy, iw, ih, 22);
@@ -80,123 +69,76 @@ export function cabinetTexture(): Texture {
         ctx.stroke();
       }
     }
-    // Vignetta interna: il velluto sprofonda sotto la cornice.
-    const v = ctx.createRadialGradient(w / 2, h * 0.6, h * 0.25, w / 2, h * 0.6, w * 0.6);
-    v.addColorStop(0, rgba(PALETTE.plum.abyss, 0));
-    v.addColorStop(1, rgba(PALETTE.plum.abyss, 0.33));
-    ctx.fillStyle = v;
-    ctx.fillRect(0, 0, w, h);
     ctx.restore();
     roundRectPath(ctx, ix, iy, iw, ih, 22);
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = goldFill(ctx, ix, iy, iw, ih, { lightAngle: -Math.PI / 2 });
     ctx.stroke();
 
-    // Stelle d'angolo sulla cornice.
-    for (const [x, y] of [[44, 44], [w - 44, 44], [44, h - 44], [w - 44, h - 44]] as const) feltStar(ctx, x, y, 12);
-
-    // Segnaposto delle carte, in coordinate del cabinet.
-    for (const cx of CARD_XS) cardSlot(ctx, cx - CAB.x, CARD_Y - CAB.y, CARD_WIDTH / 200, 0.35);
-
-    // Filetto ornamentale sotto le carte.
-    const ly = CARD_Y - CAB.y + 206;
-    const lg = ctx.createLinearGradient(w * 0.2, 0, w * 0.8, 0);
-    lg.addColorStop(0, rgba(PALETTE.gold.core, 0));
-    lg.addColorStop(0.5, rgba(PALETTE.gold.light, 0.6));
-    lg.addColorStop(1, rgba(PALETTE.gold.core, 0));
-    ctx.fillStyle = lg;
-    ctx.fillRect(w * 0.2, ly, w * 0.6, 1.5);
-    feltStar(ctx, w / 2, ly + 1, 7);
-
-    embossedText(ctx, 'JACKS OR BETTER', 150, h - 70, 18, { alpha: 0.75, spacing: 0.14 });
-    embossedText(ctx, '9 / 6', w - 150, h - 70, 22, { alpha: 0.75 });
-  });
+    // Stelle d'angolo, dalla parte delle carte.
+    for (const y of [46, h - 46]) feltStar(ctx, w - 46, y, 12);
+    for (const x of st.card.xs) {
+      ctx.save();
+      ctx.translate(x, st.card.y);
+      ctx.scale(1.7, 1.7);
+      cardSlot(ctx, 0, 0, st.card.w / CARD_W / 1.7, 0.35);
+      ctx.restore();
+    }
+    if (st.kind !== 'low') embossedText(ctx, 'JACKS OR BETTER', st.pay.x + st.pay.w + 184, h - 78, 27, { alpha: 0.85, spacing: 0.12 });
+  }, density(st));
 }
 
-/** Vetro scuro della tabella pagamenti, con righe e colonne incise. */
-export function paytableTexture(rows: number): Texture {
-  return bake('vp/paytable', PAY.w, PAY.h, (ctx, w, h) => {
+/** Vetro scuro della tabella dei premi, con righe alternate e colonna rubino. */
+export function paytableTexture(st: VideoPokerStage): Texture {
+  const { pay } = st;
+  return bake(key('pay', st), pay.w, pay.h, (ctx, w, h) => {
+    const box = () => roundRectPath(ctx, 2, 2, w - 4, h - 4, 16);
     ctx.save();
     setGlow(ctx, PALETTE.plum.abyss, 18, 0.44);
-    roundRectPath(ctx, 4, 4, w - 8, h - 8, 16);
+    box();
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, css(PALETTE.plum.lifted));
     g.addColorStop(1, css(PALETTE.plum.abyss));
     ctx.fillStyle = g;
     ctx.fill();
     clearGlow(ctx);
-    ctx.restore();
-    // Riflesso del vetro.
-    ctx.save();
-    roundRectPath(ctx, 4, 4, w - 8, h - 8, 16);
+    box();
     ctx.clip();
-    const gl = ctx.createLinearGradient(0, 0, 0, h * 0.5);
-    gl.addColorStop(0, rgba(PALETTE.gold.hot, 0.08));
-    gl.addColorStop(1, rgba(PALETTE.gold.hot, 0));
-    ctx.fillStyle = gl;
-    ctx.fillRect(0, 0, w, h * 0.5);
-    // Righe alternate.
-    for (let i = 0; i < rows; i++) {
-      if (i % 2 === 1) {
-        ctx.fillStyle = rgba(PALETTE.gold.light, 0.05);
-        ctx.fillRect(0, PAY.pad + i * PAY.rowH, w, PAY.rowH);
-      }
-    }
-    // Separatore fra nomi e premi.
-    ctx.strokeStyle = rgba(PALETTE.gold.deep, 0.5);
-    ctx.lineWidth = 1;
-    const x = PAY.nameW + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(x, 10);
-    ctx.lineTo(x, h - 10);
-    ctx.stroke();
+    ctx.fillStyle = rgba(PALETTE.gold.light, 0.06);
+    for (let i = 1; i < ROWS; i += 2) ctx.fillRect(0, 10 + i * pay.rowH, w, pay.rowH);
     ctx.restore();
-    roundRectPath(ctx, 4, 4, w - 8, h - 8, 16);
+    // Colonna dei premi: rubino acceso, come le macchine vere.
+    roundRectPath(ctx, w - pay.colW - 8, 8, pay.colW, h - 16, 8);
+    const ruby = ctx.createLinearGradient(0, 0, 0, h);
+    ruby.addColorStop(0, css(PALETTE.red.light));
+    ruby.addColorStop(0.5, css(PALETTE.red.core));
+    ruby.addColorStop(1, css(PALETTE.red.deep));
+    ctx.fillStyle = ruby;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = goldFill(ctx, w - pay.colW, 0, pay.colW, h, { lightAngle: 0 });
+    ctx.stroke();
+    box();
     ctx.lineWidth = 3;
     ctx.strokeStyle = goldFill(ctx, 0, 0, w, h, { lightAngle: -Math.PI / 2, polish: 1 });
     ctx.stroke();
-    roundRectPath(ctx, 10, 10, w - 20, h - 20, 11);
-    ctx.lineWidth = 0.8;
-    ctx.strokeStyle = rgba(PALETTE.gold.light, 0.35);
-    ctx.stroke();
-  });
-}
-
-/** Colonna dei premi: rubino profondo, come le macchine vere. */
-export function columnHighlightTexture(): Texture {
-  const h = PAY.h - 18;
-  return bake('vp/col-hl', PAY_COL_W, h, (ctx, w) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    // Colonna attiva in rubino ACCESO: e' l'unico blocco saturo sulla
-    // tabella chiara, e porta l'occhio dritto ai premi.
-    g.addColorStop(0, css(PALETTE.red.light));
-    g.addColorStop(0.5, css(PALETTE.red.core));
-    g.addColorStop(1, css(PALETTE.red.deep));
-    roundRectPath(ctx, 1, 1, w - 2, h - 2, 6);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = goldFill(ctx, 0, 0, w, h, { lightAngle: 0 });
-    ctx.stroke();
-  });
+  }, density(st));
 }
 
 /** Riga accesa (combinazione in mano / vincente): barra d'oro traslucida. */
-export function rowHighlightTexture(): Texture {
-  const w = PAY.w - 20;
-  const h = PAY.rowH;
-  return bake('vp/row-hl', w, h, (ctx) => {
+export function rowHighlightTexture(st: VideoPokerStage): Texture {
+  return bake(key('row', st), st.pay.w - 16, Math.ceil(st.pay.rowH), (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, rgba(PALETTE.gold.core, 0.1));
-    g.addColorStop(0.5, rgba(PALETTE.gold.light, 0.36));
-    g.addColorStop(1, rgba(PALETTE.gold.core, 0.1));
+    g.addColorStop(0, rgba(PALETTE.gold.core, 0.15));
+    g.addColorStop(0.5, rgba(PALETTE.gold.light, 0.42));
+    g.addColorStop(1, rgba(PALETTE.gold.core, 0.15));
     roundRectPath(ctx, 1, 2, w - 2, h - 4, 6);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = rgba(PALETTE.gold.hot, 0.9);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = rgba(PALETTE.gold.hot, 0.95);
     ctx.stroke();
-  });
+  }, density(st));
 }
 
 /** Cartiglio "TENUTA" sotto la carta. */
@@ -220,20 +162,5 @@ export function holdBadgeTexture(label: string): Texture {
     ctx.fillText(label, w / 2, h / 2 + 2);
     ctx.fillStyle = css(PALETTE.gold.shadow);
     ctx.fillText(label, w / 2, h / 2 + 1);
-  });
-}
-
-/** Piccolo pannello per i contatori laterali (monete, puntata). */
-export function meterTexture(): Texture {
-  return bake('vp/meter', 200, 150, (ctx, w, h) => {
-    roundRectPath(ctx, 4, 4, w - 8, h - 8, 14);
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, rgba(PALETTE.plum.abyss, 0.85));
-    g.addColorStop(1, rgba(PALETTE.plum.abyss, 0.94));
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = goldFill(ctx, 0, 0, w, h, { lightAngle: -Math.PI / 2 });
-    ctx.stroke();
   });
 }

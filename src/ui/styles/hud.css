@@ -886,7 +886,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.go-hud--msg-top.is-tight .go-hud__top-right .go-btn {
+.go-hud--msg-top.is-tight .go-hud__top-right .go-btn:has(.go-btn__icon) {
   min-width: calc(40 * var(--vp-u));
   padding: 0;
 }

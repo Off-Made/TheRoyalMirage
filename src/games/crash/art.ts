@@ -83,7 +83,7 @@ export function shardTexture(): Texture {
  * Lastra di vetro scuro con filo d'oro e un filo interno al neon. Il fondo
  * NON e' opaco: la Strip deve intravedersi dietro alla curva.
  */
-export function chartPanelTexture(w: number, h: number): Texture {
+export function chartPanelTexture(w: number, h: number, desk: boolean): Texture {
   return bake(`crash/panel-${w}x${h}`, w, h, (ctx) => {
     const r = 26;
     const inset = 8;
@@ -119,7 +119,7 @@ export function chartPanelTexture(w: number, h: number): Texture {
     ctx.strokeStyle = rgba(G.light, 0.4);
     ctx.stroke();
     clearGlow(ctx);
-  });
+  }, desk ? { res: 1.5 } : {});
 }
 
 /** Barra orizzontale sfumata per il conto alla rovescia. */

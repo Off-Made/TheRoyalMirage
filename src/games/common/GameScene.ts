@@ -40,6 +40,9 @@ import { sharpKeeper } from '@/games/slots/view/fit';
 
 export type SceneHudOptions = Omit<HudOptions, 'onExit' | 'title' | 'onInfo'>;
 
+/** Sul computer, l'unita' che al telefono e' un pixel dello schermo. */
+const DESK_UNIT = 2.77;
+
 export abstract class GameScene extends Scene {
   abstract readonly gameId: GameId;
 
@@ -281,9 +284,22 @@ export abstract class GameScene extends Scene {
     this.placeWorld(k, x, y);
   }
 
-  protected placeWorld(k: number, x: number, y: number): void {
+  /**
+   * Lo spazio per il tavolo fra i pulsanti in alto e la plancia, in px di
+   * design, con il messaggio messo in alto. `null` = HUD non ancora pronto.
+   */
+  protected tableArea(vp: Viewport): { x: number; y: number; w: number; h: number } | null {
+    if (!this.hud) return null;
+    const u = vp.compact ? 1 / vp.scale : DESK_UNIT;
+    const c = this.hud.messageOnTop(u, vp.compact);
+    const y = c.bottom + 6 * u;
+    return { x: c.barLeft, y, w: c.barRight - c.barLeft, h: this.hud.band().bottom - 6 * u - y };
+  }
+
+  /** `stretch`: quel poco (meno del 2%) che manca in larghezza per riempire giusto. */
+  protected placeWorld(k: number, x: number, y: number, stretch = 1): void {
     this.worldBase = { x, y };
-    this.world.scale.set(k);
+    this.world.scale.set(k * stretch, k);
     this.world.position.set(x, y);
   }
 

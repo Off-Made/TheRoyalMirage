@@ -130,7 +130,11 @@ export function chipBreakdown(amount: number, max = 12): number[] {
 export class ChipStack extends Container {
   private amount = 0;
 
-  constructor(private scaleK = 0.8) {
+  /** `maxRise`: quanto puo' salire al massimo la pila, prima di stringersi. */
+  constructor(
+    private scaleK = 0.8,
+    private readonly maxRise = Infinity
+  ) {
     super();
   }
 
@@ -147,18 +151,19 @@ export class ChipStack extends Container {
     }
     const chips = chipBreakdown(this.amount).reverse(); // le piu' piccole in cima
     chips.sort((a, b) => b - a);
+    const step = Math.min(5 * this.scaleK, this.maxRise / Math.max(1, chips.length - 1));
     chips.forEach((v, i) => {
       const s = new Sprite(chipTexture(v));
       s.anchor.set(0.5, 0.45);
       s.scale.set(this.scaleK);
-      s.y = -i * 5 * this.scaleK;
+      s.y = -i * step;
       // Piccolo disallineamento: una pila perfetta sembra un cilindro di plastica.
       s.x = Math.sin(i * 2.3 + v) * 1.6;
       this.addChild(s);
       if (animate && this.amount > prev && i === chips.length - 1) {
         s.y -= 40;
         s.alpha = 0;
-        gsap.to(s, { y: -i * 5 * this.scaleK, alpha: 1, duration: 0.22, ease: 'power2.out' });
+        gsap.to(s, { y: -i * step, alpha: 1, duration: 0.22, ease: 'power2.out' });
       }
     });
   }

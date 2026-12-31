@@ -2,10 +2,12 @@
  * THE ROYAL MIRAGE — Video poker "Jacks or Better 9/6"
  *
  *   world
- *   ├─ cabinet    cornice laccata e velluto ametista (art.ts, una texture)
- *   ├─ paytable   vetro scuro + colonna dei premi + riga accesa + cifre
- *   ├─ status     puntata della mano, combinazione in mano
+ *   ├─ cabinet    cornice laccata e velluto zaffiro (art.ts, una texture)
+ *   ├─ paytable   a sinistra: premi, colonna rubino, riga accesa
+ *   ├─ title      la combinazione che si ha in mano, in grande
  *   └─ cards      cinque carte fisse con il loro cartiglio TENUTA
+ *
+ * Le posizioni le decide `stage.ts`, per computer e telefono.
  *
  * ── Il giro ──
  *   Distribuisci → placeBet(puntata) → cinque carte girate in fila
@@ -22,44 +24,30 @@
  * per distrazione una coppia di Fanti.
  */
 
-import { Container, Sprite, Text } from 'pixi.js';
+import { Container, Sprite, type Text } from 'pixi.js';
 import { gsap } from 'gsap';
 import { GameScene, type SceneHudOptions } from '@/games/common/GameScene';
-import { makeText } from '@/games/common/text';
+import { makeText, textStyle } from '@/games/common/text';
+import { fitTable } from '@/games/common/fitTable';
+import { type Viewport } from '@/core/App';
 import { button } from '@/ui/dom/el';
-import { actions, settings, store, wallet } from '@/state/store';
+import { actions, settings, wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import { PALETTE } from '@/art/palette';
 import { defaultRng } from '@/games/slots/engine/rng';
 import { CardView } from '@/games/cards/CardView';
-import { warmCardTextures } from '@/games/cards/art';
+import { CARD_W, warmCardTextures } from '@/games/cards/art';
 import { isModalOpen } from '@/ui/dom/Modal';
 import { sfxBetConfirm, sfxCardDeal, sfxCardFlip, sfxChip, sfxLose } from '@/audio/synth';
 import { PAYS, PAY_ORDER, PokerHand, type HandRank } from './rules';
 import { bus } from '@/state/events';
 import { videoPokerEvents } from '@/games/common/gameEvents';
 import { VideoPokerMachine, type DrawResult } from './machine';
-import {
-  CAB,
-  CARD_WIDTH,
-  CARD_XS,
-  CARD_Y,
-  PAY,
-  PAY_COL_W,
-  cabinetTexture,
-  columnHighlightTexture,
-  holdBadgeTexture,
-  paytableTexture,
-  rowHighlightTexture,
-} from './art';
+import { cabinetTexture, holdBadgeTexture, paytableTexture, rowHighlightTexture } from './art';
+import { videoPokerStage, type VideoPokerStage } from './stage';
 import { vs } from './strings';
 import type { TutorialStep } from '@/ui/dom/Tutorial';
 import { rulesFootnote, rulesHero, rulesNote, rulesPage, rulesSection, rulesSteps, rulesTable } from '@/games/common/rulesLayout';
-
-/** Riga di stato fra tabella (fondo a 436) e carte (cima a 474): testo basso, niente sollevamenti. */
-const STATUS_Y = 455;
-const CARD_H = (CARD_WIDTH / 200) * 280;
-const HOLD_Y = CARD_Y + CARD_H / 2 + 30;
 
 type Phase = 'idle' | 'dealing' | 'hold' | 'drawing';
 
@@ -89,15 +77,22 @@ export class VideoPokerScene extends GameScene {
   private get discardMode(): boolean {
     return settings().vpTapMode === 'discard';
   }
-  private colHL!: Sprite;
+  private stage: VideoPokerStage = videoPokerStage(fitTable(1840, 826, false));
+  private cab!: Sprite;
+  private pay!: Sprite;
   private rowHL!: Sprite;
-  private stakeText!: Text;
+  /** Riga accesa, per rimetterla a posto quando cambia lo schermo. */
+  private litRow = -1;
+  private names: Text[] = [];
+  private prizes: Text[] = [];
+  /** La combinazione in mano, sopra le carte. */
   private handText!: Text;
+  /** Promemoria dei tasti 1-5, solo dal computer. */
+  private keysText!: Text;
 
   /** Tieni/Scarta dal tavolo: lo stesso dato della voce nelle Impostazioni. */
   private tapBtn: HTMLButtonElement | null = null;
   private readonly onKey = (e: KeyboardEvent) => this.handleKey(e);
-  private unsubBet: (() => void) | null = null;
 
   protected hudOptions(): SceneHudOptions {
     return {
@@ -108,73 +103,119 @@ export class VideoPokerScene extends GameScene {
   }
 
   protected build(): void {
-    const cab = new Sprite(cabinetTexture());
-    cab.position.set(CAB.x, CAB.y);
-
-    const pay = new Sprite(paytableTexture(PAY_ORDER.length));
-    pay.position.set(PAY.x, PAY.y);
-    this.colHL = new Sprite(columnHighlightTexture());
-    // Una sola colonna di premi (multipli della puntata), sempre accesa.
-    this.colHL.position.set(PAY.x + PAY.nameW, PAY.y + 9);
-    this.rowHL = new Sprite(rowHighlightTexture());
-    this.rowHL.x = PAY.x + 10;
+    this.cab = new Sprite();
+    this.pay = new Sprite();
+    this.rowHL = new Sprite();
     this.rowHL.visible = false;
-
     const cells = new Container();
-    PAY_ORDER.forEach((rank, i) => {
-      const y = PAY.y + PAY.pad + i * PAY.rowH + PAY.rowH / 2;
-      const name = makeText(vs(rank).toUpperCase(), 'label', 19, { fill: PALETTE.gold.light, letterSpacing: 2 });
+    for (const rank of PAY_ORDER) {
+      const name = makeText(vs(rank).toUpperCase(), 'label', 33, { fill: PALETTE.gold.light, letterSpacing: 1.5 });
       name.anchor.set(0, 0.5);
-      name.position.set(PAY.x + 34, y);
-      const v = makeText(`${PAYS[rank]}×`, 'value', 21, { fill: PALETTE.text.strong });
-      v.position.set(PAY.x + PAY.nameW + PAY_COL_W / 2, y);
-      cells.addChild(name, v);
-    });
-
-    this.stakeText = makeText('', 'label', 19, { fill: PALETTE.text.strong });
-    this.stakeText.anchor.set(1, 0.5);
-    this.stakeText.position.set(CARD_XS[4]! + CARD_WIDTH / 2, STATUS_Y);
-    this.handText = makeText('', 'gold', 23);
-    this.handText.position.set(960, STATUS_Y);
+      const prize = makeText(`${PAYS[rank]}×`, 'value', 37, { fill: PALETTE.text.strong });
+      this.names.push(name);
+      this.prizes.push(prize);
+      cells.addChild(name, prize);
+    }
+    this.handText = makeText('', 'gold', 58);
+    this.keysText = makeText(vs('keys'), 'small', 24);
+    this.keysText.anchor.set(1, 0.5);
 
     const cardLayer = new Container();
-    CARD_XS.forEach((x, i) => {
-      const v = new CardView(null, { width: CARD_WIDTH });
-      v.position.set(x, CARD_Y);
+    const badge = (label: string) => {
+      const b = new Sprite(holdBadgeTexture(label));
+      b.anchor.set(0.5);
+      b.visible = false;
+      // Il tocco e' della carta: il cartiglio le sta un po' sopra.
+      b.eventMode = 'none';
+      return b;
+    };
+    for (let i = 0; i < 5; i++) {
+      const v = new CardView(null, { width: this.stage.card.w });
       v.eventMode = 'static';
       v.cursor = 'pointer';
       v.on('pointertap', () => this.toggleHold(i));
       this.cards.push(v);
-      const h = new Sprite(holdBadgeTexture(vs('held')));
-      h.anchor.set(0.5);
-      h.position.set(x, HOLD_Y);
-      h.visible = false;
-      this.holds.push(h);
-      const d = new Sprite(holdBadgeTexture(vs('discard')));
-      d.anchor.set(0.5);
-      d.position.set(x, HOLD_Y);
-      d.visible = false;
-      this.discards.push(d);
-      cardLayer.addChild(v, h, d);
-    });
+      this.holds.push(badge(vs('held')));
+      this.discards.push(badge(vs('discard')));
+      cardLayer.addChild(v, this.holds[i]!, this.discards[i]!);
+    }
 
-    this.world.addChild(cab, pay, this.colHL, this.rowHL, cells, this.stakeText, this.handText, cardLayer);
-    this.refreshMeters();
+    this.world.addChild(this.cab, this.pay, this.rowHL, cells, this.handText, this.keysText, cardLayer);
+    this.arrange();
+  }
+
+  // ═══════════════════════════════════════════════ DISPOSIZIONE
+
+  protected override fitWorld(vp: Viewport): void {
+    const a = this.tableArea(vp);
+    if (!a) return;
+    const f = fitTable(a.w, a.h, vp.compact);
+    this.placeWorld(f.k, a.x + f.dx, a.y + f.dy, f.stretch);
+    if (f.kind === this.stage.kind && f.w === this.stage.w) return;
+    this.stage = videoPokerStage(f);
+    this.arrange();
+  }
+
+  private arrange(): void {
+    const st = this.stage;
+    const { pay } = st;
+    this.cab.texture = cabinetTexture(st);
+    this.pay.texture = paytableTexture(st);
+    this.pay.position.set(pay.x, pay.y);
+    this.rowHL.texture = rowHighlightTexture(st);
+    this.rowHL.position.set(pay.x + 8, this.rowY(Math.max(0, this.litRow)));
+    this.names.forEach((t, i) => {
+      t.style.fontSize = pay.name;
+      t.position.set(pay.x + 26, this.rowY(i) + pay.rowH / 2);
+    });
+    this.prizes.forEach((t, i) => {
+      t.style.fontSize = pay.prize;
+      t.position.set(pay.x + pay.w - pay.colW / 2 - 8, this.rowY(i) + pay.rowH / 2);
+    });
+    this.keysText.visible = st.kind === 'desk';
+    this.keysText.position.set(st.w - 80, st.h - 78);
+    this.handText.visible = !!st.title;
+    if (st.title) {
+      this.handText.style = textStyle('gold', st.title.size);
+      this.handText.position.set(st.title.x, st.title.y);
+    }
+    this.cards.forEach((c, i) => {
+      gsap.killTweensOf(c, 'x,y');
+      c.scale.set(st.card.w / CARD_W);
+      c.position.set(st.card.xs[i]!, this.cardY(i));
+      for (const b of [this.holds[i]!, this.discards[i]!]) {
+        b.position.set(st.card.xs[i]!, st.badgeY);
+        b.scale.set(st.badgeW / 168);
+      }
+    });
+  }
+
+  private rowY(i: number): number {
+    return this.stage.pay.y + 10 + i * this.stage.pay.rowH;
+  }
+
+  /** Durante la scelta: una carta tenuta si alza, una da cambiare si abbassa. */
+  private cardY(i: number): number {
+    const { card, lift } = this.stage;
+    if (this.phase !== 'hold') return card.y;
+    const held = this.machine.held[i]!;
+    if (this.discardMode) return held ? card.y : card.y + Math.max(8, lift);
+    return held ? card.y - lift : card.y;
   }
 
   /** Cuoce il mazzo a tavolo fermo. Vedi `BlackjackScene.tick`. */
   protected tick(): void {
     if (!this.roundActive) warmCardTextures(2);
+    this.watchSharpness(this.phase === 'dealing' || this.phase === 'drawing', this.phase === 'idle');
   }
 
   async enter(): Promise<void> {
+    this.sharpArt(1.1);
     await super.enter();
     this.tapBtn = button('', { variant: 'secondary', size: 'sm', onClick: () => this.toggleTapMode() });
     this.tapBtn.classList.add('go-hud__toggle');
     this.hud.topExtra.append(this.tapBtn);
     window.addEventListener('keydown', this.onKey);
-    // La puntata si cambia dall'HUD: quella a schermo la segue.
-    this.unsubBet = store.subscribe(() => this.refreshMeters());
     this.refreshControls();
     this.hud.message(vs('hintIdle'));
   }
@@ -196,11 +237,6 @@ export class VideoPokerScene extends GameScene {
   /** Puntata dell'HUD: la mano in corso usa quella fissata alla distribuzione. */
   private get denom(): number {
     return wallet().bet;
-  }
-
-  private refreshMeters(): void {
-    if (this.disposed || !this.stakeText) return;
-    this.stakeText.text = `${vs('total').toUpperCase()} ${formatMoney(this.machine.stake(this.denom))}`;
   }
 
   /**
@@ -230,13 +266,14 @@ export class VideoPokerScene extends GameScene {
   private highlightRow(rank: HandRank | null, strong: boolean): void {
     gsap.killTweensOf(this.rowHL);
     const i = rank ? PAY_ORDER.indexOf(rank as (typeof PAY_ORDER)[number]) : -1;
+    this.litRow = i;
     if (i < 0) {
       this.rowHL.visible = false;
       return;
     }
     this.rowHL.visible = true;
-    this.rowHL.y = PAY.y + PAY.pad + i * PAY.rowH;
-    this.rowHL.alpha = strong ? 1 : 0.45;
+    this.rowHL.y = this.rowY(i);
+    this.rowHL.alpha = strong ? 1 : 0.7;
     if (strong && !settings().reducedMotion) gsap.to(this.rowHL, { alpha: 0.55, duration: 0.45, yoyo: true, repeat: 7, ease: 'sine.inOut' });
   }
 
@@ -277,13 +314,14 @@ export class VideoPokerScene extends GameScene {
       this.discards[i]!.visible = !held;
       card.setGlow(false, false);
       card.alpha = held ? 1 : 0.5;
-      card.y = held ? CARD_Y : CARD_Y + 18;
     } else {
       this.discards[i]!.visible = false;
       this.holds[i]!.visible = held;
       card.alpha = 1;
       card.setGlow(held, !settings().reducedMotion);
     }
+    gsap.killTweensOf(card, 'y');
+    gsap.to(card, { y: this.cardY(i), duration: 0.12 * this.speed });
   }
 
   // ═══════════════════════════════════════════════ LA MANO
@@ -306,7 +344,6 @@ export class VideoPokerScene extends GameScene {
     this.handText.text = '';
     this.highlightRow(null, false);
     this.refreshControls();
-    this.refreshMeters();
 
     // Giu' le carte della mano precedente, tutte insieme.
     await Promise.all(
@@ -316,7 +353,7 @@ export class VideoPokerScene extends GameScene {
         c.alpha = 1;
         c.setGlow(false, false);
         gsap.killTweensOf(c);
-        c.y = CARD_Y;
+        c.y = this.stage.card.y;
         return c.flip(false, 0.24 * this.speed);
       })
     );
@@ -336,7 +373,7 @@ export class VideoPokerScene extends GameScene {
     }
     const pre = this.machine.preview();
     if (pre && pre.rank !== 'nothing') {
-      this.handText.text = vs(pre.rank);
+      this.handText.text = vs(pre.rank).toUpperCase();
       this.highlightRow(pre.rank, false);
     }
     this.hud.message(vs(this.discardMode ? 'hintDiscard' : 'hint'));
@@ -387,21 +424,20 @@ export class VideoPokerScene extends GameScene {
     this.hud.setWin(win);
     for (const h of this.holds) h.visible = false;
     for (const d of this.discards) d.visible = false;
-    this.cards.forEach((c) => {
-      c.alpha = 1;
-      c.y = CARD_Y;
-    });
     this.cards.forEach((c, i) => {
       gsap.killTweensOf(c);
-      c.y = CARD_Y;
+      c.alpha = 1;
+      c.y = this.stage.card.y;
       c.setGlow(evaluation.cards.includes(i), !settings().reducedMotion);
     });
     if (win > 0) {
-      this.handText.text = evaluation.rank === 'royalFlush' ? vs('royalTitle') : vs(evaluation.rank);
+      this.handText.text = evaluation.rank === 'royalFlush' ? vs('royalTitle') : vs(evaluation.rank).toUpperCase();
       this.highlightRow(evaluation.rank, true);
       this.hud.message(vs('youWin', { hand: vs(evaluation.rank), amount: formatMoney(win) }), 'win');
+      const at = this.fx.toLocal({ x: this.stage.card.xs[2]!, y: this.stage.winY }, this.world);
       void this.presenter.present(win, stake, {
-        y: 470,
+        x: at.x,
+        y: at.y,
         title: evaluation.rank === 'royalFlush' ? vs('royalTitle') : undefined,
         forceBig: evaluation.rank === 'royalFlush',
       });
@@ -428,11 +464,14 @@ export class VideoPokerScene extends GameScene {
 
   protected tutorialGame(): TutorialStep[] {
     return [
-      { title: vs('tutPayT'), text: vs('tutPayX'), target: this.designTarget(PAY.x, PAY.y, PAY.w, PAY.h) },
+      { title: vs('tutPayT'), text: vs('tutPayX'), target: this.pixiTarget(() => this.pay) },
       {
         title: vs('tutCardsT'),
         text: vs(this.discardMode ? 'tutCardsDiscard' : 'tutCardsHold'),
-        target: this.designTarget(CARD_XS[0]! - CARD_WIDTH / 2, CARD_Y - CARD_H / 2, CARD_XS[4]! - CARD_XS[0]! + CARD_WIDTH, CARD_H + 70),
+        target: () => {
+          const { card } = this.stage;
+          return this.designTarget(card.xs[0]! - card.w / 2, card.y - card.h / 2, card.xs[4]! - card.xs[0]! + card.w, card.h + 40)();
+        },
       },
       { title: vs('tutCoinsT'), text: vs('tutCoinsX'), target: '.go-hud__meter--bet' },
     ];
@@ -460,8 +499,6 @@ export class VideoPokerScene extends GameScene {
   dispose(): void {
     this.token++;
     window.removeEventListener('keydown', this.onKey);
-    this.unsubBet?.();
-    this.unsubBet = null;
     gsap.killTweensOf(this.rowHL);
     super.dispose();
   }
