@@ -348,7 +348,6 @@ RTP copre in automatico ogni macchina registrata in `machines/index.ts`.
 - `node tools/qa-games.mjs [gioco...]` — collaudo contabile degli 8 giochi nel browser vero:
   saldo = iniziale - giocato + vincita + premi, poi uscita e RIENTRO (le fughe di stato si
   vedono alla seconda partita, non alla prima). Attende eventi e fasi, non secondi.
-- `node tools/music-check.mjs` — renderizza offline ogni atmosfera e misura picco/RMS (esce 1 se clippa).
 - `node tools/audio-live.mjs` — audio nel gioco vero: sblocco, mood per scena, silenzio.
 
 ## Numeri verificati

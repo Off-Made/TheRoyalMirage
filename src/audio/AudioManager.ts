@@ -4,15 +4,14 @@
  * Collega la sintesi (`synth.ts`) allo store delle impostazioni, decide
  * quale atmosfera musicale suona e lega i suoni d'interfaccia al DOM.
  *
- * La musica vera e propria vive in `audio/music/`: uno scheduler con
- * look-ahead (`engine.ts`), voci costruite come strumenti (`instruments.ts`)
- * e una partitura composta per atmosfera (`score.ts`). Qui si sceglie solo
+ * La musica vera e propria vive in `audio/music/`: i brani (`tracks.ts`) e
+ * chi li scarica, li ripete e li sfuma (`engine.ts`). Qui si sceglie solo
  * COSA suona; il come non e' affare di questo modulo.
  */
 
 import { initAudio, resumeAudio, setBusVolume, audioReady, sfxClick, sfxHover } from './synth';
 import { music } from './music/engine';
-import { SCORES } from './music/score';
+import { TRACKS } from './music/tracks';
 import { store, settings } from '@/state/store';
 import { bus } from '@/state/events';
 
@@ -97,7 +96,7 @@ class AudioManagerImpl {
   }
 
   /**
-   * Cambia atmosfera con una dissolvenza incrociata di 2,6 s.
+   * Cambia atmosfera: il brano nuovo entra mentre quello di prima sfuma.
    *
    * Prima del primo gesto dell'utente registra soltanto il mood: il
    * contesto audio non esiste ancora, e `unlock()` lo fara' partire.
@@ -106,7 +105,7 @@ class AudioManagerImpl {
     if (this.mood === mood) return;
     this.mood = mood;
     if (!this.started) return;
-    music.play(mood === 'silence' ? null : SCORES[mood]);
+    void music.play(mood === 'silence' ? null : TRACKS[mood]);
   }
 
   get currentMood(): Mood {

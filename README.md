@@ -109,7 +109,8 @@ di chi gioca (`localStorage`): non c'è un server né un account.
 - **PixiJS** (WebGPU o WebGL2) disegna i tavoli, i rulli e lo sfondo animato in un `<canvas>`.
 - **HTML e CSS** sopra il canvas per home, sala, barre di gioco, finestre e messaggi.
 - **GSAP** per le animazioni, **Zustand** per lo stato (saldo, rango, impostazioni).
-- **Musica ed effetti** sono sintetizzati in tempo reale con la Web Audio API.
+- **Effetti sonori** sintetizzati in tempo reale con la Web Audio API; **musica** originale
+  in cinque brani registrati (`src/audio/music/tracks/`), scaricati solo quando servono.
 
 ### Organizzazione del codice
 

@@ -1,8 +1,8 @@
 /**
  * THE ROYAL MIRAGE — Sintesi audio procedurale
  *
- * Stessa filosofia della grafica: nessun file audio esterno. Tutti gli effetti
- * sono generati con WebAudio al momento del bisogno.
+ * Nessun file per gli effetti: sono tutti generati con WebAudio al momento del
+ * bisogno. La musica invece e' registrata (`audio/music/`).
  *
  * ── Perche' non file .mp3 ──
  * 1. Zero download, zero licenze, zero latenza di caricamento
@@ -65,9 +65,7 @@ export async function resumeAudio(): Promise<void> {
  * Il contesto e il bus musicale, per il motore musicale di `audio/music/`.
  *
  * Gli effetti sonori sono "spara e dimentica" e `tone()`/`noise()` bastano;
- * la musica invece ha bisogno di costruire la PROPRIA catena persistente
- * (riverbero, eco, compressore, un gain per atmosfera) e di programmare note
- * su `ctx.currentTime` con precisione al campione. Nessun altro modulo deve
+ * la musica invece deve decodificare i brani e sfumarli uno nell'altro. Nessun altro modulo deve
  * usare questi due accessori: chi vuole un suono chiama `tone()`.
  */
 export function audioCtx(): AudioContext | null {
