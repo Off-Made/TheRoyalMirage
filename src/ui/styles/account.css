@@ -283,14 +283,12 @@
 @media (max-width: 560px) { .go-savecards { grid-template-columns: 1fr; } }
 /* Account (3.6a, bozza 07): valori tutti nella stessa colonna */
 .go-acc { gap: var(--sp-4); }
-.go-acc__id { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-md); border: 1px solid var(--border-gold); background: var(--grad-surface); box-shadow: var(--sheen-top); }
-.go-acc__avatar { width: 56px; height: 56px; font-size: var(--fs-xl); flex: none; }
-.go-acc__idtext { display: grid; gap: 2px; min-width: 0; }
-.go-acc__name { font: 800 var(--fs-2xl) var(--font-display); color: var(--text-strong); line-height: 1; }
-.go-acc__user { display: flex; gap: 5px; min-width: 0; font-size: var(--fs-xs); color: var(--text-soft); white-space: nowrap; }
-.go-acc__user > span { flex: none; }
-.go-acc__user > .go-acc__tier { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.go-acc__idtext { flex: 1; }
+/* Prima parte come quella del Profilo (`.go-profile__head`), un po' piu' raccolta. */
+.go-acc__head { padding: var(--sp-4) var(--sp-5); }
+.go-acc__avatar { width: 72px; height: 72px; font-size: 30px; flex: none; }
+.go-acc__head .go-profile__name--account { font-size: 30px; }
+.go-acc__head .go-profile__username { font-size: 14px; }
+.go-acc__head .go-profile__side > * { height: 42px; }
 .go-acc__rows { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; }
 /* Le righe condividono le colonne (subgrid): valori e pulsanti tutti allineati */
 .go-acc__row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-faint); }
@@ -313,23 +311,24 @@
 }
 /* Schermi bassi da computer: tutto nella finestra senza scorrere (D56) */
 @media (min-width: 561px) and (max-height: 800px) {
-  .go-acc { gap: var(--sp-3); }
-  .go-acc__id { padding: var(--sp-3) var(--sp-4); }
-  .go-acc__avatar { width: 48px; height: 48px; font-size: var(--fs-lg); }
-  .go-acc__name { font-size: var(--fs-xl); }
+  .go-acc { gap: var(--sp-2); }
+  .go-acc__head { padding: 10px var(--sp-4); }
   .go-acc__row { padding: 7px 0; }
   .go-acc__section { margin: 0; }
   .go-acc__danger { padding: var(--sp-3) var(--sp-4); }
 }
-/* Telefono (verticale e orizzontale): riquadro del nome più basso (Mirko, 20/12) */
-@media (max-width: 560px), (max-height: 500px) {
-  .go-acc__id { gap: var(--sp-3); padding: 8px 12px; }
-  .go-acc__avatar { width: 38px; height: 38px; font-size: var(--fs-md); }
-  .go-acc__name { font-size: var(--fs-lg); }
-  .go-acc__user { font-size: 11px; gap: 4px; }
+/* Portatili piccoli: foto e righe un filo piu' strette, cosi' non si scorre (D56) */
+@media (min-width: 561px) and (max-height: 700px) {
+  .go-acc { gap: 6px; }
+  .go-acc__head { padding: 7px var(--sp-4); }
+  .go-acc__head .go-acc__avatar { width: 62px; height: 62px; }
+  .go-acc__row { padding: 4px 0; }
+  .go-acc__danger { padding: 9px var(--sp-4); }
 }
 @media (max-height: 500px) {
   .go-acc { gap: var(--sp-2); }
+  .go-acc__head { padding: 12px 16px; }
+  .go-acc__head .go-profile__identity--account { flex-direction: row; align-items: center; }
   .go-acc__row { padding: 5px 0; }
   .go-acc__section { margin: 0; font-size: var(--fs-sm); }
   .go-acc__danger { padding: 8px 12px; }

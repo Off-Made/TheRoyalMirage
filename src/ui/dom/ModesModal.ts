@@ -16,11 +16,15 @@ import type { TranslationKey } from '@/i18n';
 import { PALETTE, css, rgbTriple } from '@/art/palette';
 import { iconUrl, type IconName } from '@/art/images';
 
-/** Glifo e accento cromatico per modalità. */
-const MODE_STYLE: Record<ModeId, { icon: IconName; accent: number }> = {
-  career: { icon: 'crown', accent: PALETTE.gold.core },
-  freeplay: { icon: 'party-popper', accent: PALETTE.win.core },
-  highroller: { icon: 'gem-stone', accent: PALETTE.neon.pink },
+/**
+ * Glifo e accento cromatico per modalità. `lift`: di quanto alzare l'icona, in
+ * percento: corona e diamante stanno più in basso del centro della loro
+ * immagine, e il nome accanto sembrava storto (Mirko).
+ */
+const MODE_STYLE: Record<ModeId, { icon: IconName; accent: number; lift: number }> = {
+  career: { icon: 'crown', accent: PALETTE.gold.core, lift: 7.8 },
+  freeplay: { icon: 'party-popper', accent: PALETTE.win.core, lift: 0 },
+  highroller: { icon: 'gem-stone', accent: PALETTE.neon.pink, lift: 9.6 },
 };
 
 export function openModes(onChosen: () => void, onClose?: () => void): void {
@@ -44,7 +48,7 @@ export function openModes(onChosen: () => void, onClose?: () => void): void {
 
     const card = div(
       `go-mode${active ? ' is-active' : ''}`,
-      el('img', { class: 'go-mode__glyph', attrs: { src: iconUrl(style.icon), alt: '', 'aria-hidden': true, width: 64, height: 64 } }),
+      el('img', { class: 'go-mode__glyph', attrs: { src: iconUrl(style.icon), alt: '', 'aria-hidden': true, width: 64, height: 64 }, style: { transform: `translateY(-${style.lift}%)` } }),
       el('h3', { class: 'go-mode__name', i18n: m.nameKey }),
       el('p', { class: 'go-mode__desc', i18n: m.descKey }),
       div(

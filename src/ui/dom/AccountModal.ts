@@ -27,6 +27,8 @@ import { guidelinesGuard, type ReportData, type ReportResult } from './Guideline
 import { paintAvatar, type AvatarView } from '../accountEntry';
 import { AVATAR_ICONS, parseAvatar, type AvatarIcon } from '@/cloud/avatar';
 import { iconUrl, type IconName } from '@/art/images';
+import { css } from '@/art/palette';
+import { VIP_TIERS } from '@/state/progression';
 import { maskEmail, passwordChecks, passwordOk, usernameFormatOk } from '@/cloud/registerRules';
 import type { UsernameStatus } from '@/cloud/register';
 
@@ -104,6 +106,14 @@ export function openAccount(h: AccountHandlers): void {
   });
 }
 
+/** Il rango con il suo colore, come nel Profilo. */
+function tierBadge(a: AccountInfo): HTMLElement {
+  const badge = el('span', { class: 'go-profile__rank', text: t(a.tierKey) });
+  const color = VIP_TIERS.find((x) => x.key === a.tierKey)?.color;
+  if (color !== undefined) badge.style.color = badge.style.borderColor = css(color);
+  return badge;
+}
+
 function render(body: HTMLElement, a: AccountInfo, h: AccountHandlers): void {
   const changeBtn = (next: number | null, onClick: () => void) => {
     const ok = canChange(next);
@@ -136,22 +146,21 @@ function render(body: HTMLElement, a: AccountInfo, h: AccountHandlers): void {
   exitAll.addEventListener('click', () => void doLeave(true));
 
   body.replaceChildren(
+    // Come la prima parte del Profilo: prima era tutto troppo piccolo (Mirko, 31/12).
     div(
-      'go-acc__id',
-      avatarButton(a, h),
+      'go-profile__head go-acc__head',
       div(
-        'go-acc__idtext',
-        el('span', { class: 'go-acc__name', text: a.displayName }),
-        // Una riga sola: se non ci sta si accorcia il nome del livello (Mirko, 20/12).
-        el(
-          'span',
-          { class: 'go-acc__user' },
-          el('span', { text: `@${a.username}` }),
-          el('span', { class: 'go-acc__sep', text: '·' }),
-          el('span', { class: 'go-acc__tier', text: t(a.tierKey) }),
-          el('span', { class: 'go-acc__sep', text: '·' }),
-          el('span', { text: t('account.since', { date: fullDay(a.createdAt) }) })
-        )
+        'go-profile__identity go-profile__identity--account',
+        div(
+          'go-profile__who',
+          avatarButton(a, h),
+          div(
+            'go-profile__who-text',
+            el('span', { class: 'go-profile__name--account', text: a.displayName }),
+            el('span', { class: 'go-profile__username', text: `@${a.username} · ${t('account.since', { date: fullDay(a.createdAt) })}` })
+          )
+        ),
+        div('go-profile__side', tierBadge(a))
       )
     ),
     div(

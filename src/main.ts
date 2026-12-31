@@ -29,6 +29,7 @@ import './ui/styles/hud.css';
 import './ui/styles/roulette.css';
 import './ui/styles/rules.css';
 import './ui/styles/account.css';
+import './ui/styles/landscape.css';
 import { installAccountGate } from './ui/accountGate';
 import { installTabGuard, tabGuardReady } from './ui/tabGuard';
 import { pauseSaving } from './state/save';

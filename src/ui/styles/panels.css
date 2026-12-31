@@ -221,9 +221,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-4);
 }
+/* Icona accanto al nome: da sola lasciava tutto vuoto alla sua destra (Mirko). */
 .go-mode {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   gap: var(--sp-3);
   padding: var(--sp-5);
   border-radius: var(--r-md);
@@ -241,12 +243,17 @@
   border-color: rgba(var(--mode-accent-rgb), 0.9);
   box-shadow: 0 0 24px rgba(var(--mode-accent-rgb), 0.22);
 }
+.go-mode > :not(.go-mode__glyph, .go-mode__name) {
+  grid-column: 1 / -1;
+}
 .go-mode__glyph {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
 }
 .go-mode__name {
+  align-self: center;
   margin: 0;
+  line-height: 1.05;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--fs-xl);
@@ -256,7 +263,6 @@
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--text-soft);
-  flex: 1 1 auto;
 }
 .go-mode__wallet,
 .go-mode__goal {
@@ -280,9 +286,17 @@
 .go-mode__btn {
   width: 100%;
 }
+/* Telefono in verticale: le card sono una sotto l'altra, piu' raccolte */
+@media (max-width: 560px) {
+  .go-modes { gap: 12px; }
+  .go-mode { gap: 9px 12px; padding: 15px 16px; }
+  .go-mode__glyph { width: 48px; height: 48px; }
+  .go-mode__name { font-size: 26px; }
+  .go-mode__desc { font-size: 14px; line-height: 1.45; }
+}
 /* Sfida persa: etichetta sopra il pulsante "Riprova la sfida" */
 .go-mode__lost {
-  align-self: flex-start;
+  justify-self: start;
   padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid rgba(var(--loss-core-rgb), 0.6);
