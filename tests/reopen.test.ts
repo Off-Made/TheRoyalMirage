@@ -50,6 +50,7 @@ describe('il velo della fiche si toglie sempre (P88)', () => {
   beforeEach(() => {
     vi.resetModules();
     views.length = 0;
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => setTimeout(cb, 1));
     vi.doMock('pixi.js', () => ({ Container: class { constructor() { Object.assign(this, node()); } }, Texture: {} }));
     vi.doMock('gsap', () => ({ gsap: { killTweensOf() {} } }));
     vi.doMock('@/core/App', () => ({ game: { stage: node(), ticker: { add() {} }, onResize() {}, viewport: {} } }));

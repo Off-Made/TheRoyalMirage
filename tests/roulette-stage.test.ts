@@ -11,6 +11,7 @@ const SCREENS: Record<string, StageArea> = {
   'iPhone 13, icona': { left: 47, right: 797, top: 46, bottom: 313, u: 1 },
   'iPhone 13, barra aperta': { left: 10, right: 740, top: 46, bottom: 280, u: 1 },
   // Misurato sullo screenshot di Mirko (31/12): barra e schede lasciano 272 px in tutto.
+  'iPhone 13, barra senza schede': { left: 47, right: 797, top: 46, bottom: 236, u: 1 },
   'iPhone 13, barra e schede': { left: 47, right: 797, top: 44, bottom: 196, u: 1 },
   'iPhone SE, barra e schede': { left: 10, right: 657, top: 44, bottom: 178, u: 1 },
   'iPhone SE': { left: 10, right: 657, top: 46, bottom: 269, u: 1 },
@@ -38,6 +39,17 @@ describe('disposizione della roulette (bozza 59)', () => {
       const [wx, , ww, wh] = wheel(s.small);
       expect(s.side.x + s.side.w).toBeLessThan(s.table.x);
       expect(wx + ww).toBeLessThan(s.table.x);
+      if (s.row) {
+        // Cilindro grande, e sotto una riga: tre uscite e il pulsante.
+        expect(name).toBe('iPhone 13, barra senza schede');
+        expect(ww).toBeGreaterThan(220);
+        expect(s.small.y + wh / 2).toBeLessThan(s.side.rowY);
+        expect(s.row.x).toBeGreaterThan(s.side.x + s.side.w);
+        expect(s.row.w).toBeGreaterThan(110);
+        expect(s.row.x + s.row.w).toBeLessThan(s.table.x);
+        inside(s.row.x, s.side.buttonY, s.row.w, s.side.buttonH);
+        return;
+      }
       if (s.low) expect(wx).toBeGreaterThan(s.side.x + s.side.w);
       else expect(s.small.y + wh / 2).toBeLessThanOrEqual(s.side.stakeY);
       // Mai minuscolo, nemmeno con barra e schede aperte (era finito a 35 px).

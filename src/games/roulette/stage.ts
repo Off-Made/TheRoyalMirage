@@ -29,6 +29,11 @@ export interface Stage {
    * aperta, prende anche il posto del cilindro.
    */
   low: boolean;
+  /**
+   * Barra di Safari aperta senza schede (circa 190 px): il cilindro prende la
+   * parte sinistra, e sotto uscite e pulsante stanno in una riga sola.
+   */
+  row: { x: number; w: number } | null;
   /** Tappeto: angolo in alto a sinistra. */
   table: Spot & { w: number; h: number };
   /** Pista, al posto del tappeto quando si apre. */
@@ -85,7 +90,20 @@ export function stageLayout(a: StageArea, art: StageArt): Stage {
   // Fianco a fianco, se cosi' il cilindro viene piu' grande.
   const blockW = 150 * u;
   const wideW = Math.min(free - blockW - 14 * u, H / squash);
-  const low = wideW > smallW;
+  const cell = 34 * u;
+  const rowH = Math.min(H - cell - 9 * u, free * squash);
+  const oneRow = H > 165 * u && H < 205 * u && rowH / squash > Math.max(smallW, wideW);
+  const low = !oneRow && wideW > smallW;
+  let row: Stage['row'] = null;
+  if (oneRow) {
+    const y = a.bottom - cell;
+    const w = 3 * cell + 2 * gap;
+    smallW = rowH / squash;
+    // Un po' a destra: nell'angolo in alto a sinistra sta quanto c'e' sul tappeto.
+    small = { x: a.left + free - smallW / 2 + 4 * u, y: a.top + rowH / 2, scale: smallW / art.wheelW };
+    side = { x: a.left, w, stakeY: a.top, labelY: y, rowY: y, cell, gap, buttonY: y, buttonH: cell };
+    row = { x: a.left + w + 10 * u, w: free - w - 10 * u };
+  }
   if (low) {
     const block = column(blockW, 0);
     side = column(blockW, Math.max(0, (block.stakeY - a.top) / 2));
@@ -112,7 +130,7 @@ export function stageLayout(a: StageArea, art: StageArt): Stage {
     y: trackTop + (trackH - art.trackH * trackScale) / 2,
     scale: trackScale,
   };
-  return { low, table, track, near, side, small, big, info };
+  return { low, row, table, track, near, side, small, big, info };
 }
 
 /** Accelera e frena: 0 = cilindro piccolo, 1 = cilindro grande. */

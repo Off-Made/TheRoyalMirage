@@ -287,6 +287,8 @@ class ShellImpl {
     if (this.entering) return;
     this.entering = true;
     try {
+      // Appena usciti da un altro gioco il velo si sta ancora aprendo: si aspetta che finisca.
+      await scenes.idle();
       this.activeGame = id;
       this.view = 'game';
       // L'ingresso resta quello della fiche: home o sala svaniscono (una sola
@@ -381,7 +383,8 @@ class ShellImpl {
       await scenes.goTo(() => new AtmosphereScene(), 'chip', () => this.applyView(to, true));
       // Scambio rifiutato (un'altra transizione in corso): la vista va
       // comunque rimessa, come prima.
-      if (this.view === 'game') this.applyView(to);
+      // Non se intanto si e' gia' toccato un altro gioco: la sala gli resterebbe davanti.
+      if (this.view === 'game' && !this.entering) this.applyView(to);
     } finally {
       this.leaving = false;
     }

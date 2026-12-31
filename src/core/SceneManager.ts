@@ -11,6 +11,7 @@ import { Container, Texture } from 'pixi.js';
 import { gsap } from 'gsap';
 import { game } from './App';
 import type { Scene } from './Scene';
+import { settled } from './settle';
 import { TRANSITIONS, type AnimatedTransition, type Transition } from '@/fx/transitions';
 
 export type TransitionKind = AnimatedTransition | 'instant';
@@ -80,6 +81,13 @@ class SceneManagerImpl {
     return this.busy;
   }
 
+  private waiting: (() => void)[] = [];
+
+  /** Quando il passaggio in corso e' finito (subito, se non ce n'e'). */
+  idle(): Promise<void> {
+    return this.busy ? new Promise((r) => this.waiting.push(r)) : Promise.resolve();
+  }
+
   /**
    * Sostituisce la scena corrente.
    * Ignora chiamate concorrenti: due transizioni sovrapposte lascerebbero
@@ -113,6 +121,8 @@ class SceneManagerImpl {
           } finally {
             this.paused = false;
           }
+          // Il primo disegno blocca: si fa sotto il velo, non mentre si apre.
+          await settled();
           onCovered?.();
           await t.reveal();
         } finally {
@@ -123,6 +133,7 @@ class SceneManagerImpl {
       }
     } finally {
       this.busy = false;
+      for (const go of this.waiting.splice(0)) go();
     }
   }
 

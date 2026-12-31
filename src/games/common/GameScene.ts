@@ -23,6 +23,7 @@ import { Container } from 'pixi.js';
 import { DESIGN_WIDTH, game, type Viewport } from '@/core/App';
 import { gsap } from 'gsap';
 import { Scene } from '@/core/Scene';
+import { scenes } from '@/core/SceneManager';
 import { Backdrop } from '@/fx/Backdrop';
 import type { EnvironmentId } from '@/fx/environment/registry';
 import { actions, settings } from '@/state/store';
@@ -128,9 +129,13 @@ export abstract class GameScene extends Scene {
     // collaudare il tutorial stesso: localStorage 'rm:force-tutorial' = '1'.
     const automated = navigator.webdriver && localStorage.getItem('rm:force-tutorial') !== '1';
     if (!automated && !progression().tutorialsSeen.includes(this.gameId)) {
-      setTimeout(() => {
-        if (!this.root.destroyed && !this.roundActive && !isTutorialOpen()) this.openTutorial();
-      }, 900);
+      const start = () => {
+        if (this.root.destroyed || this.roundActive || isTutorialOpen()) return;
+        // Mai sopra il velo della fiche: si aspetta che si sia aperto.
+        if (scenes.isTransitioning) setTimeout(start, 250);
+        else this.openTutorial();
+      };
+      setTimeout(start, 900);
     }
   }
 

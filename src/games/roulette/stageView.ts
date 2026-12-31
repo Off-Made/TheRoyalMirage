@@ -58,13 +58,20 @@ export class RouletteStageView {
     };
     at(this.stake, s.side.x, s.side.stakeY, s.side.w);
     at(this.last, s.side.x, s.side.labelY, s.side.w);
-    at(this.track, s.side.x, s.side.buttonY, s.side.w, s.side.buttonH);
+    at(this.track, s.row?.x ?? s.side.x, s.side.buttonY, s.row?.w ?? s.side.w, s.side.buttonH);
+    this.root.classList.toggle('is-row', s.row !== null);
+    this.setStake(this.staked);
     at(this.near, s.near.x, s.near.y, s.near.w, s.near.h);
     at(this.info, s.info.x, s.info.y, s.info.w, s.info.h);
   }
 
+  private staked = 0;
+
   setStake(cents: number): void {
-    this.stake.textContent = cents > 0 ? rs('stake', { amount: formatMoney(cents) }) : '';
+    this.staked = cents;
+    const text = cents > 0 ? rs('stake', { amount: formatMoney(cents) }) : '';
+    // Nell'angolo accanto al cilindro ci sta su due righe.
+    this.stake.textContent = this.root.classList.contains('is-row') ? text.replace(': ', '\n') : text;
   }
 
   /** Ultime cinque uscite; con `fresh` la prima entra scorrendo. */

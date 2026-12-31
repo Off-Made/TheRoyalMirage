@@ -30,6 +30,11 @@ import { settings } from '@/state/store';
 import type { Transition } from './types';
 
 const TAU = Math.PI * 2;
+/** Un giro della fiche, in secondi. */
+const TURN = 0.9;
+/** Finche' il velo e' chiuso i comandi del gioco non si vedono (`hud.css`). */
+const COVERED = 'is-covered';
+
 /** Il velo e' un gradiente: cotto piccolo e scalato, non perde nulla. */
 const VEIL_W = 480;
 const VEIL_H = 270;
@@ -94,36 +99,52 @@ export function chipTransition(): Transition {
 
   // Il flip: un angolo che avanza all'infinito, letto come coseno.
   const spin = { phi: 0 };
+  const paint = () => {
+    const c = Math.cos(spin.phi);
+    // Mai esattamente 0: una fiche di taglio sparirebbe per un frame.
+    const sx = Math.max(0.04, Math.abs(c));
+    front.visible = c >= 0;
+    back.visible = c < 0;
+    front.scale.x = sx;
+    back.scale.x = sx;
+  };
   const flip = reduced
     ? null
     : gsap.to(spin, {
         phi: TAU,
-        duration: 0.9,
+        duration: TURN,
         ease: 'none',
         repeat: -1,
-        onUpdate: () => {
-          const c = Math.cos(spin.phi);
-          // Mai esattamente 0: una fiche di taglio sparirebbe per un frame.
-          const sx = Math.max(0.04, Math.abs(c));
-          front.visible = c >= 0;
-          back.visible = c < 0;
-          front.scale.x = sx;
-          back.scale.x = sx;
-        },
+        onUpdate: () => paint(),
       });
+  // I comandi stanno in HTML, sopra al velo: si accendono e si spengono con
+  // lui, altrimenti le scritte comparirebbero sul velluto (Mirko).
+  const hud = () => document.querySelector<HTMLElement>('.go-hud');
+  const showHud = (o: number | null) => {
+    const e = hud();
+    if (e) e.style.opacity = o === null ? '' : String(o);
+  };
   // Anche se la transizione viene smontata per un errore a meta', il tween
   // infinito non deve sopravvivere ai suoi sprite.
   view.once('destroyed', () => {
     offResize();
+    document.documentElement.classList.remove(COVERED);
+    showHud(null);
     flip?.kill();
-    gsap.killTweensOf([veil, chip, zoom]);
+    gsap.killTweensOf([veil, chip, zoom, spin]);
   });
 
   return {
     view,
     cover: () =>
       new Promise<void>((res) => {
-        gsap.to(veil, { alpha: 1, duration: 0.22, ease: 'power2.out' });
+        gsap.to(veil, {
+          alpha: 1,
+          duration: 0.22,
+          ease: 'power2.out',
+          onUpdate: () => showHud(1 - veil.alpha),
+          onComplete: () => document.documentElement.classList.add(COVERED),
+        });
         gsap.to(chip, { alpha: 1, duration: 0.18, ease: 'power1.out' });
         if (reduced) {
           gsap.delayedCall(0.24, res);
@@ -133,9 +154,30 @@ export function chipTransition(): Transition {
       }),
     reveal: () =>
       new Promise<void>((res) => {
-        gsap.to(chip, { alpha: 0, duration: 0.2, ease: 'power1.in' });
-        if (!reduced) gsap.to(zoom, { x: 1.12, y: 1.12, duration: 0.22, ease: 'power2.in' });
-        gsap.to(veil, { alpha: 0, duration: 0.28, delay: 0.04, ease: 'power2.inOut', onComplete: res });
+        const open = () => {
+          const entering = hud() !== null;
+          const time = entering ? 0.5 : 0.28;
+          showHud(0.001);
+          document.documentElement.classList.remove(COVERED);
+          gsap.to(chip, { alpha: 0, duration: time * 0.64, ease: 'power1.in' });
+          if (!reduced) gsap.to(zoom, { x: 1.18, y: 1.18, duration: time * 0.84, ease: 'power2.in' });
+          gsap.to(veil, {
+            alpha: 0,
+            duration: time,
+            ease: 'sine.inOut',
+            onUpdate: () => showHud((1 - veil.alpha) ** 2),
+            onComplete: res,
+          });
+        };
+        // Entrando in un gioco la fiche finisce il giro e si apre di fronte;
+        // uscendone la sala e' gia' sopra: si fa subito.
+        if (!flip || !hud()) {
+          open();
+          return;
+        }
+        flip.pause();
+        const to = Math.ceil(spin.phi / TAU - 0.02) * TAU;
+        gsap.to(spin, { phi: to, duration: Math.max(0.01, (TURN * 0.6 * (to - spin.phi)) / TAU), ease: 'none', onUpdate: paint, onComplete: open });
       }),
   };
 }

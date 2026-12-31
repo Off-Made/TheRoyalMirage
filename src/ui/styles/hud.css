@@ -5,6 +5,11 @@
    (saldo · puntata · vincita · comandi · pulsante di gioco).
    ─────────────────────────────────────────────────────────────────────────── */
 
+/* Sotto il velo della fiche i comandi non si vedono e non si toccano (`fx/transitions/chip.ts`). */
+.is-covered .go-hud {
+  opacity: 0.001; /* non zero: cosi' il browser li disegna gia' ora, non mentre il velo si apre */
+  pointer-events: none;
+}
 .go-hud {
   pointer-events: none;
   font-family: var(--font-ui);

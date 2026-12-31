@@ -82,6 +82,16 @@
     transform: translateX(calc(-1 * (var(--rl-cell) + 4 * var(--rl-u))));
   }
 }
+/* Uscite e pulsante in una riga, sotto al cilindro grande */
+.go-rl.is-row .go-rl__stake {
+  white-space: pre-line;
+}
+.go-rl.is-row .go-rl__last .go-rl__label {
+  display: none;
+}
+.go-rl.is-row .go-rl__last .go-rl__row {
+  width: calc(3 * var(--rl-cell) + 8 * var(--rl-u));
+}
 .go-rl .go-rl__track {
   min-height: 0;
   padding: 0 calc(8 * var(--rl-u));
