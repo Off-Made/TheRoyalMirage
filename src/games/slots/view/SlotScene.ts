@@ -220,7 +220,6 @@ export class SlotScene extends GameScene {
   /** Uno per tutta la visita: se il telefono non ce la fa, non si riprova a ogni slot. */
   private static readonly sharp = sharpKeeper;
   /** Definizione da cambiare appena i rulli sono fermi. */
-  private sharpNext: boolean | null = null;
 
   /** Disegni e tela alla misura vera dello schermo, prima di preparare qualunque cosa (P74). */
   private sharpen(): void {
@@ -1611,7 +1610,7 @@ export class SlotScene extends GameScene {
 
   protected tick(dt: number): void {
     for (const r of this.reels) r.update(dt);
-    this.watchSharpness();
+    this.watchSharpness(this.phase === 'spinning', this.phase === 'idle');
 
     // A riposo, le combinazioni vincenti scorrono una alla volta.
     if (this.phase === 'idle' && this.idleWins.length > 1) {
@@ -1623,23 +1622,6 @@ export class SlotScene extends GameScene {
         this.drawWins([w], true);
         this.hud.message(this.winText(w), 'win');
       }
-    }
-  }
-
-  private lastFrame = 0;
-
-  /** Solo sul telefono a definizione piena: se i rulli scattano, si torna a quella normale. */
-  private watchSharpness(): void {
-    const now = performance.now();
-    const dt = (now - this.lastFrame) / 1000;
-    this.lastFrame = now;
-    if (!game.viewport.compact || window.devicePixelRatio <= 2) return;
-    if (this.phase === 'spinning') {
-      const change = SlotScene.sharp.frame(dt);
-      if (change) this.sharpNext = change === 'restore';
-    } else if (this.phase === 'idle' && this.sharpNext !== null) {
-      game.setSharp(this.sharpNext);
-      this.sharpNext = null;
     }
   }
 

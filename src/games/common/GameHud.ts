@@ -443,6 +443,30 @@ export class GameHud {
     };
   }
 
+  /**
+   * Il messaggio fra i pulsanti in alto, dove c'e' il titolo: in basso copriva
+   * il tavolo. `u` = un pixel dello schermo in px di design. Sui telefoni
+   * piccoli Guida e Vincite restano solo icona, o il messaggio non ci sta.
+   */
+  messageOnTop(u: number, compact: boolean): ReturnType<GameHud['corners']> {
+    const cls = this.root.classList;
+    cls.add('go-hud--msg-top');
+    cls.remove('is-tight');
+    let c = this.corners();
+    if (compact && c.right - c.left < 170 * u) {
+      cls.add('is-tight');
+      c = this.corners();
+    }
+    const h = this.root.querySelector<HTMLElement>('.go-hud__exit')!.offsetHeight;
+    const style = this.root.style;
+    style.setProperty('--rl-u', `${u}px`);
+    style.setProperty('--rl-msg-x', `${c.left + 6 * u}px`);
+    style.setProperty('--rl-msg-w', `${Math.max(0, c.right - c.left - 12 * u)}px`);
+    style.setProperty('--rl-msg-h', `${h}px`);
+    style.setProperty('--rl-msg-y', `${c.bottom - h}px`);
+    return c;
+  }
+
   destroy(): void {
     this.unsub();
     window.removeEventListener('keydown', this.onKey);

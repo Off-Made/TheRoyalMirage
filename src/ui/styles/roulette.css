@@ -184,49 +184,6 @@
   animation: none;
 }
 
-/* ── Il messaggio sta in alto, al posto del titolo: in basso copriva il tappeto */
-.go-hud--roulette .go-hud__msg,
-.is-compact .go-hud--roulette .go-hud__msg {
-  left: var(--rl-msg-x);
-  top: var(--rl-msg-y);
-  bottom: auto;
-  display: grid;
-  place-items: center;
-  width: var(--rl-msg-w);
-  max-width: none;
-  height: var(--rl-msg-h);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  transform: none;
-  font-size: calc(12.5 * var(--rl-u));
-  line-height: 1.15;
-  text-align: center;
-  white-space: normal;
-}
-.go-hud--roulette .go-hud__msg:not(.is-win):not(.is-warn) {
-  color: var(--gold-light);
-}
-/* Telefoni piccoli: solo icona, il nome resta per gli screen reader. */
-.go-hud--roulette.is-tight .go-hud__top-right .go-btn__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.go-hud--roulette.is-tight .go-hud__top-right .go-btn {
-  min-width: calc(40 * var(--vp-u));
-  padding: 0;
-}
-.go-hud--roulette:has(.go-hud__msg.is-shown) .go-hud__title {
-  visibility: hidden;
-}
-
 /* ── Statistiche, toccando le ultime uscite */
 .go-rl-stats {
   --rl-u: 1px;

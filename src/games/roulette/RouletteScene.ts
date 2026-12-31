@@ -130,9 +130,6 @@ export class RouletteScene extends GameScene {
   private near: Neighbours = 2;
   /** Fiche perse da portare via quando torna il tappeto. */
   private losers: ChipStack[] = [];
-  /** Definizione da cambiare appena la pallina e' ferma (vedi `sharpKeeper`). */
-  private sharpNext: boolean | null = null;
-  private lastFrame = 0;
 
   private anim: { plan: SpinPlan; t: number } | null = null;
   /** Posizione della pallina nella casella, per tenerla dentro a giro finito. */
@@ -215,27 +212,12 @@ export class RouletteScene extends GameScene {
     this.placeWorld(1, 0, 0);
     if (!this.hud || !this.view) return;
     const u = vp.compact ? 1 / vp.scale : UNIT;
-    // Telefoni piccoli: Guida e Vincite restano solo icona, o il messaggio non ci sta.
-    const tight = this.hud.root.classList;
-    tight.remove('is-tight');
-    let c = this.hud.corners();
-    if (vp.compact && c.right - c.left < 170 * u) {
-      tight.add('is-tight');
-      c = this.hud.corners();
-    }
+    const c = this.hud.messageOnTop(u, vp.compact);
     this.stage = stageLayout(
       { left: c.barLeft, right: c.barRight, top: c.bottom + 6 * u, bottom: this.hud.band().bottom - 6 * u, u },
       { tableW: TABLE_W, tableH: TABLE_H, trackW: RT_W, trackH: RT_H, wheelW: WheelView.halfWidth * 2, wheelH: WheelView.halfHeight * 2 }
     );
     this.view.place(this.stage, u);
-    // Il messaggio sta fra i pulsanti in alto, dove c'e' il titolo.
-    const style = this.hud.root.style;
-    const top = this.hud.root.querySelector<HTMLElement>('.go-hud__exit')!;
-    style.setProperty('--rl-u', `${u}px`);
-    style.setProperty('--rl-msg-x', `${c.left + 6 * u}px`);
-    style.setProperty('--rl-msg-w', `${Math.max(0, c.right - c.left - 12 * u)}px`);
-    style.setProperty('--rl-msg-h', `${top.offsetHeight}px`);
-    style.setProperty('--rl-msg-y', `${c.bottom - top.offsetHeight}px`);
     this.compose();
   }
 
@@ -661,7 +643,7 @@ export class RouletteScene extends GameScene {
     if (this.disposed) return;
     this.clock += dt;
     this.moveStage(dt);
-    this.watchSharpness();
+    this.watchSharpness(this.phase === 'spin', this.phase !== 'spin' && this.zoom === 0);
     this.party = Math.max(0, this.party - dt);
     this.wheel.setLamps(settings().reducedMotion ? 'still' : this.phase === 'spin' ? 'spin' : this.party > 0 ? 'win' : 'idle', this.clock);
     const anim = this.anim;
@@ -692,21 +674,6 @@ export class RouletteScene extends GameScene {
     if (!settings().reducedMotion) {
       this.wheel.setRotor(this.wheel.rotorAngle + dt * 0.14);
       if (this.restRel !== null) this.wheel.setBall(this.wheel.rotorAngle + this.restRel);
-    }
-  }
-
-  /** Come nelle slot: se a definizione piena il telefono scatta, si torna a quella normale. */
-  private watchSharpness(): void {
-    const now = performance.now();
-    const dt = (now - this.lastFrame) / 1000;
-    this.lastFrame = now;
-    if (!game.viewport.compact || window.devicePixelRatio <= 2) return;
-    if (this.phase === 'spin') {
-      const change = sharpKeeper.frame(dt);
-      if (change) this.sharpNext = change === 'restore';
-    } else if (this.sharpNext !== null && this.zoom === 0) {
-      game.setSharp(this.sharpNext);
-      this.sharpNext = null;
     }
   }
 
@@ -772,8 +739,6 @@ export class RouletteScene extends GameScene {
     this.stacks.clear();
     this.losers = [];
     this.view = null;
-    setSceneDensity(null);
-    game.setSharp(false);
     super.dispose();
   }
 }

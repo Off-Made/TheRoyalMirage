@@ -19,7 +19,7 @@
  */
 
 import type { Texture } from 'pixi.js';
-import { bake } from '@/art/textureCache';
+import { bake, glowScale } from '@/art/textureCache';
 import { PALETTE, css, rgba } from '@/art/palette';
 import { type Ctx, goldFill, setGlow, clearGlow, roundRectPath } from '@/art/materials';
 import { FONT_STACK } from '@/core/fonts';
@@ -328,8 +328,10 @@ export function cardShadowTexture(): Texture {
   return bake('card/shadow', W, H, (ctx) => {
     // La sagoma sta fuori campo: nel canvas cade solo la sua ombra spostata.
     ctx.shadowColor = rgba(PALETTE.plum.abyss, 0.6);
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetX = 2000;
+    ctx.shadowBlur = 16 * glowScale();
+    // Lo spostamento dell'ombra e' in pixel del canvas: ignora `ctx.scale`, e
+    // senza questo conto l'ombra cadeva fuori dal disegno (P84).
+    ctx.shadowOffsetX = 2000 * ctx.getTransform().a;
     roundRectPath(ctx, CARD_PAD - 2000, CARD_PAD, CARD_W, CARD_H, CARD_R);
     ctx.fillStyle = css(PALETTE.plum.abyss);
     ctx.fill();

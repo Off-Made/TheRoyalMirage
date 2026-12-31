@@ -35,6 +35,8 @@ import { gameById, type GameId } from '@/games/registry';
 import { GameHud, HUD_BOTTOM, HUD_TOP, type HudOptions } from './GameHud';
 import { WinPresenter } from './WinPresenter';
 import { RoundLedger } from './ledger';
+import { setSceneDensity } from '@/art/textureCache';
+import { sharpKeeper } from '@/games/slots/view/fit';
 
 export type SceneHudOptions = Omit<HudOptions, 'onExit' | 'title' | 'onInfo'>;
 
@@ -285,6 +287,40 @@ export abstract class GameScene extends Scene {
     this.world.position.set(x, y);
   }
 
+  // ─────────────────────────────────────────────── NITIDEZZA
+
+  /** Definizione da cambiare appena il tavolo e' fermo (vedi `sharpKeeper`). */
+  private sharpChange: boolean | null = null;
+  private sharpClock = 0;
+
+  /**
+   * Al telefono i disegni e le scritte si preparano alla misura a cui si
+   * vedranno (P74). Da chiamare prima di `super.enter()`; `dispose` rimette
+   * tutto com'era. `zoom` = quanto il gioco ingrandisce i propri disegni.
+   */
+  protected sharpArt(zoom = 1): void {
+    if (!game.viewport.compact) return;
+    game.setSharp(sharpKeeper.state !== 'lowered');
+    const { width, height } = window.screen;
+    const full = Math.min(Math.max(width, height) / 1920, Math.min(width, height) / 1080) * game.app.renderer.resolution;
+    setSceneDensity(Math.min(3, Math.max(1, Math.ceil(full * zoom * 8) / 8)));
+  }
+
+  /** Un fotogramma: se a definizione piena il telefono scatta, si torna a quella normale, a tavolo fermo (`calm`). */
+  protected watchSharpness(moving: boolean, calm = !moving): void {
+    const now = performance.now();
+    const dt = (now - this.sharpClock) / 1000;
+    this.sharpClock = now;
+    if (!game.viewport.compact || window.devicePixelRatio <= 2) return;
+    if (moving) {
+      const change = sharpKeeper.frame(dt);
+      if (change) this.sharpChange = change === 'restore';
+    } else if (calm && this.sharpChange !== null) {
+      game.setSharp(this.sharpChange);
+      this.sharpChange = null;
+    }
+  }
+
   // ─────────────────────────────────────────────── EFFETTI
 
   /** Scossa del mondo di gioco. Ignorata con "Riduci il movimento". */
@@ -319,6 +355,8 @@ export abstract class GameScene extends Scene {
   }
 
   dispose(): void {
+    setSceneDensity(null);
+    game.setSharp(false);
     this.hud?.destroy();
     killTweensDeep(this.root);
     super.dispose();

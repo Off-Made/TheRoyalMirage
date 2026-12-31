@@ -850,3 +850,53 @@
   padding: 0 calc(9 * var(--vp-u));
   font-size: calc(11 * var(--vp-u));
 }
+
+/* ── Tavoli con il messaggio in alto, al posto del titolo (`GameHud.messageOnTop`) */
+.go-hud--msg-top .go-hud__msg,
+.is-compact .go-hud--msg-top .go-hud__msg {
+  left: var(--rl-msg-x);
+  top: var(--rl-msg-y);
+  bottom: auto;
+  display: grid;
+  place-items: center;
+  width: var(--rl-msg-w);
+  max-width: none;
+  height: var(--rl-msg-h);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none;
+  font-size: calc(12.5 * var(--rl-u));
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+.go-hud--msg-top .go-hud__msg:not(.is-win):not(.is-warn) {
+  color: var(--gold-light);
+}
+/* Telefoni piccoli: solo icona, il nome resta per gli screen reader. */
+.go-hud--msg-top.is-tight .go-hud__top-right .go-btn__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.go-hud--msg-top.is-tight .go-hud__top-right .go-btn {
+  min-width: calc(40 * var(--vp-u));
+  padding: 0;
+}
+.go-hud--msg-top:has(.go-hud__msg.is-shown) .go-hud__title {
+  visibility: hidden;
+}
+
+/* Telefoni piu' stretti: durante la mano il pulsante spento lascia il posto alle mosse. */
+@media (max-width: 620px) {
+  .is-compact .go-hud.is-acting .go-hud__primary {
+    display: none;
+  }
+}
