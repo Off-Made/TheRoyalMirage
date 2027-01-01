@@ -40,6 +40,9 @@ import { setSettingsAccount } from './settingsAccount';
 import { installHomeTip } from './dom/HomeTip';
 import { onTabPaused } from './tabGuard';
 import { notice } from './dom/Toasts';
+import { isLongAway, readLastSeen, trackLastSeen } from './lastSeen';
+import { isModalOpen } from './dom/Modal';
+import { scenes } from '@/core/SceneManager';
 import { iconUrl, type IconName } from '@/art/images';
 import { tierFor } from '@/state/progression';
 import { progression } from '@/state/store';
@@ -393,8 +396,9 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     setAccountEntry(name, name ? openAccountWindow : null, view, st.profile?.username ?? null);
     shell.refreshViews();
   };
-  // "Bentornato, Mirko" (D77): solo dopo un accesso vero, non a ogni apertura del
-  // sito. Aspetta che il salvataggio sia arrivato: il saldo e' quello giusto.
+  // "Bentornato, Mirko" (D77): dopo un accesso vero, o riaprendo il sito dopo
+  // almeno 12 ore o una notte (3.18i), non a ogni apertura.
+  // Aspetta che il salvataggio sia arrivato: il saldo e' quello giusto.
   let greet = false;
   const tryGreet = async () => {
     if (!greet || director?.get().kind !== 'playing') return;
@@ -693,6 +697,22 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
       void confirmed(null, true);
     }
     else if (linkResult === 'expired' && flow !== 'google') await linkNotValid();
+    // "Bentornato" riaprendo il sito dopo tanto (3.18i). Chi arriva da un link ha gia' la sua card.
+    const calm = () => director?.get().kind === 'playing' && !isModalOpen() && scenes.currentName === 'atmosphere';
+    const comeBack = async () => {
+      await director?.autoSync()?.checkNow(2000); // il saldo puo' essere cambiato da un altro dispositivo
+      if (calm()) greetSoon();
+    };
+    const away = isLongAway(readLastSeen(store));
+    trackLastSeen(store, () => void comeBack());
+    if (away && !linkResult && flow === null) {
+      const boot = document.getElementById('boot');
+      const opened = () => {
+        if (boot && !boot.classList.contains('done')) window.setTimeout(opened, 100);
+        else if (calm()) greetSoon();
+      };
+      opened();
+    }
   } catch (err) {
     // Supabase irraggiungibile all'avvio: meglio il gioco come prima che una pagina ferma.
     console.warn('[account] avvio non riuscito', err);
