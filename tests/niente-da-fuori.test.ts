@@ -12,7 +12,7 @@ const walk = (dir: string): string[] =>
   readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
 
 describe('niente richieste a server di altri', () => {
-  const files = ['index.html', 'public/404.html', 'public/privacy/index.html', 'public/termini/index.html', 'public/assets/legal/legal.css', 'public/assets/legal/legal.js', ...walk('src').filter((f) => /\.(ts|css)$/.test(f)), 'public/assets/fonts/fonts.css'];
+  const files = ['index.html', 'public/404.html', 'public/privacy/index.html', 'public/termini/index.html', 'public/privacy/en/index.html', 'public/termini/en/index.html', 'public/assets/legal/legal.css', 'public/assets/legal/legal.js', ...walk('src').filter((f) => /\.(ts|css)$/.test(f)), 'public/assets/fonts/fonts.css'];
 
   it('nessun file carica caratteri, immagini o script da fuori', () => {
     for (const f of files) {

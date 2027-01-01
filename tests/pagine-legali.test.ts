@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const read = (f: string) => readFileSync(f, 'utf8');
 const pages = { privacy: read('public/privacy/index.html'), termini: read('public/termini/index.html') };
+const english = { privacy: read('public/privacy/en/index.html'), termini: read('public/termini/en/index.html') };
 const text = (h: string) => h.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 describe('pagine privacy e termini', () => {
@@ -34,6 +35,23 @@ describe('pagine privacy e termini', () => {
   it('i termini dicono che il denaro e\' finto e che servono 18 anni', () => {
     expect(text(pages.termini)).toMatch(/non si vince niente di reale/);
     expect(text(pages.termini)).toMatch(/almeno 18 anni/);
+  });
+
+  it.each(['privacy', 'termini'] as const)('%s in inglese: stesse parti dell\'italiano, nello stesso ordine', (n) => {
+    const [it, en] = [pages[n], english[n]];
+    expect(en).toContain('<html lang="en">');
+    // Ogni sezione ha gli stessi paragrafi, punti, righe di tabella e frasi in grassetto.
+    const shape = (h: string) => [...h.matchAll(/<details id="(s\d+)"[\s\S]*?<\/details>/g)].map((m) => [m[1], ...['<p>', '<li>', '<tr>', '<td ', '<b>', '<a '].map((t) => m[0].split(t).length - 1)]);
+    expect(shape(en)).toEqual(shape(it));
+    // Numeri uguali: scadenze, eta', telefono, data (gli orari in inglese si scrivono 10 am - 4 pm).
+    const nums = (h: string) => (text(h.slice(h.indexOf('<body>'))).match(/\d+/g) ?? []).filter((x) => x !== '16' && x !== '4').sort();
+    expect(nums(en)).toEqual(nums(it));
+    expect(text(en)).not.toMatch(/Torna al gioco|Aggiornat|Perché|sezion/);
+    // Da una lingua si passa all'altra, e le linguette restano nella stessa lingua.
+    expect(it).toContain(`class="lang" href="/${n}/en"`);
+    expect(en).toContain(`class="lang" href="/${n}"`);
+    for (const x of ['privacy', 'termini']) expect(en.match(/<nav class="tabs".*?<\/nav>/)![0]).toContain(`href="/${x}/en"`);
+    for (const f of en.match(/\/assets\/[\w/.-]+/g)!) expect(existsSync(`public${f}`), f).toBe(true);
   });
 
   it('dal gioco si aprono in un\'altra scheda', () => {

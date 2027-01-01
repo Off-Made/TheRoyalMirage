@@ -15,7 +15,9 @@ a { color:var(--light); }
 .logo { font:900 23px/1 'Big Shoulders Inline Display',sans-serif; background:var(--gold-text); -webkit-background-clip:text; background-clip:text; color:transparent; text-decoration:none; white-space:nowrap; }
 .back { display:grid; place-items:center; min-height:42px; padding:0 20px; border-radius:99px; background:linear-gradient(var(--hot),var(--gold) 45%,var(--deep)); color:var(--raised); font-weight:800; font-size:14px; text-decoration:none; white-space:nowrap; }
 .wrap { max-width:1080px; margin:0 auto; padding:40px 24px 80px; }
-.tabs { display:inline-flex; padding:4px; border-radius:99px; background:var(--base); border:1px solid var(--line); margin-bottom:22px; }
+.tabs { display:inline-flex; padding:4px; border-radius:99px; background:var(--base); border:1px solid var(--line); }
+.top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+.lang { padding:9px 4px; font-weight:700; font-size:14px; text-underline-offset:3px; }
 .tabs a { padding:9px 20px; border-radius:99px; color:var(--soft); font-weight:700; font-size:14px; text-decoration:none; }
 .tabs a.on { background:var(--lifted); color:var(--light); }
 h1 { margin:0 0 6px; font:900 clamp(34px,6vw,54px)/1.05 'Big Shoulders Display',sans-serif; background:var(--gold-text); -webkit-background-clip:text; background-clip:text; color:transparent; }
@@ -49,10 +51,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:2px solid
   table, tbody, tr, td { display:block; } tr:first-child { display:none; } tr { margin:0 0 12px; padding:12px 14px; border-radius:14px; background:var(--raised); } td { padding:0 0 8px; border:0; } td:last-child { padding:0; }
   td:not(:first-child)::before { content:attr(data-l); display:block; color:var(--mute); font-size:12px; font-weight:700; } }
 @media (max-width:860px) { .back { min-height:44px; } .text > p:first-child { margin-top:16px; font-size:16px; } }
-@media (max-width:360px) { .logo { font-size:19px; } .back { padding:0 14px; } }
+.tabs a { white-space:nowrap; }
+@media (max-width:360px) { .logo { font-size:19px; } .back { padding:0 14px; } .tabs a { padding:9px 13px; } }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 @media print { body { background:#fff; color:#000; } body::before, .bar, .tabs, .index, .brief { display:none; } .text, b, td:first-child, summary, h1, a { color:#000 !important; background:none !important; } }
 /* La tacca dell'iPhone in orizzontale, e i riquadri affiancati quando c'e' posto. */
 @media (max-width:860px) { .wrap { padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); } }
 @media (min-width:560px) and (max-width:860px) { .brief { grid-template-columns:repeat(3,1fr); } .brief div { grid-template-columns:28px 1fr; column-gap:9px; padding:11px 12px; } .brief img { width:28px; height:28px; } .brief b { font-size:14.5px; } .brief span { font-size:12.5px; } }
-@media (max-height:460px) and (max-width:860px) { .bar { padding-top:max(7px,env(safe-area-inset-top)); padding-bottom:7px; } .back { min-height:38px; } .wrap { padding-top:14px; } .tabs { margin-bottom:12px; } h1 { font-size:32px; } .sub { margin-bottom:12px; } .brief { margin-bottom:16px; } html { scroll-padding-top:60px; } }
+@media (max-height:460px) and (max-width:860px) { .bar { padding-top:max(7px,env(safe-area-inset-top)); padding-bottom:7px; } .back { min-height:38px; } .wrap { padding-top:14px; } .top { margin-bottom:12px; } h1 { font-size:32px; } .sub { margin-bottom:12px; } .brief { margin-bottom:16px; } html { scroll-padding-top:60px; } }
