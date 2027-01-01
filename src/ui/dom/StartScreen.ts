@@ -9,6 +9,7 @@
  */
 
 import { div, el, button } from './el';
+import { legalLink } from '../legal';
 import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { iconUrl, type IconName } from '@/art/images';
@@ -117,7 +118,13 @@ export class StartScreen {
         el('button', { class: 'go-link go-start__returning-link', attrs: { type: 'button' }, i18n: 'start.returningLink', on: { click: this.handlers.onRegister } }),
         el('span', { i18n: 'start.returningRest' })
       ),
-      el('p', { class: 'go-start__legal', i18n: 'start.legal' })
+      el(
+        'p',
+        { class: 'go-start__legal' },
+        el('span', { i18n: 'start.legal' }),
+        ' ',
+        el('span', { class: 'go-start__legal-links' }, legalLink('privacy', 'legal.privacy'), ' · ', legalLink('termini', 'legal.terms'))
+      )
     );
   }
 

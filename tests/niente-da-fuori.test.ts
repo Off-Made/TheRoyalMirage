@@ -12,11 +12,11 @@ const walk = (dir: string): string[] =>
   readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
 
 describe('niente richieste a server di altri', () => {
-  const files = ['index.html', 'public/404.html', ...walk('src').filter((f) => /\.(ts|css)$/.test(f)), 'public/assets/fonts/fonts.css'];
+  const files = ['index.html', 'public/404.html', 'public/privacy/index.html', 'public/termini/index.html', 'public/assets/legal/legal.css', 'public/assets/legal/legal.js', ...walk('src').filter((f) => /\.(ts|css)$/.test(f)), 'public/assets/fonts/fonts.css'];
 
   it('nessun file carica caratteri, immagini o script da fuori', () => {
     for (const f of files) {
-      const found = read(f).match(/(?:src|href)="https?:[^"]+"|url\(\s*['"]?https?:[^)]+\)|@import[^;]*https?:|googleapis|gstatic/g);
+      const found = read(f).match(/src="https?:[^"]+"|<link[^>]+href="https?:[^"]+"|url\(\s*['"]?https?:[^)]+\)|@import[^;]*https?:|googleapis|gstatic/g);
       expect(found, f).toBe(null);
     }
   });

@@ -21,6 +21,7 @@ import { game } from '@/core/App';
 import { toast } from './Toasts';
 import { t } from '@/i18n';
 import { openMyData, openWipe } from './BackupModal';
+import { legalLink } from '../legal';
 
 function group(titleKey: string, ...rows: Node[]): HTMLElement {
   return div('go-group', el('h3', { class: 'go-group__title', i18n: titleKey }), ...rows);
@@ -193,7 +194,8 @@ export function openSettings(onLanguageChanged?: () => void): void {
         'mydata.fieldHint'
       ),
       fieldRow('settings.wipe', button({ i18n: 'settings.wipe' }, { variant: 'danger', size: 'sm', onClick: () => openWipe() }))
-    )
+    ),
+    el('p', { class: 'go-legal' }, legalLink('privacy', 'legal.privacyFull'), ' · ', legalLink('termini', 'legal.terms'))
   );
 
   showModal({ titleKey: 'settings.title', body, width: 760 });

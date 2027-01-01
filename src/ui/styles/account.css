@@ -37,6 +37,10 @@
   font-size: var(--fs-xs);
   color: var(--text-mute);
 }
+/* Privacy e termini (D116): i due nomi non si spezzano a meta'. */
+.go-start__legal-links { white-space: nowrap; }
+.go-start__legal .go-link, .go-legal .go-link { padding: 0; border: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.go-legal { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--text-mute); }
 .go-start__why { display: grid; gap: var(--sp-4); }
 .go-start__why-title { margin: 0; font: 800 var(--fs-xl) var(--font-display); color: var(--text-gold); letter-spacing: 0.02em; }
 .go-start__why-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
@@ -100,6 +104,10 @@
 @media (max-width: 760px) and (max-height: 700px) {
   .go-start .go-hero__tagline { font-size: var(--fs-sm); }
   .go-start .go-hero__studio { display: none; }
+  /* Privacy e termini in fondo, senza scorrere (D116) */
+  .go-start__main { gap: 7px; }
+  .go-start .go-hero { gap: 9px; }
+  .go-start__why-line, .go-start__returning { margin-top: 2px; }
 }
 
 /* ══════════════════════════════════════════════════════ MODULI DELL'ACCOUNT (Accedi, Registrati…) */
@@ -575,7 +583,7 @@
     gap: var(--sp-4);
     padding: 8px max(var(--gutter), env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
   }
-  .go-start .go-hero { gap: 7px; min-width: 0; justify-items: start; }
+  .go-start .go-hero { gap: 5px; min-width: 0; justify-items: start; }
   /* zoom: si rimpicciolisce tutta l'insegna, lucine comprese */
   .go-start .go-sign { zoom: 0.72; }
   .go-start .go-hero__studio { display: block; margin: 0; font-size: 0.85rem; }

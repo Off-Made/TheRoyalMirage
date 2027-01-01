@@ -433,7 +433,6 @@ export const en: Record<keyof typeof it, string> = {
   'start.why.challenge': 'High Roller Challenge',
   'start.why.challengeSub': 'From €2,500 to €25,000: can you make it?',
   'start.loading': 'Loading your account…',
-  'start.screenSoon': 'This screen is coming with the next update.',
   // ─────────────────────────────── Account: Log in (phase 3.4)
   'login.title': 'Log in',
   'login.lead': 'Welcome back to the Royal Mirage.',
@@ -739,6 +738,9 @@ export const en: Record<keyof typeof it, string> = {
   'save.downloadedOther': 'another device',
   'save.downloadedText': 'You played there recently: now you are up to date here too.',
   'backup.needNet': 'You need a connection: try again shortly.',
+  'legal.privacy': 'Privacy',
+  'legal.privacyFull': 'Privacy notice',
+  'legal.terms': 'Terms of use',
   'mydata.title': 'Your data',
   'mydata.field': 'Progress and data copy',
   'mydata.fieldHint': 'Your progress is saved online automatically. You can download a copy here.',

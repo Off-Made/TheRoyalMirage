@@ -89,7 +89,6 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   document.body.append(veil);
   let booting = true;
 
-  const soon = () => toast(t('start.screenSoon'), 'info');
   const client = async () => {
     const c = await (await import('@/cloud/supabase')).getSupabase();
     if (!c) throw new Error('Supabase non collegato');
@@ -163,8 +162,6 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     },
     lang: () => getLanguage(),
     onLogin: () => login(),
-    onPrivacy: soon, // 4.2
-    onTerms: soon, // 4.2b
   };
   // "Continua con Google" (3.3, D24): si va da Google e si torna qui con ?link=google.
   const googleStart = async (remember = true) => {

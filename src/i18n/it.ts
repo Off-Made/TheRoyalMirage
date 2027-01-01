@@ -431,7 +431,6 @@ export const it = {
   'start.why.challenge': 'Sfida High Roller',
   'start.why.challengeSub': 'Da 2.500 € a 25.000 €: ce la fai?',
   'start.loading': 'Caricamento del tuo account…',
-  'start.screenSoon': 'Questa schermata arriva con il prossimo aggiornamento.',
   // ─────────────────────────────── Account: Accedi (fase 3.4)
   'login.title': 'Accedi',
   'login.lead': 'Bentornato al Royal Mirage.',
@@ -737,6 +736,9 @@ export const it = {
   'save.downloadedOther': 'un altro dispositivo',
   'save.downloadedText': 'Hai giocato là di recente: ora sei aggiornato anche qui.',
   'backup.needNet': 'Serve la rete: riprova tra poco.',
+  'legal.privacy': 'Privacy',
+  'legal.privacyFull': 'Informativa sulla privacy',
+  'legal.terms': 'Termini d’uso',
   'mydata.title': 'I tuoi dati',
   'mydata.field': 'Progressi e copia dei dati',
   'mydata.fieldHint': 'I progressi si salvano online da soli. Da qui puoi scaricarne una copia.',

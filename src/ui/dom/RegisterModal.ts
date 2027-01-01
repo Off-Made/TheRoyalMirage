@@ -29,6 +29,7 @@ import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { askToSavePassword, keychainUser } from './keychainUser';
 import { checkRow } from './checkRow';
+import { legalLink, type LegalPage } from '../legal';
 import { noSpaces } from './noSpaces';
 import {
   birthDate,
@@ -64,9 +65,6 @@ export interface RegisterHandlers {
   onLogin: () => void;
   /** "Segnala un errore" (3.7): manda la segnalazione al team. */
   report: (d: ReportData) => Promise<ReportResult>;
-  /** Informativa e termini (fase 4): per ora "in arrivo". */
-  onPrivacy: () => void;
-  onTerms: () => void;
   /** Con Google (3.3): fine di "Completa la registrazione". */
   completeGoogle?: (d: { first: string; last: string; birthDate: string; username: string; password: string; lang: string; birthdayEmails: boolean }) => Promise<CompleteGoogleResult>;
   /** "Annulla" o la X: via l'account Google a meta' (D71). */
@@ -351,11 +349,10 @@ function step1(st: State, h: RegisterHandlers): void {
   const paintMatch = matchHint(pw, pw2, pw2H);
   const rules = el('ul', { class: 'go-af__rules' }, ...RULES.map(([k, key]) => el('li', { attrs: { 'data-rule': k }, i18n: key })));
 
-  const consentLink = (key: TranslationKey, onClick: () => void) =>
-    el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: key, on: { click: (e) => (e.preventDefault(), onClick()) } });
+  const consentLink = (page: LegalPage, key: TranslationKey) => legalLink(page, key, 'go-link go-af__link');
   const consent = checkRow(
     toggle(st.consent, (v) => ((st.consent = v), refresh())),
-    el('span', { class: 'go-af__check-text go-af__check-text--line' }, el('span', { i18n: 'reg.consentPre' }), consentLink('reg.privacy', h.onPrivacy), el('span', { i18n: 'reg.consentMid' }), consentLink('reg.terms', h.onTerms))
+    el('span', { class: 'go-af__check-text go-af__check-text--line' }, el('span', { i18n: 'reg.consentPre' }), consentLink('privacy', 'reg.privacy'), el('span', { i18n: 'reg.consentMid' }), consentLink('termini', 'reg.terms'))
   );
   const bday = checkRow(
     toggle(st.birthdayEmails, (v) => (st.birthdayEmails = v)),
