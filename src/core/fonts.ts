@@ -11,8 +11,10 @@
  *
  * Pixi rasterizza il testo con l'API Canvas al momento della creazione: se
  * il font non e' pronto, la texture resta col fallback per sempre. Quindi si
- * attende PRIMA di costruire qualunque scena, con un timeout perche' su reti
- * aziendali Google Fonts puo' essere bloccato.
+ * attende PRIMA di costruire qualunque scena, con un timeout per le reti lente.
+ *
+ * I file stanno nel sito (`public/assets/fonts`), non sui server di Google:
+ * cosi' l'indirizzo IP di chi apre il sito non va a nessun altro (P102).
  */
 
 export const FONTS = {

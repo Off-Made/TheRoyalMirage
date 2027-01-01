@@ -21,12 +21,11 @@
     <meta name="apple-mobile-web-app-title" content="The Royal Mirage" />
     <meta name="format-detection" content="telephone=no" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500..900&family=Big+Shoulders+Inline+Display:wght@700..900&family=Manrope:wght@400..800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Caratteri tenuti nel sito: da Google partirebbe l'indirizzo IP di ogni visitatore (P102). -->
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/big-shoulders-display-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/big-shoulders-inline-display-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
     <link rel="preload" as="image" href="/assets/bg/strip.webp" media="(min-width: 761px)" />
     <link rel="preload" as="image" href="/assets/bg/strip-m.webp" media="(max-width: 760px)" />
 
