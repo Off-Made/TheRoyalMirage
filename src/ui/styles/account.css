@@ -345,6 +345,13 @@
 .go-hold:not(.is-holding):not(.is-done) .go-hold__fill { transition: width 220ms var(--ease-out); }
 .go-hold__label { position: relative; font: 800 var(--fs-md) var(--font-ui); color: var(--text-strong); letter-spacing: 0.02em; pointer-events: none; }
 .go-acc__del { gap: var(--sp-4); }
+/* Passi per cancellare la password salvata (3.18v, bozza 93 B) */
+.go-acc__steps { display: grid; gap: var(--sp-2); margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) 34px; border-radius: var(--r-sm); border: 1px solid var(--border-faint); background: var(--plum-base); color: var(--text-strong); font-size: var(--fs-sm); line-height: 1.35; }
+@media (max-height: 360px) { /* telefono in orizzontale con la barra: testo e passi affiancati, senza scorrere */
+  .go-modal:has(.go-acc__gone) { width: min(740px, 94vw) !important; }
+  .go-acc__gone:has(.go-acc__steps) { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--sp-1) var(--sp-4); }
+  .go-acc__gone .go-acc__steps { grid-column: 2; grid-row: 1 / span 2; gap: 4px; padding-block: var(--sp-2); }
+}
 /* «Elimina per sempre» da tenere premuto, della misura dei pulsanti in fondo */
 .go-hold--sm { width: auto; height: 44px; padding: 0 var(--sp-5); }
 .go-hold--sm .go-hold__label { font-size: var(--fs-sm); }

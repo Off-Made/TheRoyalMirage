@@ -22,6 +22,7 @@ import { toast } from './Toasts';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
 import { restAfterFill } from './autofill';
 import { askToSavePassword, keychainUser } from './keychainUser';
+import { namedAfterVercel, passwordPlace } from './savedPassword';
 import { holdButton, resetHold } from './holdButton';
 import { guidelinesGuard, type ReportData, type ReportResult } from './GuidelinesBanner';
 import { paintAvatar, type AvatarView } from '../accountEntry';
@@ -715,8 +716,7 @@ function deleteStep2(a: AccountInfo, h: AccountHandlers): void {
     setBusy(goLabel, t('account.del.deleting'));
     const r = await h.deleteAccount(pw.value);
     if (r === 'ok') {
-      closeModal();
-      toast(t('account.del.done'), 'info');
+      accountDeleted();
       return;
     }
     setIdle(goLabel, t('account.del.confirm'));
@@ -743,6 +743,30 @@ function deleteStep2(a: AccountInfo, h: AccountHandlers): void {
   showModal({ titleKey: 'account.del.sure', body, footer, width: 520, dismissable: false });
   body.closest('.go-modal')?.classList.add('go-account-modal');
   pw.focus();
+}
+
+/** 3. "Account eliminato": dove cancellare la password rimasta salvata (3.18v, bozza 93 B, D112). */
+export function accountDeleted(ua = navigator.userAgent, host = location.hostname): void {
+  const place = passwordPlace(ua);
+  const steps: TranslationKey[] =
+    place === 'iphone'
+      ? ['account.gone.ios1', namedAfterVercel(host) ? 'account.gone.ios2Vercel' : 'account.gone.ios2', 'account.gone.ios3']
+      : place === 'chrome'
+        ? ['account.gone.chrome1', 'account.gone.chrome2', 'account.gone.chrome3']
+        : [];
+  const body = div(
+    'go-af go-acc__gone',
+    el('p', { class: 'go-af__lead', i18n: 'account.gone.lead' }),
+    el('p', { class: 'go-af__small go-af__mute', i18n: `account.gone.${place}` as TranslationKey }),
+    steps.length ? el('ol', { class: 'go-acc__steps' }, ...steps.map((k) => el('li', { i18n: k }))) : null
+  );
+  const ok = button({ i18n: 'account.gone.ok' }, { variant: 'primary', size: 'md', onClick: () => closeModal() });
+  const footer = div('go-af__foot go-af__foot--end', ok);
+  applyTranslations(body);
+  applyTranslations(footer);
+  showModal({ titleKey: 'account.gone.title', body, footer, width: 520 });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
+  ok.focus();
 }
 
 // ── "Non sei connesso" (bozza 22, D40) ───────────────────────────────────────
