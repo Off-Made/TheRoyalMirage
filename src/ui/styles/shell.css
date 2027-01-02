@@ -412,6 +412,8 @@
 
 /* Pillola oro che scivola sotto l'opzione scelta (R.2) */
 .go-segmented { position: relative; }
+/* Telefoni molto stretti: con quattro scelte (qualità grafica) usciva dalla finestra di 4 punti. */
+@media (max-width: 350px) { .go-segmented .go-seg { padding-inline: 10px; } }
 .go-seg { position: relative; z-index: 1; transition: color 200ms var(--ease-out); }
 .go-segmented__glider {
   position: absolute;

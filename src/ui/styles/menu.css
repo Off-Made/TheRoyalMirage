@@ -600,12 +600,14 @@
 .go-legal {
   margin: 0 auto;
   padding: var(--sp-4) var(--gutter) var(--sp-5);
-  max-width: 72ch;
+  max-width: none;
+  text-wrap: balance; /* su una riga dove ci sta; se no, righe pari (Mirko, 2/1) */
   font-size: var(--fs-xs);
   line-height: 1.5;
   text-align: center;
   color: var(--text-mute);
 }
+.go-lobby .go-legal { padding-inline: 0; }
 
 /* ══════════════════════════════════════════════════════ RESPONSIVE */
 @media (max-width: 1100px) {
