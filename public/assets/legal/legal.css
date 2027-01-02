@@ -41,7 +41,10 @@ th { text-align:left; color:var(--light); font-weight:700; padding:8px 12px; bor
 td { padding:12px; vertical-align:top; border-bottom:1px solid rgba(74,47,82,.8); } td:first-child { color:var(--paper); font-weight:600; }
 details { border-bottom:1px solid rgba(74,47,82,.8); } details:last-child { border:0; }
 summary { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:17px 2px; cursor:pointer; list-style:none; font:800 22px/1.2 'Big Shoulders Display',sans-serif; color:var(--paper); }
-summary::-webkit-details-marker { display:none; } summary::after { content:'+'; font:700 24px/1 Manrope; color:var(--gold); } details[open] summary { color:var(--light); } details[open] summary::after { content:'−'; }
+summary::-webkit-details-marker { display:none; } summary { transition:color .25s; -webkit-tap-highlight-color:transparent; }
+/* Il piu' che diventa meno: la stanghetta verticale si accorcia. */
+summary::after { content:''; flex:none; width:16px; height:16px; margin-right:2px; background:linear-gradient(var(--gold),var(--gold)) center/100% 2.5px no-repeat,linear-gradient(var(--gold),var(--gold)) center/2.5px 100% no-repeat; transition:background-size .25s; }
+details[open]:not(.closing) summary { color:var(--light); } details[open]:not(.closing) summary::after { background-size:100% 2.5px,2.5px 0; }
 .back { border:0; font-family:inherit; cursor:pointer; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline:2px solid var(--light); outline-offset:3px; border-radius:8px; }
 .back:focus-visible { border-radius:99px; }
@@ -53,7 +56,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:2px solid
 @media (max-width:860px) { .back { min-height:44px; } .text > p:first-child { margin-top:16px; font-size:16px; } }
 .tabs a { white-space:nowrap; }
 @media (max-width:360px) { .logo { font-size:19px; } .back { padding:0 14px; } .tabs a { padding:9px 13px; } }
-@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } summary, summary::after { transition:none; } }
 @media print { body { background:#fff; color:#000; } body::before, .bar, .tabs, .index, .brief { display:none; } .text, b, td:first-child, summary, h1, a { color:#000 !important; background:none !important; } }
 /* La tacca dell'iPhone in orizzontale, e i riquadri affiancati quando c'e' posto. */
 @media (max-width:860px) { .wrap { padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); } }
