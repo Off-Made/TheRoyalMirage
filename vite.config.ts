@@ -17,6 +17,12 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
     rollupOptions: {
+      // Il gioco, e la paginetta "Non voglio piu' questi auguri" (4.7) nelle due lingue.
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        auguri: fileURLToPath(new URL('./auguri/index.html', import.meta.url)),
+        'auguri-en': fileURLToPath(new URL('./auguri/en/index.html', import.meta.url)),
+      },
       output: {
         manualChunks: {
           pixi: ['pixi.js', 'pixi-filters'],

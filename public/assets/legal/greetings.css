@@ -1,0 +1,20 @@
+/*
+ * THE ROYAL MIRAGE - "Non voglio piu' questi auguri" (4.7; bozza 118 A). Lo
+ * sfondo, i colori e la barra sono quelli di /assets/legal/legal.css.
+ */
+.stage { min-height:calc(100dvh - 190px); display:grid; place-items:center; }
+.box { box-sizing:border-box; width:min(460px,100%); min-height:120px; display:grid; align-content:center; justify-items:center; gap:12px; padding:30px 28px 24px; border-radius:24px; background:rgba(18,8,20,.95); border:1px solid rgba(242,193,78,.4); text-align:center; }
+.box h1 { margin:0; padding:0 .1em .1em; font-size:34px; outline:none; } .box p { margin:0; } .box .note { color:var(--mute); font-size:14px; }
+.mark { display:grid; place-items:center; width:76px; height:76px; } .mark img { width:76px; height:76px; }
+.mark.done { border-radius:50%; background:linear-gradient(var(--light),var(--gold)); animation:pop .42s cubic-bezier(.2,1.4,.4,1); }
+.mark svg { width:58px; height:58px; fill:none; stroke:var(--raised); stroke-width:7; stroke-linecap:round; stroke-linejoin:round; }
+@keyframes pop { from { transform:scale(.5); opacity:0; } }
+.buttons { width:100%; display:grid; gap:8px; margin-top:4px; }
+.buttons button { min-height:50px; border-radius:99px; font:800 16px Manrope,system-ui,sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.buttons .main { border:0; background:linear-gradient(var(--hot),var(--gold) 45%,var(--deep)); color:var(--raised); } .buttons .second { min-height:46px; border:1px solid rgba(194,174,196,.45); background:none; color:var(--soft); font-weight:700; font-size:15px; }
+.buttons button:disabled { opacity:.55; cursor:default; } .buttons button:focus-visible { border-radius:99px; }
+@media (max-width:860px) { .stage { min-height:calc(100dvh - 150px); } .box { padding:24px 18px 20px; } }
+@media (max-height:460px) { .wrap { padding-top:8px; padding-bottom:12px; } .stage { min-height:0; } .box { width:min(620px,100%); gap:7px; padding:14px 20px; } .box h1 { font-size:27px; } .box .mark { display:none; } .buttons button, .buttons .second { min-height:44px; } }
+@media (max-height:460px) and (min-width:480px) { .buttons { grid-auto-flow:column; grid-auto-columns:1fr; gap:10px; } }
+@media (max-height:260px) { .box { gap:4px; padding:10px 18px; } .box p { font-size:14px; line-height:1.4; } .box .note { font-size:12.5px; } }
+@media (prefers-reduced-motion:reduce) { .mark.done { animation:none; } }

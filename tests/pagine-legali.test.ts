@@ -1,6 +1,7 @@
 /** Privacy e termini d'uso: /privacy e /termini (4.2, 4.2b; D116). */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { greeting } from '../supabase/functions/birthday-emails/index';
 
 const read = (f: string) => readFileSync(f, 'utf8');
 const pages = { privacy: read('public/privacy/index.html'), termini: read('public/termini/index.html') };
@@ -57,5 +58,23 @@ describe('pagine privacy e termini', () => {
   it('dal gioco si aprono in un\'altra scheda', () => {
     expect(read('src/ui/legal.ts')).toContain("target: '_blank'");
     for (const f of ['RegisterModal', 'StartScreen', 'SettingsModal']) expect(read(`src/ui/dom/${f}.ts`)).toContain("legalLink(");
+  });
+});
+
+describe('"Non voglio piu\' questi auguri" (4.7, D120)', () => {
+  const page = readFileSync('src/pages/greetings.ts', 'utf8');
+  it.each(['it', 'en'] as const)('il link dell\'email porta a una pagina che c\'e\' (%s)', (lang) => {
+    const { stop } = greeting({ user_id: 'u', year: 2027, email: 'a@b.it', name: 'M', lang, until: '2027-01-09', claimed: false, token: 't' }, '');
+    const html = readFileSync(`${stop.slice(1).split('#')[0]}/index.html`, 'utf8');
+    expect(html).toContain(`<html lang="${lang}">`);
+    expect(html).toContain('noindex');
+    // E la compilazione la conosce: senza, online darebbe "pagina non trovata".
+    expect(readFileSync('vite.config.ts', 'utf8')).toContain(`./auguri/${lang === 'en' ? 'en/' : ''}index.html`);
+  });
+  it('chiama l\'interruttore dell\'Account con il suo nome', () => {
+    for (const lang of ['it', 'en']) {
+      const label = /'account\.birthday': '([^']+)'/.exec(readFileSync(`src/i18n/${lang}.ts`, 'utf8'))![1]!;
+      expect(page).toContain(label);
+    }
   });
 });
