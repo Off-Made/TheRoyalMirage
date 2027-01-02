@@ -1,14 +1,12 @@
 /**
- * THE ROYAL MIRAGE — "I tuoi dati" e "Cancella tutto" (3.14, 3.18u;
- * bozze 24, 26, 82; D35, D44, D107).
+ * THE ROYAL MIRAGE — Il backup di prima degli account e "Cancella tutto"
+ * (3.14, 3.18u; bozze 24, 26, 82; D35, D44, D107). "I tuoi dati" sta in
+ * MyDataModal.
  *
- * I tuoi dati (bozza 82):
- *   Progressi              si salvano online da soli: qui se ne vede lo stato
- *   Scarica i miei dati    una copia da tenere, che non si ricarica nel gioco
- *   Backup di prima degli account    si carica una volta sola, anche dopo aver
- *                          giocato: prima si confronta con i progressi di adesso
- * Un backup non deve far tornare i soldi persi (P61): niente ritorno al
- * salvataggio precedente e niente ripristino delle copie automatiche.
+ * Backup di prima degli account: si carica una volta sola, anche dopo aver
+ * giocato; prima si confronta con i progressi di adesso. Un backup non deve far
+ * tornare i soldi persi (P61): niente ritorno al salvataggio precedente e
+ * niente ripristino delle copie automatiche.
  * Cancella tutto (bozza 24): con l'account "Solo su questo dispositivo" o
  * "Anche online", nessuna scelta gia' fatta; poi il pulsante da tenere premuto.
  * Senza account solo il pulsante da tenere premuto.
@@ -19,9 +17,8 @@ import { applyTranslations, getLanguage, t, type TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { holdButton } from './holdButton';
-import { exportBackup } from './SettingsModal';
+import { openMyData } from './MyDataModal';
 import { settingsAccount } from '../settingsAccount';
-import { getSaveStatus, onSaveStatus, type SaveStatus } from '../saveStatus';
 import { parseBackup, writeExtra, type BackupFile } from '@/state/backup';
 import { markRestored } from '@/cloud/syncMeta';
 import { tierFor } from '@/state/progression';
@@ -30,60 +27,28 @@ import { actions, getState } from '@/state/store';
 
 const day = (at: number) => new Date(at).toLocaleDateString(getLanguage(), { day: '2-digit', month: '2-digit' });
 
-const STATUS: Record<Exclude<SaveStatus, 'hidden'>, { key: TranslationKey; tone: string }> = {
-  saved: { key: 'mydata.saved', tone: 'is-ok' },
-  saving: { key: 'mydata.saving', tone: 'is-wait' },
-  offline: { key: 'mydata.offline', tone: 'is-wait' },
-  'problem-rejected': { key: 'mydata.problem', tone: 'is-bad' },
-  'problem-version': { key: 'mydata.problem', tone: 'is-bad' },
-};
-
-function row(title: TranslationKey, hint: HTMLElement, side: Node | null): HTMLElement {
-  return div('go-mydata__row', div('go-mydata__text', el('b', { i18n: title }), hint), side);
-}
-
-export function openMyData(onBack?: () => void): void {
+/** "Backup di prima degli account": una finestra sua, perche' serve a pochi (bozza 102). */
+export function openOldBackup(onBack?: () => void): void {
   const acc = settingsAccount();
-
-  const status = div('go-mydata__status');
-  const paint = (s: SaveStatus) => {
-    const v = s === 'hidden' ? null : STATUS[s];
-    status.className = `go-mydata__status ${v?.tone ?? ''}`;
-    status.replaceChildren(...(v ? [el('i', { attrs: { 'aria-hidden': true } }), el('span', { text: t(v.key) })] : []));
-  };
-  paint(getSaveStatus());
-  const off = onSaveStatus((s) => (status.isConnected ? paint(s) : off()));
-
-  // Il file di prima degli account: con l'account il pulsante si accende quando si sa se e' gia' stato usato.
-  const hint = el('small', { i18n: acc ? 'mydata.oldHint' : 'mydata.fileHint' });
-  const load = button({ i18n: 'mydata.load' }, { variant: 'secondary', size: 'sm', onClick: () => pickFile(onBack) });
-  const side = div('go-mydata__side', load);
+  // Con l'account il pulsante si accende quando si sa se il file e' gia' stato usato.
+  const hint = el('p', { class: 'go-af__lead', i18n: acc ? 'mydata.oldHint' : 'mydata.fileHint' });
+  const load = button({ i18n: 'mydata.load' }, { variant: 'primary', size: 'md', onClick: () => pickFile(onBack) });
   if (acc) {
     load.disabled = true;
     void acc.legacyImport().then((at) => {
       if (at === null) load.disabled = false;
       else if (at === 'offline') hint.textContent = t('mydata.oldOffline');
-      else {
-        hint.textContent = t('mydata.oldDone');
-        side.replaceChildren(el('span', { class: 'go-mydata__done', text: t('mydata.oldWhen', { date: day(at) }) }));
-      }
+      else hint.textContent = `${t('mydata.oldDone')} ${t('mydata.oldWhen', { date: day(at) })}.`;
     });
   }
-
-  const body = div(
-    'go-af go-mydata',
-    row('mydata.progress', el('small', { i18n: acc ? 'mydata.progressHint' : 'mydata.progressHere' }), acc ? status : null),
-    row('mydata.download', el('small', { i18n: acc ? 'mydata.downloadHint' : 'mydata.downloadHere' }), button({ i18n: 'mydata.downloadBtn' }, { variant: 'secondary', size: 'sm', onClick: exportBackup })),
-    row(acc ? 'mydata.old' : 'mydata.file', hint, side)
-  );
-  const footer = div('go-af__foot', onBack ? button({ i18n: 'backup.back' }, { variant: 'ghost', size: 'md', onClick: onBack }) : el('span'));
+  const body = div('go-af', hint);
+  const footer = div('go-af__foot', button({ i18n: 'mydata.back' }, { variant: 'ghost', size: 'md', onClick: () => openMyData(onBack) }), load);
   applyTranslations(body);
   applyTranslations(footer);
-  showModal({ titleKey: 'mydata.title', body, footer, width: 660 });
-  body.closest('.go-modal')?.classList.add('go-account-modal', 'go-mydata-modal');
+  showModal({ titleKey: acc ? 'mydata.old' : 'mydata.file', body, footer, width: 500 });
+  body.closest('.go-modal')?.classList.add('go-account-modal');
 }
 
-/** Sceglie il file e lo controlla. Con l'account si carica solo se e' di prima degli account. */
 function pickFile(onBack?: () => void): void {
   const input = el('input', { attrs: { type: 'file', accept: '.json,application/json' } }) as HTMLInputElement;
   input.addEventListener('change', async () => {

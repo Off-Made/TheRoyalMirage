@@ -13,35 +13,15 @@ import { canAddToHome, openHomeSteps } from './HomeTip';
 import { settings, actions, store } from '@/state/store';
 import type { Language, Quality } from '@/state/settings';
 import { setLanguage, applyTranslations, getLanguage, rememberLanguage } from '@/i18n';
-import {
-  backupFileName,
-  createBackup,
-} from '@/state/backup';
 import { game } from '@/core/App';
 import { toast } from './Toasts';
 import { t } from '@/i18n';
-import { openMyData, openWipe } from './BackupModal';
+import { openWipe } from './BackupModal';
+import { openMyData } from './MyDataModal';
 import { legalLink } from '../legal';
 
 function group(titleKey: string, ...rows: Node[]): HTMLElement {
   return div('go-group', el('h3', { class: 'go-group__title', i18n: titleKey }), ...rows);
-}
-
-/** "Scarica i miei dati": una copia da tenere, che con l'account non si ricarica (anche da "Elimina account", 3.6c). */
-export function exportBackup(): void {
-  actions.flushSave();
-  const b = createBackup();
-  if (!b) {
-    toast(t('mydata.empty'), 'warn');
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' }));
-  const a = el('a', { attrs: { href: url, download: backupFileName(b.exportedAt) } });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast(t('mydata.downloaded'), 'info');
 }
 
 export function openSettings(onLanguageChanged?: () => void): void {

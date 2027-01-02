@@ -402,3 +402,27 @@ describe('Sfida High Roller: i tentativi vengono registrati', () => {
     expect(S.getState().challenge.attempts.length).toBe(0);
   });
 });
+
+/** Nel PDF "I tuoi dati" la somma dei giochi deve fare il totale: chi la controlla non deve trovare differenze (D117). */
+describe('numeri per gioco', () => {
+  it('per chi inizia ora la somma dei giochi fa sempre il totale', async () => {
+    const { GAMES } = await import('@/games/registry');
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3000; i++) {
+      const g = GAMES[Math.floor(rnd() * GAMES.length)]!.id;
+      if (balance() < 2_000) S.actions.grant(50_000);
+      const bet = 10 + Math.floor(rnd() * 900);
+      expect(S.actions.placeBet(g, bet)).toBe(true);
+      // Raddoppi, divisioni e assicurazioni; e ogni tanto una giocata lasciata a meta'.
+      if (rnd() < 0.2) S.actions.placeBet(g, bet, { countRound: false });
+      if (rnd() < 0.95) S.actions.settle(g, bet, rnd() < 0.4 ? Math.floor(bet * rnd() * 5) : 0);
+      if (i % 50 && i < 2999) continue;
+      const w = S.wallet();
+      const sum = (k: 'rounds' | 'wagered' | 'won') => w.stats.reduce((a, x) => a + x[k], 0);
+      expect([sum('rounds'), sum('wagered'), sum('won')]).toEqual([w.spins, w.totalWagered, w.totalWon]);
+    }
+    expect(S.wallet().stats.every((x) => GAMES.some((g) => g.id === x.game))).toBe(true);
+    expect(S.wallet().stats).toHaveLength(GAMES.length);
+  });
+});

@@ -365,6 +365,35 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
   const settingsHooks = (userId: string, username: string) => ({
     userId,
     username,
+    details: async () => {
+      const c = await client();
+      const [{ data: u }, { data: p, error }, { data: sv }] = await Promise.all([
+        c.auth.getUser(),
+        c.from('profiles').select('username, display_name, first_name, last_name, birth_date, created_at, avatar').eq('id', userId).maybeSingle(),
+        c.from('player_saves').select('updated_at, extra').eq('user_id', userId).maybeSingle(),
+      ]);
+      if (error || !p || !u.user) return null;
+      const r = p as { username: string; display_name: string; first_name: string; last_name: string; birth_date: string | null; created_at: string; avatar: string | null };
+      const save = sv as { updated_at: string; extra: Record<string, string> | null } | null;
+      const { DEVICE_EXTRA_KEY, deviceLabelIn } = await import('@/cloud/firstSync');
+      const kind = (await import('@/cloud/avatar')).parseAvatar(r.avatar).kind;
+      const ways = (u.user.app_metadata?.providers as string[] | undefined) ?? [];
+      return {
+        username: r.username,
+        displayName: r.display_name,
+        firstName: r.first_name,
+        lastName: r.last_name,
+        email: u.user.email ?? '',
+        birthDate: r.birth_date,
+        createdAt: Date.parse(r.created_at),
+        password: ways.includes('email'),
+        google: ways.includes('google'),
+        birthdayEmails: u.user.user_metadata?.birthday_emails === true,
+        avatar: kind === 'none' ? null : kind,
+        savedAt: save ? Date.parse(save.updated_at) : null,
+        device: deviceLabelIn(save?.extra?.[DEVICE_EXTRA_KEY] ?? null, getLanguage()),
+      };
+    },
     legacyImport: async () => {
       try {
         const { data, error } = await (await client()).from('legacy_imports').select('imported_at').eq('user_id', userId).maybeSingle();
@@ -485,7 +514,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
           await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
           return 'ok';
         },
-        onBackup: () => void import('./dom/SettingsModal').then((m) => m.exportBackup()),
+        preparePdf: async () => (await import('./myData')).preparePdf(),
         report,
         chooseIcon: async (icon) => {
           const c = await client();

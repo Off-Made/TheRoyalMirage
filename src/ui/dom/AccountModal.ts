@@ -19,6 +19,8 @@ import { applyTranslations, t } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
+import { downloadProblem } from './MyDataModal';
+import type { ReadyFile } from '../myData';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
 import { restAfterFill } from './autofill';
 import { askToSavePassword, keychainUser } from './keychainUser';
@@ -67,8 +69,8 @@ export interface AccountHandlers {
   onForgot: (username: string) => void;
   /** Elimina account (3.6c): con la password attuale; "ok" se fatto. */
   deleteAccount: (password: string) => Promise<string>;
-  /** "Scarica il backup" prima di eliminare. */
-  onBackup: () => void;
+  /** Il PDF con i propri dati, prima di eliminare (4.9). */
+  preparePdf: () => Promise<ReadyFile>;
   /** "Segnala un errore" dal cambio username (3.7). */
   report: (d: ReportData) => Promise<ReportResult>;
   /** Avatar (3.6d): un'icona o null = nessun avatar; foto caricata o tolta. "ok" se fatto. */
@@ -655,6 +657,26 @@ function changePassword(a: AccountInfo, h: AccountHandlers): void {
 
 // ── Elimina account (3.6c, ex 4.3; bozze 08 e 09; D35, D38) ───────────────────
 
+/** "Scarica i tuoi dati" → "Preparo il PDF…" → "PDF scaricato ✓": qui niente animazione, e' una frase. */
+function pdfLink(h: AccountHandlers): HTMLButtonElement {
+  const a = el('button', { class: 'go-link go-af__link', attrs: { type: 'button', 'aria-live': 'polite' }, i18n: 'account.del.backup' }) as HTMLButtonElement;
+  a.addEventListener('click', async () => {
+    a.disabled = true;
+    a.textContent = t('mydata.pdfPreparing');
+    try {
+      const f = await h.preparePdf();
+      if (!a.isConnected) return;
+      f.save();
+      a.textContent = `${t('mydata.pdfDoneShort')} ✓`;
+    } catch (e) {
+      a.textContent = t('account.del.backup');
+      if (a.isConnected) downloadProblem(e);
+    }
+    a.disabled = false;
+  });
+  return a;
+}
+
 /** 1. "Tieni premuto per eliminare". */
 function deleteStep1(a: AccountInfo, h: AccountHandlers): void {
   const hold = holdButton(t('account.del.hold'), () => deleteStep2(a, h));
@@ -681,7 +703,7 @@ function deleteStep1(a: AccountInfo, h: AccountHandlers): void {
       { class: 'go-af__small' },
       el('span', { i18n: 'account.del.backupPre' }),
       ' ',
-      el('button', { class: 'go-link go-af__link', attrs: { type: 'button' }, i18n: 'account.del.backup', on: { click: () => h.onBackup() } })
+      pdfLink(h)
     )
   );
   const footer = div('go-af__foot', button({ i18n: 'reg.back' }, { variant: 'ghost', size: 'md', onClick: () => openAccount(h) }));
