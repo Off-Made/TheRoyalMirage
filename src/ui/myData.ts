@@ -17,10 +17,20 @@ export interface ReadyFile {
 /** Serve la rete: senza, mancherebbero i dati dell'account. */
 export class NeedNetwork extends Error {}
 
+/**
+ * iPhone e iPad (anche quando l'iPad si presenta come un Mac). Qui un file che
+ * Safari sa mostrare, come un PDF, si apre AL POSTO del sito invece di
+ * scaricarsi (visto da Mirko il 2/1, P104), e prima di ogni download Safari
+ * chiede conferma: quindi il file va dato come "generico" e non si puo' dire
+ * "scaricato" prima del si' del giocatore.
+ */
+export const asksBeforeDownload = (): boolean =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 const two = (n: number) => String(n).padStart(2, '0');
 
 function file(data: BlobPart, type: string, name: string): ReadyFile {
-  const url = URL.createObjectURL(new Blob([data], { type }));
+  const url = URL.createObjectURL(new Blob([data], { type: asksBeforeDownload() ? 'application/octet-stream' : type }));
   return {
     save: () => {
       const a = document.createElement('a');

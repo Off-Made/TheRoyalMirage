@@ -288,7 +288,7 @@ export function drawMyData(pdf: Pdf, d: PdfData, icons: Partial<Record<IconName,
     const ry = y + 12 + Math.floor(i / 4) * gap;
     icon(achIcon(a.id), x, ry, 6);
     pdf.text(tx(`ach.${a.id}` as TranslationKey), x + 8, ry + 2.7, { font: 'bold', size: 8.2, color: C.strong, max: aw4 - 10 });
-    if (a.reward) pdf.text(`+${formatMoney(a.reward)}`, x + 8, ry + 5.9, { font: 'text', size: 7.8, color: C.body, max: aw4 - 10 });
+    pdf.text(a.reward ? `+${formatMoney(a.reward)}` : tx('pdf.noPrize'), x + 8, ry + 5.9, { font: 'text', size: 7.8, color: C.body, max: aw4 - 10 });
   });
   if (!mine.length) pdf.text(tx('pdf.noAchievements'), L + 5, y + 16, { font: 'text', size: 9.2, color: C.body });
   y += ah + 4;

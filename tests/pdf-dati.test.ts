@@ -141,6 +141,11 @@ describe('il documento', () => {
     expect(await says(90_000)).toBe(true);
   });
 
+  it('i riconoscimenti senza premio lo dicono', async () => {
+    const f = await make(data({ progression: { ...initialProgression(), achievements: ['comeback', 'vip_noble', 'vip_sheikh', 'first_bet'] } }));
+    expect(f.all.filter((x) => x === 'Senza premio')).toHaveLength(3);
+  });
+
   it.each(['it', 'en'] as const)('niente esce dalla pagina, nemmeno con numeri e nomi enormi (%s)', async (lang) => {
     const big = { ...initialWallet(), balance: 999_999_999_999, totalWon: 888_888_888_888, totalWagered: 777_777_777_777, biggestWin: 99_999_999_999, spins: 12_345_678 };
     const f = await make(

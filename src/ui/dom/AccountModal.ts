@@ -20,7 +20,7 @@ import type { TranslationKey } from '@/i18n';
 import { showModal, closeModal } from './Modal';
 import { toast } from './Toasts';
 import { downloadProblem } from './MyDataModal';
-import type { ReadyFile } from '../myData';
+import { asksBeforeDownload, type ReadyFile } from '../myData';
 import { RULES, field, hint, input, matchHint, setHint, wrap } from './RegisterModal';
 import { restAfterFill } from './autofill';
 import { askToSavePassword, keychainUser } from './keychainUser';
@@ -667,7 +667,7 @@ function pdfLink(h: AccountHandlers): HTMLButtonElement {
       const f = await h.preparePdf();
       if (!a.isConnected) return;
       f.save();
-      a.textContent = `${t('mydata.pdfDoneShort')} ✓`;
+      a.textContent = `${t(asksBeforeDownload() ? 'mydata.pdfReadyShort' : 'mydata.pdfDoneShort')} ✓`;
     } catch (e) {
       a.textContent = t('account.del.backup');
       if (a.isConnected) downloadProblem(e);

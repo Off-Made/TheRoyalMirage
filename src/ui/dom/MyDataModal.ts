@@ -12,7 +12,7 @@ import { showModal } from './Modal';
 import { toast } from './Toasts';
 import { openOldBackup } from './BackupModal';
 import { playDownload } from './downloadCard';
-import { NeedNetwork, prepareJson, preparePdf } from '../myData';
+import { NeedNetwork, asksBeforeDownload, prepareJson, preparePdf } from '../myData';
 import { settingsAccount } from '../settingsAccount';
 import { getSaveStatus, onSaveStatus, type SaveStatus } from '../saveStatus';
 
@@ -34,7 +34,7 @@ export async function downloadJson(): Promise<void> {
     const f = await prepareJson();
     if (!f) return toast(t('mydata.empty'), 'warn');
     f.save();
-    toast(t('mydata.downloaded'), 'info');
+    if (!asksBeforeDownload()) toast(t('mydata.downloaded'), 'info'); // su iPhone lo chiede Safari: dirlo prima sarebbe falso
   } catch (e) {
     downloadProblem(e);
   }

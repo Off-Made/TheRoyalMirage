@@ -513,6 +513,8 @@
 @media (max-width: 340px) { .go-mydata { gap: 9px; } .go-pdfcard { padding: 12px 14px; gap: 8px 14px; } .go-pdfcard__btn { min-height: 44px; } .go-mydata__old--row { padding-top: 8px; } .go-mydata__status--strip { padding: 8px 12px; } }
 /* L'animazione del download (bozza 104): le misure le calcola downloadCard.ts. */
 .go-dl { position: absolute; inset: 0; pointer-events: none; }
+/* will-change: ognuno sul suo livello, cosi' muovendosi non lascia tracce sulla card (P105, Safari). */
+.go-dl__bar, .go-dl__ring, .go-dl__num, .go-dl__done { will-change: transform, opacity; }
 .go-dl__bar { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 99px; background: rgba(var(--gold-core-rgb), 0.16); }
 .go-dl__fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(var(--gold-hot), var(--gold-core) 45%, var(--gold-mid)); }
 .go-dl__tip { position: absolute; right: 0; top: 0; bottom: 0; width: 46px; max-width: 100%; border-radius: 99px; background: linear-gradient(90deg, transparent, rgba(var(--gold-hot-rgb), 0.9)); opacity: 0; }

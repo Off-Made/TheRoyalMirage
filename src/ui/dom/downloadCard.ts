@@ -5,15 +5,18 @@
  * la spunta ed esce "PDF scaricato!".
  *
  * Il file si prepara INTANTO. Se ci mette di piu', la linea rallenta verso il
- * 90% e aspetta; il download parte nell'istante in cui compare la scritta.
+ * 90% e aspetta; il download parte quando spunta e scritta sono del tutto
+ * comparse: su iPhone la conferma di Safari non deve coprire l'animazione.
  */
 import { div, el } from './el';
 import { t } from '@/i18n';
 import { motionOff } from '../motion';
-import type { ReadyFile } from '../myData';
+import { asksBeforeDownload, type ReadyFile } from '../myData';
 
 const FILL_S = 2.15;
-const HOLD_S = 2.6;
+/** Quando la linea e' piena da tanto cosi', spunta e scritta sono complete: parte il download. */
+const SAVE_S = 1.05;
+const HOLD_S = 2.8;
 /** Piu' di cosi' non si aspetta: qualcosa non va. */
 const GIVE_UP_S = 25;
 
@@ -25,6 +28,9 @@ const out = (x: number) => 1 - (1 - x) ** 3;
 const back = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
 /** Un solo movimento continuo, dolce all'inizio e alla fine (Mirko, 2/1). */
 const ease = (x: number) => mix(0.5 - 0.5 * Math.cos(Math.PI * x), x, 0.35);
+
+/** Sui pixel veri dello schermo: a meta' di un pixel Safari puo' lasciare una riga dove la linea e' passata (P105). */
+const snap = (v: number) => Math.round(v * devicePixelRatio) / devicePixelRatio;
 
 const CHECK = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 33.5 28.5 43 46 23.5" pathLength="1"/></svg>';
 
@@ -91,12 +97,13 @@ export function playDownload(card: HTMLElement, button: HTMLButtonElement, prepa
     let x = 0; // avanzamento del riempimento, 0..1
     let rate = 1;
     let full = -1; // quando la linea e' piena
+    let said = false;
     let saved = false;
+    const asks = asksBeforeDownload();
 
     const say = () => {
-      saved = true;
-      done.replaceChildren(el('b', { text: t('mydata.pdfDone') }), el('span', { text: t('mydata.pdfWhere') }));
-      file!.save();
+      said = true;
+      done.replaceChildren(el('b', { text: t(asks ? 'mydata.pdfReady' : 'mydata.pdfDone') }), el('span', { text: t(asks ? 'mydata.pdfConfirm' : 'mydata.pdfWhere') }));
     };
 
     const frame = (now: number) => {
@@ -136,9 +143,9 @@ export function playDownload(card: HTMLElement, button: HTMLButtonElement, prepa
         for (const o of old) o.style.opacity = String(Math.max(1 - seg(u, 0, 0.25), gone));
         button.style.visibility = gone > 0 ? '' : 'hidden';
       }
-      bar.style.width = `${w}px`;
-      bar.style.height = `${h}px`;
-      bar.style.transform = `translate(${cx - w / 2}px, ${cy - h / 2}px)`;
+      bar.style.width = `${snap(w)}px`;
+      bar.style.height = `${snap(h)}px`;
+      bar.style.transform = `translate(${snap(cx - w / 2)}px, ${snap(cy - h / 2)}px)`;
       const filling = still || u >= 0.45;
       fill.style.width = filling ? `${p * 100}%` : '100%';
       fill.style.opacity = filling ? '1' : String(1 - seg(u, 0.23, 0.45)); // da pulsante d'oro a linea vuota
@@ -149,14 +156,18 @@ export function playDownload(card: HTMLElement, button: HTMLButtonElement, prepa
       }
       svg.style.opacity = round ? '1' : '0';
       path.style.strokeDashoffset = String(1 - out(seg(f, 0.7, 1)));
-      const pulse = seg(f, 0.65, 1.25);
+      const pulse = seg(f, 0.6, 1.05);
       const rd = mix(disc, disc * 1.9, out(pulse));
       ring.style.width = ring.style.height = `${rd}px`;
       ring.style.transform = `translate(${cw / 2 - rd / 2}px, ${discY - rd / 2}px)`;
       ring.style.opacity = pulse > 0 && pulse < 1 ? String((1 - pulse) * 0.8) : '0';
 
-      // La scritta e il download, nello stesso istante.
-      if (!saved && full >= 0 && f >= 0.7) say();
+      if (!said && full >= 0 && f >= 0.7) say();
+      if (said && !saved && f >= SAVE_S) {
+        saved = true;
+        // Un fotogramma dopo: prima si vede la scritta intera, poi parte il file.
+        requestAnimationFrame(() => layer.isConnected && file!.save());
+      }
       const shown = out(seg(f, 0.7, 1));
       done.style.opacity = String(shown * (1 - gone));
       done.style.transform = `translateY(${(1 - shown) * 10}px)`;
