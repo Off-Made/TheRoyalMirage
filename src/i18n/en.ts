@@ -756,7 +756,7 @@ export const en: Record<keyof typeof it, string> = {
   'mydata.pdfWhere': 'You will find it in your downloads',
   'mydata.pdfReady': 'PDF ready!',
   'mydata.pdfReadyShort': 'PDF ready',
-  'mydata.pdfConfirm': 'Confirm and find it in your downloads',
+  'mydata.pdfConfirm': 'Tap “Download” and find it in your downloads',
   'mydata.pdfFailed': 'The PDF could not be created. Try again shortly.',
   'mydata.oldOnce': 'It can be loaded only once.',
   'mydata.back': '← Your data',

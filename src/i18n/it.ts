@@ -754,7 +754,7 @@ export const it = {
   'mydata.pdfWhere': 'Lo trovi nei tuoi download',
   'mydata.pdfReady': 'PDF pronto!',
   'mydata.pdfReadyShort': 'PDF pronto',
-  'mydata.pdfConfirm': 'Conferma e lo trovi nei download',
+  'mydata.pdfConfirm': 'Premi «Scarica» e lo trovi nei download',
   'mydata.pdfFailed': 'Il PDF non si è creato. Riprova tra poco.',
   'mydata.oldOnce': 'Si può caricare una volta sola.',
   'mydata.back': '← I tuoi dati',
