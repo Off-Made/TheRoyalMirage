@@ -738,6 +738,7 @@ export const en: Record<keyof typeof it, string> = {
   'save.downloadedOther': 'another device',
   'save.downloadedText': 'You played there recently: now you are up to date here too.',
   'backup.needNet': 'You need a connection: try again shortly.',
+  'legal.group': 'Information',
   'legal.privacy': 'Privacy',
   'legal.privacyFull': 'Privacy notice',
   'legal.terms': 'Terms of use',

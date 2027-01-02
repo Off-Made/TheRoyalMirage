@@ -39,8 +39,14 @@
 }
 /* Privacy e termini (D116): i due nomi non si spezzano a meta'. */
 .go-start__legal-links { white-space: nowrap; }
-.go-start__legal .go-link, .go-legal .go-link { padding: 0; border: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
-.go-legal { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--text-mute); }
+.go-start__legal .go-link { padding: 0; border: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.go-legalbox { border: 1px solid var(--border-gold); border-radius: 16px; overflow: hidden; background: rgba(var(--plum-abyss-rgb), 0.35); }
+.go-legalbox__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 12px 16px; font-weight: 700; color: var(--text-strong); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: background-color 0.15s; }
+.go-legalbox__row + .go-legalbox__row { border-top: 1px solid var(--border-soft); }
+.go-legalbox__row::after { content: '›'; font-size: 22px; line-height: 1; color: var(--gold-core); }
+.go-legalbox__row:active { background: rgba(var(--gold-core-rgb), 0.14); }
+@media (hover: hover) { .go-legalbox__row:hover { background: rgba(var(--gold-core-rgb), 0.08); } }
+.go-legalbox__row:focus-visible { outline: 2px solid var(--gold-light); outline-offset: -3px; border-radius: 15px; }
 .go-start__why { display: grid; gap: var(--sp-4); }
 .go-start__why-title { margin: 0; font: 800 var(--fs-xl) var(--font-display); color: var(--text-gold); letter-spacing: 0.02em; }
 .go-start__why-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }

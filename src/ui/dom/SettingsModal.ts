@@ -175,7 +175,8 @@ export function openSettings(onLanguageChanged?: () => void): void {
       ),
       fieldRow('settings.wipe', button({ i18n: 'settings.wipe' }, { variant: 'danger', size: 'sm', onClick: () => openWipe() }))
     ),
-    el('p', { class: 'go-legal' }, legalLink('privacy', 'legal.privacyFull'), ' · ', legalLink('termini', 'legal.terms'))
+    // Un riquadro solo con due righe da toccare (Mirko, bozza 107 C).
+    group('legal.group', div('go-legalbox', legalLink('privacy', 'legal.privacyFull', 'go-legalbox__row'), legalLink('termini', 'legal.terms', 'go-legalbox__row')))
   );
 
   showModal({ titleKey: 'settings.title', body, width: 760 });

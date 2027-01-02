@@ -736,6 +736,7 @@ export const it = {
   'save.downloadedOther': 'un altro dispositivo',
   'save.downloadedText': 'Hai giocato là di recente: ora sei aggiornato anche qui.',
   'backup.needNet': 'Serve la rete: riprova tra poco.',
+  'legal.group': 'Informazioni',
   'legal.privacy': 'Privacy',
   'legal.privacyFull': 'Informativa sulla privacy',
   'legal.terms': 'Termini d’uso',

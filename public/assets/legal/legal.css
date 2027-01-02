@@ -15,11 +15,14 @@ a { color:var(--light); }
 .logo { font:900 23px/1 'Big Shoulders Inline Display',sans-serif; background:var(--gold-text); -webkit-background-clip:text; background-clip:text; color:transparent; text-decoration:none; white-space:nowrap; }
 .back { display:grid; place-items:center; min-height:42px; padding:0 20px; border-radius:99px; background:linear-gradient(var(--hot),var(--gold) 45%,var(--deep)); color:var(--raised); font-weight:800; font-size:14px; text-decoration:none; white-space:nowrap; }
 .wrap { max-width:1080px; margin:0 auto; padding:40px 24px 80px; }
-.tabs { display:inline-flex; padding:4px; border-radius:99px; background:var(--base); border:1px solid var(--line); }
+.tabs { display:inline-grid; grid-auto-flow:column; padding:4px; border-radius:99px; background:var(--base); border:1px solid var(--line); }
 .top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .lang { padding:9px 4px; font-weight:700; font-size:14px; text-underline-offset:3px; }
 .tabs a { padding:9px 20px; border-radius:99px; color:var(--soft); font-weight:700; font-size:14px; text-decoration:none; }
-.tabs a.on { background:var(--lifted); color:var(--light); }
+.tabs a { grid-row:1; position:relative; z-index:1; } .tabs a.on { color:var(--light); }
+/* Lo sfondo viola e' un pezzo a se', nella casella della pagina aperta: passando da una all'altra scorre (legal.js). */
+.pill { grid-row:1; grid-column:1; border-radius:99px; background:var(--lifted); } .pill.two { grid-column:2; }
+.tabs a { transition:color .25s; -webkit-tap-highlight-color:transparent; } .tabs a:first-of-type { grid-column:1; } .tabs a:last-child { grid-column:2; }
 h1 { margin:0 0 6px; font:900 clamp(34px,6vw,54px)/1.05 'Big Shoulders Display',sans-serif; background:var(--gold-text); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .sub { margin:0 0 24px; color:var(--mute); font-size:14px; }
 .brief { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:0 0 30px; }
@@ -56,7 +59,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:2px solid
 @media (max-width:860px) { .back { min-height:44px; } .text > p:first-child { margin-top:16px; font-size:16px; } }
 .tabs a { white-space:nowrap; }
 @media (max-width:360px) { .logo { font-size:19px; } .back { padding:0 14px; } .tabs a { padding:9px 13px; } }
-@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } summary, summary::after { transition:none; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } summary, summary::after, .tabs a { transition:none; } }
 @media print { body { background:#fff; color:#000; } body::before, .bar, .tabs, .index, .brief { display:none; } .text, b, td:first-child, summary, h1, a { color:#000 !important; background:none !important; } }
 /* La tacca dell'iPhone in orizzontale, e i riquadri affiancati quando c'e' posto. */
 @media (max-width:860px) { .wrap { padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); } }
