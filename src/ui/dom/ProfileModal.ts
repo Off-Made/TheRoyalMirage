@@ -143,6 +143,7 @@ export function openProfile(handlers: ProfileHandlers = {}): void {
         { class: 'go-pstat go-prewards' },
         mode.progression ? row('menu.achievements', r.parts.achievements) : null,
         mode.progression ? row('profile.rewards.vip', r.parts.vip) : null,
+        r.parts.birthday > 0 ? row('profile.rewards.birthday', r.parts.birthday) : null,
         row(mode.progression ? 'profile.rewards.gifts' : mode.autoRefill ? 'profile.rewards.refills' : 'profile.rewards.daily', r.parts.gifts)
       )
     );

@@ -232,6 +232,7 @@ export function drawMyData(pdf: Pdf, d: PdfData, icons: Partial<Record<IconName,
     ? [
         [tx('menu.achievements'), formatMoney(prizes.parts.achievements)],
         [tx('profile.rewards.vip'), formatMoney(prizes.parts.vip)],
+        ...(prizes.parts.birthday > 0 ? [[tx('profile.rewards.birthday'), formatMoney(prizes.parts.birthday)] as [string, string]] : []),
         [tx('profile.rewards.gifts'), formatMoney(prizes.parts.gifts)],
         [tx('pdf.total'), formatMoney(prizes.total)],
       ]

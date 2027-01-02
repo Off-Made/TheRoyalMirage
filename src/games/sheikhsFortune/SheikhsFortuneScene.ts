@@ -19,7 +19,6 @@ import { PALETTE } from '@/art/palette';
 import { defineStrings } from '@/games/common/strings';
 import { makeText } from '@/games/common/text';
 import { bus } from '@/state/events';
-import { wallet } from '@/state/store';
 import { formatMoney } from '@/state/wallet';
 import type { RoundOutcome } from '@/games/slots/engine/types';
 
@@ -148,7 +147,7 @@ export class SheikhsFortuneScene extends SlotScene {
   }
 
   private refreshJackpots(): void {
-    const bet = wallet().bet;
+    const bet = this.stake;
     if (bet === this.shownBet) return;
     this.shownBet = bet;
     const list = [...SF_JACKPOTS].reverse();

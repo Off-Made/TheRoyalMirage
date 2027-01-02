@@ -9,6 +9,7 @@
  */
 
 import { PALETTE } from '@/art/palette';
+import { initialBirthday, type BirthdayState } from './birthday';
 
 export interface VipTier {
   level: number;
@@ -70,6 +71,8 @@ export interface ProgressionState {
   gamesPlayed: string[];
   /** ID dei giochi di cui si e' gia' visto (o chiuso) il tutorial. */
   tutorialsSeen: string[];
+  /** Regalo di compleanno (D118). */
+  birthday: BirthdayState;
 }
 
 export function initialProgression(): ProgressionState {
@@ -81,6 +84,7 @@ export function initialProgression(): ProgressionState {
     achievements: [],
     gamesPlayed: [],
     tutorialsSeen: [],
+    birthday: initialBirthday(),
   };
 }
 

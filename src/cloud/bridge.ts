@@ -209,6 +209,10 @@ export function gameLeaveDeps(
   return {
     ...gameFirstSyncDeps(client, userId, async () => 'cloud'),
     auto,
+    resetLocal() {
+      actions.wipeAll({ sameAccount: true });
+      actions.flushSave();
+    },
     flushLocal() {
       actions.flushSave();
     },

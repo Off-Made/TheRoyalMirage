@@ -19,13 +19,15 @@ export interface RewardsSummary {
   parts: {
     achievements: number;
     vip: number;
+    /** Regali di compleanno, vincite dei giri regalo comprese (D118). */
+    birthday: number;
     /** Omaggi del giorno e ripartenze: il gioco non li ha mai contati a parte. */
     gifts: number;
   } | null;
 }
 
 type Wallet = Pick<WalletState, 'balance' | 'totalWon' | 'totalWagered' | 'spins'>;
-type Progress = Pick<ProgressionState, 'achievements' | 'level' | 'xp'>;
+type Progress = Pick<ProgressionState, 'achievements' | 'level' | 'xp'> & Partial<Pick<ProgressionState, 'birthday'>>;
 
 /**
  * Rango che il giocatore aveva gia' quando la curva dell'XP e' cambiata
@@ -62,7 +64,8 @@ export function rewardsSummary(
   const got = new Set(p?.achievements ?? []);
   const achievements = ACHIEVEMENTS.reduce((sum, a) => sum + (got.has(a.id) ? a.reward : 0), 0);
   const vip = p ? vipRewards(w, p) : 0;
-  const gifts = total - achievements - vip;
+  const birthday = p?.birthday?.total ?? 0;
+  const gifts = total - achievements - vip - birthday;
   // Salvataggi vecchi, con premi di importo diverso: meglio il solo totale che un dettaglio falso.
-  return { total, parts: gifts < 0 ? null : { achievements, vip, gifts } };
+  return { total, parts: gifts < 0 ? null : { achievements, vip, birthday, gifts } };
 }

@@ -844,3 +844,84 @@
   .go-confirm__form > .go-af__error:empty { display: none; }
   .is-writing .go-confirm__back { display: block; grid-column: 1 / -1; justify-self: center; }
 }
+
+/* ── Il biglietto di compleanno (D119, BirthdayCard.ts) ── */
+.go-bday-modal { padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; max-height: none; }
+.go-bday-modal .go-panel__body { padding: 0; overflow: visible; max-height: none; }
+.go-bday-modal .go-modal__foot { display: none; }
+.go-bday-modal .go-panel__head { position: absolute; z-index: 3; top: 12px; right: 12px; padding: 0; border: 0; min-height: 0; }
+.go-bday-modal:has(.is-opening) .go-panel__head, .go-bday-modal:has(.go-bday__done) .go-panel__head { display: none; }
+.go-bday-modal .go-modal__x { width: 44px; min-width: 44px; height: 44px; min-height: 44px; border: 1px solid rgba(var(--text-strong-rgb), 0.22); border-radius: 50%; background: rgba(var(--plum-abyss-rgb), 0.45); color: var(--text-strong); font-size: 19px; }
+.go-bday-modal .go-panel__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.go-bday { display: grid; place-items: center; text-align: center; }
+.go-bday > * { grid-area: 1 / 1; }
+.go-bday h3, .go-bday p { margin: 0; }
+.go-bday__ticket { width: 100%; display: grid; grid-template-columns: 0.82fr 1fr; overflow: hidden; border: 1px solid var(--neon-pink); border-radius: 26px; background: var(--plum-raised); }
+.go-bday__left { position: relative; display: grid; align-content: center; gap: 16px; padding: 26px 24px; background: radial-gradient(circle at 50% 30%, rgba(var(--neon-pink-rgb), 0.94), rgba(var(--neon-pink-rgb), 0.6) 78%); }
+.go-bday__left::after { content: ''; position: absolute; top: 12px; bottom: 12px; right: -1px; border-right: 2px dashed var(--plum-raised); }
+.go-bday__head { display: grid; justify-items: center; gap: 4px; }
+.go-bday__head h3 { font: 900 36px/1.08 var(--font-display); color: var(--text-strong); overflow-wrap: anywhere; }
+.go-bday__head p { font-size: 15px; color: var(--text-strong); }
+.go-bday__gifts { display: grid; gap: 8px; }
+.go-bday__gift { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 11px; padding: 11px 14px; border-radius: 16px; background: rgba(var(--plum-abyss-rgb), 0.45); text-align: left; }
+.go-bday__gift img { grid-row: 1 / 3; }
+.go-bday__gift b { font: 900 23px/1.1 var(--font-display); color: var(--gold-light); white-space: nowrap; }
+.go-bday__gift span { font-size: 12.5px; color: var(--text-strong); }
+.go-bday__right { display: grid; align-content: center; gap: 18px; padding: 30px 26px 22px; }
+.go-bday__ask { font-weight: 700; font-size: 14.5px; color: var(--text-strong); }
+.go-bday__slots { display: grid; gap: 8px; }
+.go-bday__slot { position: relative; display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 14px; padding: 6px; border: 0; border-radius: 14px; background: rgba(var(--plum-abyss-rgb), 0.5); color: var(--text-soft); font: 700 15px var(--font-ui); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.go-bday__slot .go-cover { container-type: inline-size; width: 100%; height: auto; aspect-ratio: 16 / 9.6; border-radius: 10px; }
+/* La scritta dietro i simboli segue la misura della copertina: a grandezza piena usciva dai bordi (Mirko, 2/1). */
+.go-bday__slot .go-cover__mark { font-size: 20px; font-size: 32cqw; text-shadow: none; }
+.go-bday__slot.is-on { box-shadow: 0 0 0 2px var(--gold-core); color: var(--gold-light); }
+.go-bday__slot.is-on::after { content: '✓'; position: absolute; top: 50%; right: 12px; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; background: var(--gold-core); color: var(--text-ink); font: 900 14px/1 var(--font-ui); }
+.go-bday__slot:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 4px; }
+.go-bday__foot { display: grid; justify-items: center; gap: 8px; }
+.go-bday__foot small { font-size: 12.5px; font-weight: 700; color: var(--neon-halo); }
+.go-bday__cta { width: 100%; min-height: 50px; justify-content: center; }
+.go-bday__box { position: relative; z-index: 3; width: 210px; height: 220px; pointer-events: none; }
+.go-bday__box--back { z-index: 1; }
+.go-bday__box svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.go-bday__box .p0 { fill: var(--neon-halo); } .go-bday__box .p1 { fill: var(--neon-pink); } .go-bday__box .p2 { fill: var(--neon-pink); opacity: 0.74; } .go-bday__box .d2 { fill: var(--neon-pink); opacity: 0.3; } .go-bday__box .d3 { fill: var(--plum-abyss); }
+.go-bday__box .g1 { fill: var(--gold-core); } .go-bday__box .g2 { fill: var(--gold-light); } .go-bday__box .g3 { fill: var(--gold-deep); }
+.go-bday__confetti { position: fixed; z-index: 5; inset: 0; width: 100vw; height: 100%; pointer-events: none; }
+.go-bday__done { position: relative; z-index: 2; width: min(430px, 100%); box-sizing: border-box; display: grid; justify-items: center; gap: 14px; padding: 26px 26px 20px; border: 1px solid var(--neon-pink); border-radius: 26px; background: radial-gradient(ellipse 90% 70% at 50% 0, rgba(var(--neon-pink-rgb), 0.42), transparent 78%), var(--plum-raised); }
+.go-bday__done.is-out { z-index: 4; }
+/* Spazio sotto: la sfumatura sul testo taglierebbe la «g» (Mirko, 2/1). */
+.go-bday__done h3 { padding: 0 0.1em 0.16em; margin-bottom: -0.16em; font: 900 32px/1.15 var(--font-display); background: var(--grad-gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.go-bday__done .go-bday__gifts { width: 100%; grid-template-columns: 1fr 1fr; gap: 10px; }
+.go-bday__buttons { width: 100%; display: grid; gap: 4px; }
+.go-bday__later { width: 100%; justify-content: center; }
+@media (max-width: 559px) {
+  .go-bday__ticket { grid-template-columns: 1fr; }
+  .go-bday__left { gap: 10px; padding: 14px 16px; }
+  .go-bday__left::after { top: auto; bottom: -1px; left: 12px; right: 12px; border: 0; border-bottom: 2px dashed var(--plum-raised); }
+  .go-bday__head img { width: 44px; height: 44px; }
+  .go-bday__head h3 { font-size: 27px; } .go-bday__head p { font-size: 13.5px; }
+  .go-bday__gifts { grid-template-columns: 1fr 1fr; }
+  .go-bday__gift { gap: 0 8px; padding: 9px 10px; } .go-bday__gift img { width: 30px; height: 30px; } .go-bday__gift b { font-size: 19px; } .go-bday__gift span { font-size: 11.5px; line-height: 1.25; }
+  .go-bday__right { gap: 12px; padding: 16px; }
+  .go-bday__slot { grid-template-columns: 72px 1fr; }
+  .go-bday__done { padding: 22px 14px 16px; }
+  .go-bday__done .go-bday__gifts { gap: 8px; }
+  .go-bday__done .go-bday__gift { padding: 9px; gap: 0 7px; } .go-bday__done .go-bday__gift span { font-size: 11px; }
+}
+@media (max-width: 559px) and (max-height: 590px) { .go-bday__left { gap: 8px; padding: 10px 14px; } .go-bday__head img { width: 34px; height: 34px; } .go-bday__head h3 { font-size: 25px; } .go-bday__right { gap: 9px; padding: 12px 14px; } .go-bday__slot { grid-template-columns: 62px 1fr; padding: 5px; } .go-bday__cta { min-height: 46px; } }
+@media (max-width: 350px) { .go-bday__head h3 { font-size: 23px; } .go-bday-modal .go-panel__head { top: 7px; right: 7px; } .go-bday-modal .go-modal__x { width: 40px; min-width: 40px; height: 40px; min-height: 40px; } }
+@media (max-width: 559px) and (max-height: 480px) { .go-bday__head img, .go-bday__head p { display: none; } .go-bday__head h3 { padding: 0 40px; font-size: 21px; } .go-bday-modal .go-panel__head { top: 7px; right: 7px; } .go-bday__gift { padding: 5px 9px; } .go-bday__right { gap: 7px; padding: 9px 12px; } .go-bday__slots { gap: 6px; } .go-bday__slot { grid-template-columns: 48px 1fr; padding: 3px; } .go-bday__foot { gap: 4px; } .go-bday__done > img { display: none; } }
+@media (max-height: 500px) and (min-width: 560px) {
+  .go-bday-modal .go-panel__head { top: 7px; right: 7px; }
+  .go-modal.go-bday-modal .go-panel__head .go-modal__x.go-btn { width: 38px; min-width: 38px; height: 38px; min-height: 38px; }
+  .go-bday__ticket { border-radius: 20px; grid-template-columns: 0.8fr 1fr; }
+  .go-bday__left { gap: 9px; padding: 12px 16px; } .go-bday__head img { width: 44px; height: 44px; } .go-bday__head h3 { font-size: 26px; } .go-bday__head p { font-size: 12.5px; }
+  .go-bday__gifts { gap: 7px; } .go-bday__gift { padding: 6px 11px; } .go-bday__gift img { width: 28px; height: 28px; } .go-bday__gift b { font-size: 19px; } .go-bday__gift span { font-size: 11.5px; }
+  .go-bday__right { gap: 9px; padding: 12px 18px; } .go-bday__ask { font-size: 13px; } .go-bday__slots { gap: 6px; }
+  .go-bday__slot { grid-template-columns: 58px 1fr; padding: 4px; font-size: 13px; }
+  .go-bday__foot { gap: 5px; } .go-bday__cta { min-height: 42px; }
+  .go-bday__done { width: min(560px, 100%); gap: 8px; padding: 12px 20px; } .go-bday__done > img { display: none; } .go-bday__done h3 { font-size: 25px; }
+  .go-bday__buttons { grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; }
+  .go-bday__later { min-height: 42px; border: 1px solid rgba(var(--text-soft-rgb), 0.45); border-radius: var(--r-pill); }
+  .go-bday__box { width: 150px; height: 158px; }
+}
+@media (max-height: 290px) and (min-width: 560px) { .go-bday__left { gap: 6px; padding: 8px 14px; } .go-bday__head img { width: 32px; height: 32px; } .go-bday__head h3 { font-size: 21px; } .go-bday__gifts { gap: 5px; } .go-bday__gift { padding: 4px 10px; } .go-bday__right { gap: 6px; padding: 8px 16px; } .go-bday__slots { gap: 4px; } .go-bday__slot { grid-template-columns: 50px 1fr; padding: 3px; } .go-bday__cta { min-height: 38px; } .go-bday__foot { gap: 3px; } }

@@ -12,6 +12,7 @@
  * davvero: quelle allocano texture GPU e non possono restare appese.
  */
 
+import { setGiftPlayer } from './birthday';
 import { MainMenu } from './dom/MainMenu';
 import { Lobby } from './dom/Lobby';
 import { openSettings } from './dom/SettingsModal';
@@ -92,6 +93,7 @@ class ShellImpl {
    * esiste: la lobby e il menu si disegnano sopra la scena atmosferica.
    */
   install(hostId = 'overlay'): void {
+    setGiftPlayer((slot) => this.playGiftSpins(slot));
     const host = document.getElementById(hostId);
     if (!host) throw new Error(`Elemento #${hostId} assente in index.html`);
     this.host = host;
@@ -252,6 +254,15 @@ class ShellImpl {
 
   private goMenu(): void {
     void this.navigate('menu');
+  }
+
+  /** I giri regalo si fanno in Carriera, dove vanno le vincite (D118): se serve si cambia modalita'. */
+  private playGiftSpins(id: GameId): void {
+    if (getState().mode !== 'career') {
+      actions.switchMode('career');
+      toast(t('bday.toCareer'), 'info');
+    }
+    void this.enterGame(id);
   }
 
   private goLobby(): void {

@@ -35,6 +35,7 @@ import {
   dailyBonusAmount,
   todayKey,
 } from './progression';
+import { GIFT_AMOUNT, GIFT_SPINS, initialBirthday, type GiftSlot } from './birthday';
 import { type SettingsState, initialSettings } from './settings';
 import { type ModeId, MODES } from './modes';
 import { load, debouncedSaver, wipe, decode, SAVE_VERSION } from './save';
@@ -154,6 +155,12 @@ export function isChallengeLost(mode: ModeId = store.getState().mode): boolean {
   return MODES[mode].goal !== null && balanceIsBroke(store.getState().wallets[mode].balance);
 }
 
+/** Giri regalo da fare in questo gioco. Solo in Carriera: li' vanno le vincite. */
+export function giftSpins(game: string): number {
+  const b = progression().birthday;
+  return store.getState().mode === 'career' && b.slot === game ? b.left : 0;
+}
+
 // ─────────────────────────────────────────────── AZIONI INTERNE
 
 /** Aggiorna i tentativi della sfida. Solo nelle modalita' con obiettivo. */
@@ -166,6 +173,11 @@ function patchWallet(fn: (w: WalletState) => WalletState): void {
   store.setState((s) => ({
     wallets: { ...s.wallets, [s.mode]: fn(s.wallets[s.mode]) },
   }));
+}
+
+/** I soldi dei regali vanno sempre in Carriera, qualunque sia la modalita' aperta. */
+function giveToCareer(amount: number): void {
+  store.setState((s) => ({ wallets: { ...s.wallets, career: { ...s.wallets.career, balance: s.wallets.career.balance + amount } } }));
 }
 
 function patchProgression(fn: (p: ProgressionState) => ProgressionState): void {
@@ -362,6 +374,41 @@ export const actions = {
     return amount;
   },
 
+  /**
+   * Mette nel salvataggio il regalo di compleanno gia' riscosso online. Una
+   * volta per anno: rifarlo non aggiunge niente, quindi si puo' richiamare se
+   * il sito si era chiuso a meta'.
+   */
+  receiveBirthday(year: number, slot: GiftSlot): boolean {
+    if (progression().birthday.year === year) return false;
+    patchProgression((p) => ({ ...p, birthday: { year, slot, left: GIFT_SPINS, won: 0, total: p.birthday.total + GIFT_AMOUNT } }));
+    giveToCareer(GIFT_AMOUNT);
+    bus.emit('birthday:changed', {});
+    return true;
+  },
+
+  /** Parte un giro regalo: il saldo non scende. Come una puntata, si conta al click. */
+  startGiftSpin(game: string): boolean {
+    if (giftSpins(game) <= 0) return false;
+    patchProgression((p) => ({
+      ...p,
+      gamesPlayed: p.gamesPlayed.includes(game) ? p.gamesPlayed : [...p.gamesPlayed, game],
+      birthday: { ...p.birthday, left: p.birthday.left - 1 },
+    }));
+    return true;
+  },
+
+  /** La vincita di un giro regalo: nel saldo, ma tra i premi e non tra le giocate. */
+  settleGiftSpin(payout: number): void {
+    const raw = Math.round(payout);
+    const win = Number.isFinite(raw) ? Math.max(0, raw) : 0;
+    if (win > 0) {
+      patchProgression((p) => ({ ...p, birthday: { ...p.birthday, won: p.birthday.won + win, total: p.birthday.total + win } }));
+      giveToCareer(win);
+    }
+    bus.emit('birthday:changed', {});
+  },
+
   switchMode(mode: ModeId): void {
     store.setState((s) => ({ mode, profile: { ...s.profile, lastMode: mode } }));
     bus.emit('mode:changed', { mode });
@@ -422,10 +469,16 @@ export const actions = {
     return true;
   },
 
-  /** Cancella TUTTO. Chiamato solo dalle impostazioni, dopo conferma. */
-  wipeAll(): void {
+  /**
+   * Cancella TUTTO. Chiamato solo dalle impostazioni, dopo conferma.
+   * `sameAccount`: resta scritto che il regalo di quest'anno e' gia' stato
+   * preso, altrimenti ripartendo da zero arriverebbe di nuovo da solo.
+   */
+  wipeAll(opts: { sameAccount?: boolean } = {}): void {
+    const { year, slot } = progression().birthday;
     wipe();
     const fresh = defaults();
+    if (opts.sameAccount) fresh.progression.birthday = { ...initialBirthday(), year, slot };
     store.setState({ ...fresh, mode: 'career' }, true);
   },
 

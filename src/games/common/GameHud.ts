@@ -14,6 +14,7 @@
  */
 
 import { button, div, el } from '@/ui/dom/el';
+import { motionOff } from '@/ui/motion';
 import { t } from '@/i18n';
 import { store, wallet, actions, betCeiling } from '@/state/store';
 import { formatMoney, parseMoney, clampBet, MIN_BET, QUICK_CHIPS } from '@/state/wallet';
@@ -78,6 +79,8 @@ export class GameHud {
    */
   readonly actions: HTMLElement;
   private unsub: () => void;
+  /** Puntata di un giro regalo: fissa, al posto di quella del giocatore (D118). */
+  private giftBet: number | null = null;
   private betLocked = false;
   private shownBalance = -1;
   private onKey: (e: KeyboardEvent) => void;
@@ -348,7 +351,7 @@ export class GameHud {
       this.shownBalance = w.balance;
       this.balanceEl.textContent = formatMoney(w.balance);
     }
-    if (!this.editing) this.betEl.value = formatMoney(w.bet);
+    if (!this.editing) this.betEl.value = formatMoney(this.giftBet ?? w.bet);
     if (this.betNoteEl && this.opts.betNote) this.betNoteEl.textContent = this.opts.betNote();
     this.betEl.disabled = this.betLocked;
     const ceil = this.ceil();
@@ -395,6 +398,105 @@ export class GameHud {
     this.refresh();
   }
 
+  private giftPill: HTMLElement | null = null;
+
+  /**
+   * Giri regalo che restano (`null` = nessuno). Guida e Vincite diventano
+   * icone e la pillola prende il posto delle scritte. Finiti i giri la
+   * pillola si stringe mentre i pulsanti si riallargano.
+   */
+  setGift(content: HTMLElement[] | null, label = ''): void {
+    if (content) {
+      if (!this.giftPill) {
+        this.giftPill = div('go-hud__gift');
+        this.giftPill.setAttribute('role', 'status');
+        this.topExtra.prepend(this.giftPill);
+        this.root.classList.add('has-gift');
+        this.fitGift();
+      }
+      this.giftPill.setAttribute('aria-label', label);
+      this.giftPill.replaceChildren(...content);
+      return;
+    }
+    const pill = this.giftPill;
+    if (!pill) return;
+    this.giftPill = null;
+    const right = this.root.querySelector<HTMLElement>('.go-hud__top-right')!;
+    const buttons = [...right.querySelectorAll<HTMLElement>('.go-btn')];
+    const tidy = () => {
+      pill.remove();
+      for (const k of ['width', 'flex', 'position', 'height'] as const) this.topExtra.style[k] = '';
+      for (const b of buttons) b.style.justifyContent = '';
+    };
+    const icon = (b: HTMLElement) => b.querySelector<HTMLElement>('.go-btn__icon');
+    const small = buttons.map((b) => b.offsetWidth);
+    const wide = pill.offsetWidth;
+    const tall = pill.offsetHeight;
+    this.root.classList.remove('has-gift');
+    right.style.width = '';
+    if (motionOff()) return tidy();
+    // Larghezze d'arrivo: senza la pillola in mezzo.
+    pill.style.display = 'none';
+    const full = buttons.map((b) => ({ w: b.offsetWidth, pad: getComputedStyle(b).paddingLeft }));
+    pill.style.display = '';
+    // Stesso tempo e stessa curva per tutti: la pillola si rimpicciolisce intera, e occupa sempre
+    // esattamente il posto che i pulsanti non hanno ancora preso.
+    const move: KeyframeAnimationOptions = { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)' };
+    Object.assign(this.topExtra.style, { flex: 'none', width: '0px', height: `${tall}px`, position: 'relative' });
+    Object.assign(pill.style, { position: 'absolute', top: '0', right: '0', width: `${wide}px`, transformOrigin: '100% 50%' });
+    this.topExtra.animate([{ width: `${wide}px` }, { width: '0px' }], move);
+    const end = pill.animate([{ transform: 'scale(1)', opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: 'scale(0)', opacity: 0 }], move);
+    buttons.forEach((b, i) => {
+      const to = full[i]!;
+      // L'icona parte dal centro del cerchio e arriva al suo posto: non sparisce mai.
+      const from = Math.max(0, (small[i]! - (icon(b)?.offsetWidth ?? 0)) / 2 - b.clientLeft);
+      b.style.justifyContent = 'flex-start';
+      b.animate([{ width: `${small[i]}px`, minWidth: '0px', paddingLeft: `${from}px`, paddingRight: '0px', overflow: 'hidden' }, { width: `${to.w}px`, minWidth: '0px', paddingLeft: to.pad, paddingRight: to.pad, overflow: 'hidden' }], move);
+      b.querySelector('.go-btn__label')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], move);
+    });
+    end.onfinish = tidy;
+    end.oncancel = tidy;
+  }
+
+  /** Larghezza del gruppo in alto a destra come sarebbe con le scritte: la slot si misura su questa. */
+  private plainWidth = 0;
+  /** Spazio fino alla slot, in px di design. Se la pillola non ci sta si stringe, e alla fine diventa "10 giri". */
+  private giftRoom = Infinity;
+
+  setGiftRoom(room: number): void {
+    this.giftRoom = room;
+    this.fitGift();
+  }
+
+  /** La pillola prende la larghezza di "10" e non la cambia piu': da 10 a 9 non deve stringersi (Mirko, 2/1). */
+  private fitGift(): void {
+    const pill = this.giftPill;
+    if (!pill) return;
+    const right = this.root.querySelector<HTMLElement>('.go-hud__top-right')!;
+    const number = pill.querySelector<HTMLElement>('b');
+    const now = number?.textContent ?? '';
+    right.style.width = '';
+    this.root.classList.remove('has-gift');
+    pill.style.display = 'none';
+    this.plainWidth = right.offsetWidth;
+    pill.style.display = '';
+    this.root.classList.add('has-gift');
+    pill.classList.remove('is-tight', 'is-short');
+    if (number) number.textContent = '10';
+    // Prima si stringono i margini, e solo se non basta si accorcia la scritta.
+    for (const c of ['is-tight', 'is-short']) if (right.offsetWidth > this.giftRoom) pill.classList.add(c);
+    const w = Math.ceil(right.offsetWidth);
+    if (number) number.textContent = now;
+    right.style.width = `${w}px`;
+  }
+
+  /** Giri regalo: la puntata mostrata e' quella del regalo e non si tocca. `null` = si torna a puntare. */
+  setGiftBet(bet: number | null): void {
+    this.giftBet = bet;
+    this.betGroup.classList.toggle('is-gift', bet !== null);
+    this.lockBet(bet !== null);
+  }
+
   setWin(amount: number): void {
     this.winEl.textContent = formatMoney(amount);
     this.winEl.classList.toggle('is-hot', amount > 0);
@@ -422,8 +524,16 @@ export class GameHud {
     };
   }
 
+  /** Dove finisce a destra la fila dei pulsanti in alto. */
+  topRightEdge(): number {
+    const top = this.root.querySelector<HTMLElement>('.go-hud__top')!;
+    const right = this.root.querySelector<HTMLElement>('.go-hud__top-right')!;
+    return top.offsetLeft + right.offsetLeft + right.offsetWidth;
+  }
+
   /** I pulsanti in alto e i bordi della plancia, in px di design (per `fitMachine`). */
   corners(): { left: number; right: number; bottom: number; barLeft: number; barRight: number } {
+    this.fitGift();
     const top = this.root.querySelector<HTMLElement>('.go-hud__top')!;
     const exit = this.root.querySelector<HTMLElement>('.go-hud__exit')!;
     const right = this.root.querySelector<HTMLElement>('.go-hud__top-right')!;
@@ -433,7 +543,8 @@ export class GameHud {
     const box = this.root.getBoundingClientRect();
     const k = box.width / this.root.offsetWidth || 1;
     const first = [...right.querySelectorAll('.go-btn')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
-    const cell = top.offsetLeft + right.offsetLeft;
+    // Con i giri regalo il gruppo e' piu' largo, ma la slot non deve saperlo: resta della sua misura.
+    const cell = top.offsetLeft + right.offsetLeft + (this.giftPill ? right.offsetWidth - this.plainWidth : 0);
     return {
       left: top.offsetLeft + exit.offsetLeft + exit.offsetWidth,
       right: Math.min(cell, ...first.map((r) => (r.left - box.left) / k)),

@@ -523,6 +523,29 @@
 .go-status__daily:disabled {
   opacity: 0.5;
 }
+/* Regalo di compleanno (D119): rosa, per non confonderlo col bonus del giorno. Dal telefono un pulsante, dal computer un riquadro. */
+.go-status__bday { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 16px; border: 1px solid var(--neon-pink); border-radius: var(--r-pill); background: linear-gradient(180deg, rgba(var(--neon-pink-rgb), 0.34), rgba(var(--neon-pink-rgb), 0.14)); color: var(--text-strong); font: 700 15px/1.2 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.15s; }
+.go-status__bday[hidden] { display: none; }
+.go-status__bday img { width: 26px; height: 26px; }
+.go-status__bday-text { display: flex; align-items: center; gap: 8px; line-height: 1; }
+.go-status__bday small { font-size: 12px; font-weight: 700; color: var(--neon-halo); white-space: nowrap; }
+.go-status__bday-go, .go-status__bday .is-wide { display: none; }
+.go-status__bday b { white-space: nowrap; }
+.go-status__bday:active { background-color: rgba(var(--neon-pink-rgb), 0.2); }
+.go-status__bday:focus-visible { outline: 2px solid var(--neon-halo); outline-offset: 3px; }
+@media (hover: hover) { .go-status__bday:hover { background-color: rgba(var(--neon-pink-rgb), 0.14); } }
+@media (min-width: 861px) and (min-height: 501px) {
+  .go-status__bday { justify-content: flex-start; gap: 14px; padding: 13px 16px; border-radius: 20px; text-align: left; background: linear-gradient(120deg, rgba(var(--neon-pink-rgb), 0.3), rgba(var(--neon-pink-rgb), 0.08)); }
+  .go-status__bday img { width: 48px; height: 48px; }
+  .go-status__bday-text { flex: 1; display: grid; gap: 2px; }
+  .go-status__bday b { font: 800 20px/1.15 var(--font-display); color: var(--gold-light); }
+  .go-status__bday small { font-size: 13px; }
+  .go-status__bday .is-phone { display: none; }
+  .go-status__bday .is-wide { display: inline; }
+  .go-status__bday-go { display: grid; place-items: center; min-height: 40px; padding: 0 20px; border-radius: var(--r-pill); background: linear-gradient(var(--neon-halo), var(--neon-pink) 60%); color: var(--text-ink); font-weight: 800; font-size: 14px; }
+}
+@media (max-width: 350px) { .go-status .go-status__daily, .go-status .go-status__bday { font-size: 14px; } }
+@media (max-height: 500px) and (orientation: landscape) { .go-status__bday { min-height: 38px; gap: 8px; font-size: 13px; } .go-status__bday img { width: 20px; height: 20px; } }
 .go-status__daily.is-ready {
   animation: go-ready 2.6s var(--ease-in-out) 1.4s 2;
 }

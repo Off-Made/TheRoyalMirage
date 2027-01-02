@@ -12,7 +12,7 @@ describe('premi ricevuti (3.18r)', () => {
   it('chi non ha ancora giocato non ha premi', () => {
     expect(rewardsSummary(w(STARTING_BALANCE), p(), STARTING_BALANCE)).toEqual({
       total: 0,
-      parts: { achievements: 0, vip: 0, gifts: 0 },
+      parts: { achievements: 0, vip: 0, birthday: 0, gifts: 0 },
     });
   });
 
@@ -24,12 +24,12 @@ describe('premi ricevuti (3.18r)', () => {
   it('divide riconoscimenti, livelli VIP e omaggi, e la somma torna', () => {
     // first_bet 1 €, spins_100 5 €; livello 2 = 10 € + 25 €; omaggi 7 €.
     const r = rewardsSummary(w(STARTING_BALANCE - 2_000 + 600 + 3_500 + 700, 8_000, 10_000), p(['first_bet', 'spins_100'], 2), STARTING_BALANCE);
-    expect(r).toEqual({ total: 4_800, parts: { achievements: 600, vip: 3_500, gifts: 700 } });
+    expect(r).toEqual({ total: 4_800, parts: { achievements: 600, vip: 3_500, birthday: 0, gifts: 700 } });
   });
 
   it('una ripartenza da zero finisce fra gli omaggi', () => {
     const r = rewardsSummary(w(STARTING_BALANCE, 0, STARTING_BALANCE), p(), STARTING_BALANCE);
-    expect(r).toEqual({ total: STARTING_BALANCE, parts: { achievements: 0, vip: 0, gifts: STARTING_BALANCE } });
+    expect(r).toEqual({ total: STARTING_BALANCE, parts: { achievements: 0, vip: 0, birthday: 0, gifts: STARTING_BALANCE } });
   });
 
   it('se il dettaglio non torna mostra solo il totale', () => {
@@ -43,7 +43,7 @@ describe('premi ricevuti (3.18r)', () => {
 
   it('fuori dalla carriera riconoscimenti e livelli non contano', () => {
     const start = MODES.freeplay.startingBalance;
-    expect(rewardsSummary(w(start + 1_000), null, start)).toEqual({ total: 1_000, parts: { achievements: 0, vip: 0, gifts: 1_000 } });
+    expect(rewardsSummary(w(start + 1_000), null, start)).toEqual({ total: 1_000, parts: { achievements: 0, vip: 0, birthday: 0, gifts: 1_000 } });
   });
 
   it('un salvataggio vero, giocato prima di questa novita\', ha gia\' i suoi premi', () => {
@@ -55,7 +55,7 @@ describe('premi ricevuti (3.18r)', () => {
       expect(MODES[m].startingBalance + x.totalWon - x.totalWagered + r.total).toBe(x.balance);
       if (r.parts) expect(r.parts.achievements + r.parts.vip + r.parts.gifts).toBe(r.total);
       // Livello 8 raggiunto con i premi di inizio novembre: 127.700 €.
-      if (m === 'career') expect(r).toEqual({ total: 13_091_260, parts: { achievements: 110_200, vip: 12_770_000, gifts: 211_060 } });
+      if (m === 'career') expect(r).toEqual({ total: 13_091_260, parts: { achievements: 110_200, vip: 12_770_000, birthday: 0, gifts: 211_060 } });
     }
   });
 
@@ -77,5 +77,13 @@ describe('premi ricevuti (3.18r)', () => {
       expect(legacyLevel({ spins: 0, totalWagered: 0 }, x.xp)).toBe(x.level);
       expect(legacyLevel({ spins: 100, totalWagered: 10_000 }, x.xp + 100 * xpForWager(100))).toBe(x.level);
     }
+  });
+});
+
+describe('regalo di compleanno tra i premi (D118)', () => {
+  it('ha la sua riga, e la somma torna', () => {
+    const b = { year: 2027, slot: 'goldenOasis', left: 0, won: 3_000, total: 53_000 };
+    const r = rewardsSummary(w(STARTING_BALANCE + 53_000 + 700), { ...p(), birthday: b }, STARTING_BALANCE);
+    expect(r).toEqual({ total: 53_700, parts: { achievements: 0, vip: 0, birthday: 53_000, gifts: 700 } });
   });
 });

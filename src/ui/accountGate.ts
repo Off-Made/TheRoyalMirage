@@ -434,6 +434,35 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
     const [{ showWelcomeBack }, { wallet }] = await Promise.all([import('./dom/WelcomeBack'), import('@/state/store')]);
     showWelcomeBack(name, wallet().balance);
   };
+  // Regalo di compleanno (4.6): lo si chiede al database entrando, tornando sulla scheda dopo un po'
+  // e quando si e' calmi si apre la card, una volta al giorno (D119).
+  let giftAsked = 0;
+  let giftTimer = 0;
+  const checkGift = async (force = false): Promise<void> => {
+    if (director?.get().kind !== 'playing' || (!force && Date.now() - giftAsked < 10 * 60_000)) return;
+    giftAsked = Date.now();
+    const [{ askGift, claimGift }, bday, c, s] = await Promise.all([import('@/cloud/birthday'), import('./birthday'), client(), sess()]);
+    const userId = s.get().userId;
+    const answer = await askGift(c).catch(() => ({ status: 'unknown' }) as const);
+    if (answer.status === 'unknown') giftAsked = Date.now() - 9 * 60_000; // senza risposta si riprova dopo un minuto
+    if (!userId || director?.get().kind !== 'playing' || s.get().userId !== userId) return;
+    bday.applyGift(answer, async (slot) => claimGift(await client(), slot));
+    window.clearInterval(giftTimer);
+    if (!bday.shouldOpenGift(userId, store)) return;
+    // Niente sopra altro: si aspetta la home, senza finestre ne' il saluto.
+    giftTimer = window.setInterval(() => {
+      if (director?.get().kind !== 'playing' || !bday.waitingGift()) return window.clearInterval(giftTimer);
+      const boot = document.getElementById('boot');
+      const busy = isModalOpen() || scenes.currentName !== 'atmosphere' || (boot && !boot.classList.contains('done')) || document.hidden || document.querySelector('.go-welcome, .go-veil.is-on, .go-layer, .go-tut');
+      if (busy || booting) return;
+      window.clearInterval(giftTimer);
+      bday.markGiftSeen(userId, store);
+      void bday.openGift();
+    }, 700);
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void checkGift();
+  });
   const greetSoon = () => {
     greet = true;
     void tryGreet();
@@ -571,6 +600,8 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         if (s.elsewhere) notice({ title: t('session.revokedTitle'), text: t('session.revokedText'), kind: 'info', ms: 12000 });
         setAccountEntry(null, null);
         setSettingsAccount(null);
+        giftAsked = 0;
+        void import('./birthday').then((b) => b.clearGift());
         shell.refreshViews();
         veil.classList.add('is-hidden');
         start.show();
@@ -595,6 +626,7 @@ export async function installAccountGate(hostId = 'overlay'): Promise<void> {
         // Il primo accesso puo' aver scaricato il salvataggio: home e sala lo mostrano.
         if (last === 'syncing' || last === 'choosing') shell.refreshViews();
         void tryGreet();
+        if (s.kind === 'playing') void checkGift();
         break;
     }
     last = s.kind;

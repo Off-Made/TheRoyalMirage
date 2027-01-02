@@ -907,6 +907,23 @@
 .go-hud__rtp.is-down {
   border-color: rgba(var(--loss-core-rgb), 0.6);
 }
+/* Giri regalo di compleanno (D118): finche' ce ne sono, Guida e Vincite sono solo icone e la pillola sta accanto.
+   La slot si misura come se ci fossero le scritte (GameHud.corners): non cambia mai grandezza (Mirko, 2/1). */
+.go-hud__gift { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-width: 0; height: 44px; gap: 8px; padding: 0 14px; overflow: hidden; border-radius: var(--r-pill); border: 1px solid var(--neon-pink); background: rgba(var(--plum-abyss-rgb), 0.78); color: var(--text-strong); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.go-hud__gift img { flex: none; width: 1.4em; height: 1.4em; }
+.go-hud__gift b { color: var(--neon-halo); font-size: 1.15em; }
+.go-hud__gift .is-word, .go-hud__gift.is-short .is-full { display: none; }
+.go-hud__gift.is-short .is-word { display: inline; }
+.go-hud__gift.is-short b { color: inherit; font-size: 1em; }
+.go-hud__gift.is-short { padding-inline: 10px; }
+.has-gift .go-hud__top-extra { flex: 1 1 0; min-width: 0; }
+.has-gift .go-hud__top-right .go-btn { flex: none; width: 44px; min-width: 0; padding: 0; justify-content: center; }
+.has-gift .go-hud__top-right .go-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.is-compact .go-hud__gift { height: calc(32 * var(--vp-u)); padding: 0 calc(11 * var(--vp-u)); gap: calc(5 * var(--vp-u)); font-size: calc(13 * var(--vp-u)); }
+.is-compact .go-hud__gift.is-tight { padding-inline: calc(7 * var(--vp-u)); gap: calc(4 * var(--vp-u)); font-size: calc(12 * var(--vp-u)); }
+.is-compact .go-hud__gift.is-short { padding-inline: calc(7 * var(--vp-u)); }
+.is-compact .has-gift .go-hud__top-right .go-btn { width: calc(32 * var(--vp-u)); padding: 0; }
+.go-hud__bet.is-gift .go-hud__meter--bet { border-color: var(--neon-pink); }
 .is-compact .go-hud__rtp {
   height: calc(30 * var(--vp-u));
   padding: 0 calc(9 * var(--vp-u));

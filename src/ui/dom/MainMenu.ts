@@ -21,6 +21,8 @@ import { tierFor, tierProgress, nextTier, canClaimDaily } from '@/state/progress
 import { css } from '@/art/palette';
 import { iconUrl } from '@/art/images';
 import { gameById, type GameId } from '@/games/registry';
+import { bus } from '@/state/events';
+import { daysLeftText, openGift, playGift, spinsText, unusedSpins, waitingGift } from '../birthday';
 import { TopBar } from './TopBar';
 import { gameCover } from './GameCover';
 
@@ -45,6 +47,11 @@ export class MainMenu {
   private xpBar!: HTMLElement;
   private xpLabel!: HTMLElement;
   private dailyBtn!: HTMLButtonElement;
+  /** Regalo di compleanno, separato dal bonus del giorno (D119). Nascosto quasi tutto l'anno. */
+  private bdayBtn!: HTMLButtonElement;
+  private bdayLabel!: HTMLElement;
+  private bdayNote!: HTMLElement;
+  private bdayGo!: HTMLElement;
   private playBtn!: HTMLButtonElement;
 
   constructor(private handlers: MainMenuHandlers) {
@@ -121,6 +128,28 @@ export class MainMenu {
       el('img', { class: 'go-status__gift', attrs: { src: iconUrl('wrapped-gift'), alt: '', 'aria-hidden': true, width: 30, height: 30 } })
     );
 
+    this.bdayLabel = el('b', {});
+    this.bdayNote = el('small', { class: 'numeric' });
+    this.bdayGo = el('span', { class: 'go-status__bday-go', attrs: { 'aria-hidden': true } });
+    this.bdayBtn = el(
+      'button',
+      {
+        class: 'go-status__bday',
+        attrs: { type: 'button' },
+        on: {
+          click: () => {
+            const s = unusedSpins();
+            if (waitingGift()) void openGift();
+            else if (s) playGift(s.slot);
+          },
+        },
+      },
+      el('img', { attrs: { src: iconUrl('party-popper'), alt: '', 'aria-hidden': true, width: 48, height: 48 } }),
+      el('span', { class: 'go-status__bday-text' }, this.bdayLabel, this.bdayNote),
+      this.bdayGo
+    ) as HTMLButtonElement;
+    bus.on('birthday:changed', () => this.refresh());
+
     return el(
       'aside',
       { class: 'go-status glass' },
@@ -130,7 +159,8 @@ export class MainMenu {
         div('go-status__cell', el('span', { class: 'go-label', i18n: 'mode.label' }), this.modeValue)
       ),
       div('go-status__progress', bar, this.xpLabel),
-      this.dailyBtn
+      this.dailyBtn,
+      this.bdayBtn
     );
   }
 
@@ -175,6 +205,16 @@ export class MainMenu {
     const claimable = canClaimDaily(p);
     this.dailyBtn.disabled = !claimable;
     this.dailyBtn.classList.toggle('is-ready', claimable);
+
+    // Prima il regalo da riscuotere, poi i giri gia' riscossi e non ancora fatti.
+    const gift = waitingGift();
+    const spins = gift ? null : unusedSpins();
+    this.bdayBtn.hidden = !gift && !spins;
+    this.bdayLabel.textContent = t(spins ? 'bday.spins' : 'bday.yours');
+    const note = (short: boolean) => (gift ? daysLeftText(gift.daysLeft, short) : spins ? spinsText(spins.left) : '');
+    // Dal telefono "5 giorni", dal computer "Ancora 5 giorni": il CSS ne mostra uno solo.
+    this.bdayNote.replaceChildren(el('span', { class: 'is-phone', text: note(true) }), el('span', { class: 'is-wide', text: note(false) }));
+    this.bdayGo.textContent = t(spins ? 'bday.goPlay' : 'bday.open');
 
     // "Continua" invece di "Gioca" se esiste gia' una partita: dire al
     // giocatore che il suo progresso c'e' conta piu' dell'uniformita'.

@@ -426,3 +426,61 @@ describe('numeri per gioco', () => {
     expect(S.wallet().stats).toHaveLength(GAMES.length);
   });
 });
+
+describe('regalo di compleanno (4.6, D118)', () => {
+  it('500 € in Carriera e 10 giri, una volta sola per anno', () => {
+    const before = balance();
+    expect(S.actions.receiveBirthday(2027, 'goldenOasis')).toBe(true);
+    expect(S.actions.receiveBirthday(2027, 'desertFalcon')).toBe(false);
+    expect(balance()).toBe(before + 50_000);
+    expect(S.giftSpins('goldenOasis')).toBe(10);
+    expect(S.giftSpins('desertFalcon')).toBe(0);
+    expect(S.actions.receiveBirthday(2028, 'desertFalcon')).toBe(true);
+    expect(S.progression().birthday).toMatchObject({ year: 2028, left: 10, won: 0, total: 100_000 });
+  });
+
+  it('riscosso da un\'altra modalita\', i soldi vanno comunque in Carriera e i giri aspettano li\'', () => {
+    S.actions.switchMode('freeplay');
+    const free = balance();
+    S.actions.receiveBirthday(2027, 'goldenOasis');
+    expect(balance()).toBe(free);
+    expect(S.giftSpins('goldenOasis')).toBe(0);
+    expect(S.actions.startGiftSpin('goldenOasis')).toBe(false);
+    S.actions.switchMode('career');
+    expect(balance()).toBe(60_000);
+    expect(S.giftSpins('goldenOasis')).toBe(10);
+  });
+
+  it('i giri non scalano il saldo, non danno punti VIP e non toccano le statistiche', () => {
+    S.actions.receiveBirthday(2027, 'goldenOasis');
+    const was = structuredClone({ w: S.wallet(), xp: S.progression().xp });
+    for (let i = 0; i < 10; i++) {
+      expect(S.actions.startGiftSpin('goldenOasis')).toBe(true);
+      S.actions.settleGiftSpin(i === 3 ? 2_500 : 0);
+    }
+    expect(S.actions.startGiftSpin('goldenOasis')).toBe(false);
+    expect(S.wallet()).toEqual({ ...was.w, balance: was.w.balance + 2_500 });
+    expect(S.progression().xp).toBe(was.xp);
+    expect(S.progression().birthday).toMatchObject({ left: 0, won: 2_500, total: 52_500 });
+  });
+
+  it('anche a secco; e una vincita impossibile non rovina il saldo', () => {
+    S.actions.receiveBirthday(2027, 'goldenOasis');
+    S.actions.placeBet('roulette', balance());
+    expect(balance()).toBe(0);
+    expect(S.actions.startGiftSpin('goldenOasis')).toBe(true);
+    S.actions.settleGiftSpin(Number.NaN);
+    S.actions.settleGiftSpin(-500);
+    expect(balance()).toBe(0);
+  });
+
+  it('"Cancella tutto" non fa tornare il regalo di quest\'anno; cambiando account si\' che si dimentica', () => {
+    S.actions.receiveBirthday(2027, 'goldenOasis');
+    S.actions.wipeAll({ sameAccount: true });
+    expect(balance()).toBe(10_000);
+    expect(S.progression().birthday).toEqual({ year: 2027, slot: 'goldenOasis', left: 0, won: 0, total: 0 });
+    expect(S.actions.receiveBirthday(2027, 'goldenOasis')).toBe(false);
+    S.actions.wipeAll();
+    expect(S.progression().birthday.year).toBe(0);
+  });
+});

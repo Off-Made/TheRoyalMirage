@@ -22,6 +22,8 @@ export interface Events {
   'wallet:refilled': { amount: number };
   'vip:levelup': { level: number; reward: number };
   'daily:claimed': { amount: number; streak: number };
+  /** Regalo di compleanno arrivato, o giro regalo finito. */
+  'birthday:changed': Record<string, never>;
   'mode:changed': { mode: ModeId };
   'mode:won': { mode: ModeId; balance: number };
   'mode:failed': { mode: ModeId };

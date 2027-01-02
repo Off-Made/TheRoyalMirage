@@ -26,11 +26,14 @@ import { makeText } from '@/games/common/text';
 import type { GameId } from '@/games/registry';
 import { button, div, el } from '@/ui/dom/el';
 import { PALETTE, PAYLINE_COLORS, rgba } from '@/art/palette';
-import { preloadImages } from '@/art/images';
+import { iconUrl, preloadImages } from '@/art/images';
 import { t as tr, getLanguage } from '@/i18n';
 import { gameById } from '@/games/registry';
 import { bake, setSceneDensity } from '@/art/textureCache';
-import { wallet, settings, actions, store } from '@/state/store';
+import { wallet, settings, actions, store, giftSpins, progression } from '@/state/store';
+import { GIFT_BET } from '@/state/birthday';
+import { spinsText } from '@/ui/birthday';
+import { notice } from '@/ui/dom/Toasts';
 import { demoCriterion, demoRound } from '../demo';
 import { formatMoney } from '@/state/wallet';
 import { sfxReelStop, sfxSpinStart, sfxWin, sfxCoin, sfxTick, sfxLose, sfxConfirm, sfxJackpot } from '@/audio/synth';
@@ -343,6 +346,7 @@ export class SlotScene extends GameScene {
   protected override fitWorld(vp: Viewport): void {
     if (!vp.compact || vp.portrait || !this.hud) {
       super.fitWorld(vp);
+      this.hud?.setGiftRoom(Infinity);
     } else {
       const { w, h } = windowSize(this.geo);
       const pad = this.geo.pad;
@@ -375,6 +379,11 @@ export class SlotScene extends GameScene {
         }
       );
       this.placeWorld(p.k, p.x, p.y);
+      // Posto per la pillola dei giri regalo: fino all'insegna, o alla cornice se sale fra i pulsanti.
+      const crestRight = centerX + (Math.min(width * 0.62, 640) * p.k) / 2;
+      const frameTop = p.y + (this.oy - pad) * p.k;
+      const edge = frameTop < c.bottom ? p.x + (this.ox + w + pad) * p.k : crestRight;
+      this.hud.setGiftRoom(this.hud.topRightEdge() - edge - 6 / vp.scale);
     }
     this.sides = this.sides.filter((s) => !s.view.destroyed);
     for (const s of this.sides) this.layoutSide(s.view, s.width, s.y);
@@ -456,6 +465,7 @@ export class SlotScene extends GameScene {
     });
     // Il nome del gioco sta gia' sull'insegna del cabinet: in alto sarebbe un doppione.
     this.hud.root.classList.add('go-hud--marquee');
+    this.updateGift();
     this.hud.message(ss('good'));
     setTimeout(() => this.phase === 'idle' && this.hud.message(''), 2200);
   }
@@ -518,6 +528,38 @@ export class SlotScene extends GameScene {
   private rtpOpen = false;
   private unsubRtp: (() => void) | null = null;
 
+  /** Il giro in corso e' un giro regalo (4.6): non passa dalle puntate. */
+  private giftRound = false;
+  private giftOn = false;
+
+  /** Quanto vale il prossimo giro (o quello in corso): i giri regalo sono fissi a 10 €. Da qui jackpot e tabella delle vincite. */
+  protected get stake(): number {
+    return this.giftRound || giftSpins(this.gameId) > 0 ? GIFT_BET : wallet().bet;
+  }
+
+  /** Barra dei giri regalo: quanti ne restano, e puntata fissa da 10 €. */
+  private updateGift(): void {
+    const left = giftSpins(this.gameId);
+    const on = left > 0 || this.giftRound;
+    if (!on && !this.giftOn) return;
+    this.giftOn = on;
+    if (on) {
+      this.hud.setGift(
+        [
+          el('img', { attrs: { src: iconUrl('party-popper'), alt: '', 'aria-hidden': true, width: 22, height: 22 } }),
+          el('span', { class: 'is-full', text: tr('bday.spins') }),
+          el('b', { class: 'numeric', text: String(left) }),
+          el('span', { class: 'is-word', text: spinsText(left).replace(/^\d+\s*/, '') }),
+        ],
+        `${tr('bday.spins')}: ${left}`
+      );
+      // Ultimo giro: l'1 diventa 0, si legge un attimo e la pillola se ne va mentre i rulli girano (Mirko, 2/1).
+      if (left === 0) setTimeout(() => !this.disposed && giftSpins(this.gameId) === 0 && this.hud.setGift(null), 450);
+    } else this.hud.setGift(null);
+    this.hud.setGiftBet(on ? GIFT_BET : null);
+    if (this.giftRound) this.hud.lockBet(true);
+  }
+
   private updateRtp(): void {
     const show = store.getState().mode === 'freeplay' && settings().showSlotRtp;
     if (!this.rtpEl) return;
@@ -531,6 +573,11 @@ export class SlotScene extends GameScene {
   }
 
   protected override settle(bet: number, payout: number): void {
+    if (this.giftRound) {
+      this.giftRound = false;
+      actions.settleGiftSpin(payout);
+      return;
+    }
     super.settle(bet, payout);
     if (!this.rtpOpen) return;
     this.rtpOpen = false;
@@ -543,14 +590,17 @@ export class SlotScene extends GameScene {
 
   protected async spin(): Promise<void> {
     if (this.phase !== 'idle') return;
-    const bet = wallet().bet;
-    if (!this.placeBet(bet)) {
+    this.giftRound = actions.startGiftSpin(this.gameId);
+    const bet = this.giftRound ? GIFT_BET : wallet().bet;
+    if (this.giftRound) this.updateGift();
+    else if (!this.placeBet(bet)) {
       this.stopAuto();
       return;
+    } else {
+      this.rtpBet += bet;
+      this.rtpSpins++;
+      this.rtpOpen = true;
     }
-    this.rtpBet += bet;
-    this.rtpSpins++;
-    this.rtpOpen = true;
     // Presentazione: solo in modalita' Libera, ESATTAMENTE un giro su tre (`demo.ts`):
     // con un tiro a caso capitavano serie di 6-8 giri senza l'evento scelto.
     this.demoTick = (this.demoTick + 1) % 3;
@@ -712,6 +762,7 @@ export class SlotScene extends GameScene {
     // `pending`; senza questa guardia l'animazione che finisce dentro quella
     // finestra pagherebbe una seconda volta lo stesso esito.
     if (this.pending !== outcome) return;
+    const gift = this.giftRound;
     this.settle(outcome.bet, outcome.totalPayout);
     this.pending = null;
     this.roundActive = false;
@@ -720,6 +771,14 @@ export class SlotScene extends GameScene {
     this.hud.lockBet(false);
     this.hud.setPrimary(ss('spin'));
     if (outcome.totalPayout === 0) sfxLose();
+    if (gift) {
+      this.updateGift();
+      if (giftSpins(this.gameId) === 0) {
+        // Finiti: l'automatico si ferma, il prossimo giro costerebbe soldi veri della Carriera.
+        this.stopAuto();
+        notice({ title: tr('bday.spinsDone'), text: progression().birthday.won > 0 ? tr('bday.spinsWon', { amount: formatMoney(progression().birthday.won) }) : tr('bday.spinsNone'), kind: 'win', ms: 7000 });
+      }
+    }
 
     if (this.auto) {
       const delay = outcome.totalPayout > 0 ? 500 : 200;
@@ -1657,7 +1716,7 @@ export class SlotScene extends GameScene {
 
     // Premi anche IN EURO alla puntata attuale: "5× — 700" da solo non dice
     // quanto si vince davvero.
-    const bet = wallet().bet;
+    const bet = this.stake;
     const euro = (mult: number, onTotal: boolean) => formatMoney(Math.round((mult * bet) / (onTotal ? 1 : m.betDivisor)));
     const pays = div('go-pay__grid');
     for (const s of m.symbols) {
